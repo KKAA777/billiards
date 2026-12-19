@@ -342,7 +342,7 @@ const modes={
  sidespin:{name:'加塞与让点',title:'加塞与让点',desc:'区分初始偏移、回弯和球间摩擦造成的目标球偏移。',presets:['中距离左塞','近距离','远距离','小力远球','平移加塞','支点加塞','重塞难度','天然支点对照','40%齿轮外塞','三效应分解'],lesson:'固定球位，先以平移式加塞比较三种力量，再切换支点式。初始反向偏移角主要取决于击点和球杆；慢球回弯较早。不能仅凭加塞方向断定最后偏到哪一侧。'},
  position:{name:'碰撞与走位',title:'碰撞与走位',desc:'练习碰撞厚薄、切线、自然滚动、回拉和指定停球点。',presets:['半球自然滚动','半球定杆','大角度薄球','厚球回拉','近库缓速球','安全走位','3/4球','1/4球','45°定杆','三倍角低杆','切线小跟小拉','自然滚动三档力度','直球跟杆行程'],lesson:'先看碰球时的高低旋，而非杆头名称。接近无前后旋的斜碰趋近切线；自然滚动、约四分之一至四分之三球厚度时，30°是常用近似参考。注意母球是否进袋。'},
  cushion:{name:'吃库与反弹',title:'母球吃库实验',desc:'观察一库到四库、顺反塞、反弹角、速度损失及停球点。',presets:['一库走位','二库走位','三库走位','四库走位','顺塞对照','反塞对照','直冲库边','45°双库回中','库边制动','浅角吃库'],lesson:'先用无侧塞建立镜像几何线，再比较同一角度的顺塞、反塞及力度。实际反弹会受入库方向、到库时旋转与台呢影响。所谓吸库通常是反弹角小或速度损失大，不是吸引力。'},
- bank:{name:'翻袋与传球',title:'翻袋与双目标球',desc:'用单球翻袋或双球传递，观察球间摩擦及目标球吃库。',presets:['一库翻袋','两库翻袋','三库翻袋','四库翻袋','直线传球','角度传球','双球走位'],lesson:'翻袋用镜像线作为初始参考，实际需要调整。传球先确定最后一球进袋方向，再反推前一球的接触点。每次碰撞都会损失速度并可能改变旋转。'},
+ bank:{name:'翻袋与传球',title:'翻袋与双目标球',desc:'用单球翻袋或双球传递，观察球间摩擦及目标球吃库。',presets:['一库翻袋','两库翻袋','三库翻袋（挑战）','四库翻袋（挑战）','直线传球','角度传球','双球走位'],lesson:'翻袋用镜像线作为初始参考，实际需要调整。传球先确定最后一球进袋方向，再反推前一球的接触点。每次碰撞都会损失速度并可能改变旋转。'},
  route:{name:'实战线路求解',title:'实战线路求解',desc:'自由摆球、设置目标袋口和停球点，添加路线节点，再搜索击球方案。',presets:['进球并走位','一库指定落点','二库指定落点','三库指定落点','四库指定落点','自由布置','进球容错'],lesson:'先拖动球位，再点「设置停球点」，也可依次添加白球路线节点。确定是否必须进袋及吃库次数，运行求解。搜索结果是当前模型中的候选；误差与难度决定是否适合实际练习。'}
 };
 let mode='sidespin',presetIndex=0,S,sim,comparisons=[],cursor=0,playing=false,lastTick=0,raf=0,toolMode='drag',drag=null,geom=null,solveId=0,updatePending=false;
@@ -369,8 +369,8 @@ function layout(mode,idx,tableName){
   base.tipX=idx===6?.52:.34;base.speed=idx===3?1.35:2.4;base.method=idx===5||idx===7?'pivot':'parallel';base.elevation=idx===7?0:5;
   if(idx===7){base.bridge=base.naturalPivot;base.speed=3.4;}if(idx===8||idx===9){base.balls=potLayout(t,2,.85*factor,ds*factor,30);base.tipX=idx===8?.20:.32;base.tipY=.20;base.speed=2.5;}
  }else if(mode==='position'){
-  const opts=[[30,.35,1.8],[30,-.16,2.3],[57,.32,2.0],[12,-.47,2.5],[25,.18,1.2],[45,0,1.5],[14.4775,.4,2],[48.5904,.4,2],[45,-.25,2.6],[30,-.42,3],[25,0,1.8],[30,.4,2.0],[0,.4,.85]][idx];
-  base.balls=potLayout(t,2,1.04*factor,.90*factor,opts[0]);base.tipY=opts[1];base.speed=opts[2];base.mustPot=idx!==5;if(idx===1||idx===8||idx===10)base.tipY=stunOffset(base,t);base.showAngles=true;
+  const opts=[[30,.35,1.8],[30,-.16,2.3],[57,.32,2.0],[12,-.47,2.5],[25,.18,1.2],[45,0,1.5],[14.4775,.4,2],[48.5904,.4,2],[45,-.25,2.6],[30,-.42,3],[25,0,2.1],[30,.4,2.0],[0,.4,.85]][idx];
+  base.balls=potLayout(t,2,1.04*factor,(idx===10?.50:.90)*factor,opts[0]);base.tipY=opts[1];base.speed=opts[2];base.mustPot=idx!==5;if(idx===1||idx===8||idx===10)base.tipY=stunOffset(base,t);base.showAngles=true;
   base.target=v(w*.36,h*.66);if(idx===12){base.balls=[v(w*.18,h*.50),v(w*.33,h*.50)];base.aimMode='manual';base.heading=0;}if(idx===4)base.target=v(w*.55,h*.97);
  }else if(mode==='cushion'||(mode==='route'&&idx>=1&&idx<=4)){
   let n=mode==='route'?idx:idx<=3?idx+1:1;
@@ -382,9 +382,11 @@ function layout(mode,idx,tableName){
  }else if(mode==='bank'){
   if(idx<=3){
    base.pocket=3;base.aimMode='bank';base.bankSequence=railSequence(idx+1);base.speed=[3.4,4.4,2.9,4.9][idx];base.aim=[-1.5,5,.5,0][idx];base.tipY=.4;
-   base.balls=[v(w*.11,h*.60),v(w*.29,h*.46)];
+   const banks={snooker:[[.29,.46,2.25,-2.5],[.15,.75,5,-1],null,null],chinese:[[.29,.46,2,-2.75],[.29,.46,2.25,-3.25],[.29,.46,5,-.75],[.15,.75,5,-1.5]],pool:[[.29,.46,2,-3],[.29,.46,2,-3.25],[.29,.46,4.75,-1.25],[.29,.46,4.75,-1.25]]};
+   const shot=banks[tableName][idx];
+   base.balls=[v(w*.11,h*.60),shot?v(w*shot[0],h*shot[1]):v(w*.29,h*.46)];if(shot){base.speed=shot[2];base.aim=shot[3];base.tipY=0;}
    const aim=norm(sub(mirror(P.pockets(t)[base.pocket],base.bankSequence,t),base.balls[1]));
-   base.balls[0]=clampBall(sub(base.balls[1],scale(aim,.5*factor)),t);
+   base.balls[0]=clampBall(sub(base.balls[1],scale(aim,shot?.29:.5*factor)),t);
   }else{
    base.aimMode='combo';base.pocket=2;base.speed=2.5;
    const pk=P.pockets(t)[2],u=norm(sub(v(w*.5,h*.5),pk)),b2=add(pk,scale(u,.76*factor)),b1=add(b2,scale(rot(u,rad(idx===4?0:27)),.65*factor));
@@ -670,7 +672,7 @@ function compareAngles(){
 }
 function compareStunFine(){
  if(S.balls.length!==2||S.aimMode!=='pot'){studyMessage('请使用单目标球直接进袋的球位。');return;}
- const z0={...S,tipX:0,method:'center',aim:0},y=stunOffset(z0,table()),rows=[];comparisons=[];
+ const z0={...S,tipX:0,method:'center',aim:0},y=stunOffset(z0,table()),rows=[];if(y<-.49){studyMessage('当前球距和力度不足以稳定保留后旋：即使接近最低击点，母球也可能在撞击前变为滚动。请缩短距离或增加力度，或选择「切线小跟小拉」预设（中力近球）。');return;}comparisons=[];
  for(const [name,dy] of [['小拉',-.06],['定杆',0],['小跟',.06]]){const z={...z0,tipY:clamp(y+dy,-.55,.55)},r=P.simulate(z,'fast'),e=r.firstImpact;storeCompare(z,name,r);rows.push([name,fmt(z.tipY*table().r*1000,2),e?ratioText(e.spinRatio):'—',fmt(r.finalTarget*100,1)+' cm',potResult(r,z)?'进袋':'未进袋']);}
  S.showAngles=true;sync();studyRows(['杆法','击点高度 mm','碰撞前后旋比','距停球目标','进球'],rows,'固定球位、力度、无侧塞，以定杆击点为基准上下改变6%半径（斯诺克约1.58 mm）。小跟在切线前方、小拉在切线后方；如果力度太小或距离太远，三个击点可能已都转为滚动。');
 }
@@ -683,7 +685,7 @@ function compareRollSpeed(){
 function compareFollowDistance(){
  const t=table(),rows=[];comparisons=[];
  for(const speed of [.65,.85,1.05]){const z={...S,balls:[v(t.w*.18,t.h*.50),v(t.w*.33,t.h*.50)],target:v(t.w*.5,t.h*.5),speed,tipX:0,tipY:.4,method:'center',aimMode:'manual',heading:0,aim:0},r=P.simulate(z,'fast'),e=r.firstImpact;if(!e){rows.push([fmt(speed,2),'未碰球','—','—','—']);continue;}storeCompare(z,fmt(speed,2)+' m/s',r);const cb=distance(v(e.x,e.y),r.balls[0]),ob=distance(v(e.ox,e.oy),r.balls[1]),limited=r.balls.some(b=>b.rails||!b.active);rows.push([fmt(speed,2),fmt(cb*100,1),fmt(ob*100,1),cb>.0001&&!limited?fmt(ob/cb,1)+' 倍':'—',limited?'遇库或入袋':'自由停球']);}
- studyRows(['母球初速 m/s','母球碰后行程 cm','目标球行程 cm','目标球/母球','条件'],rows,'同一台面，采用无塞直球与自然滚动，比较三个可控力度。研究给出目标球碰后行程约为母球7倍的经验（无库边阻断）；实际系数有差异。此对照使用预设中央直球，当前自由球位保留。');
+ studyRows(['母球初速 m/s','母球碰后行程 cm','目标球行程 cm','目标球/母球','条件'],rows,'同一台面，采用无塞直球与自然滚动，比较三个可控力度。研究给出目标球碰后行程约为母球7倍的经验（无库边阻断）；实际系数有差异；本模型默认约5–6倍，未针对直球跟杆行程实测校准。此对照使用预设中央直球，当前自由球位保留。');
 }
 function compareThickness(){
  const g=P.geometricCut(S);if(!g){studyMessage('需要直接进袋、一个目标球。');return;}
