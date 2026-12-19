@@ -12,7 +12,7 @@ main{grid-template-areas:"setup setup" "table controls" "analysis controls";grid
 .setup-panel .metric{padding:8px 13px}.setup-panel .metric b{margin-top:0}
 .setup-panel .readouts{grid-template-columns:repeat(4,minmax(0,1fr))}
 .table-panel .scene{padding:0 8px 8px}.table-legend{padding:8px 6px;gap:9px 12px}
-.scale-note{font-size:11px;color:var(--muted)}.strike-section{border-top:0;padding-top:12px}
+.refresh-app{font-size:12px;padding:5px 8px;color:var(--muted);background:transparent;white-space:nowrap}.scale-note{font-size:11px;color:var(--muted)}.strike-section{border-top:0;padding-top:12px}
 .strike-section .small{margin-top:4px}
 @media(max-width:900px){
  main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;grid-template-areas:"setup" "table" "controls" "analysis";gap:8px;padding:0 10px 18px}
@@ -23,9 +23,9 @@ main{grid-template-areas:"setup setup" "table controls" "analysis controls";grid
  .strike .nine{max-width:430px}.strike .nine button{min-height:32px}
  .table-panel .scene{padding:0 5px 5px}
 }
-@media(max-width:480px){.table-legend{font-size:11px;gap:5px 8px}.scale-note{font-size:10px}.setup-panel .metric b{font-size:16px}.strike{grid-template-columns:108px minmax(0,1fr)}.strike canvas{width:108px;height:108px}}
+@media(max-width:480px){.header-actions{flex-wrap:wrap}.header-actions select{min-width:110px}.table-legend{font-size:11px;gap:5px 8px}.scale-note{font-size:10px}.setup-panel .metric b{font-size:16px}.strike{grid-template-columns:108px minmax(0,1fr)}.strike canvas{width:108px;height:108px}}
 </style></head><body>
-<header><div class="identity"><div class="logo" aria-hidden="true"><div></div></div><div><h1>Billiards</h1></div></div><div class="header-actions"><select id="tableType" aria-label="球台"><option value="snooker">斯诺克 · 12 英尺</option><option value="chinese">中式八球 · 9 英尺</option><option value="pool">美式台球 · 9 英尺</option></select><span id="offlineStatus" class="tag" title="离线缓存状态">本地计算</span><button id="help">原理与局限</button><button id="save">保存方案</button><button id="load">导入</button><input type="file" id="file" accept=".json" class="hide"></div></header>
+<header><div class="identity"><div class="logo" aria-hidden="true"><div></div></div><div><h1>Billiards</h1></div></div><div class="header-actions"><select id="tableType" aria-label="球台"><option value="snooker">斯诺克 · 12 英尺</option><option value="chinese">中式八球 · 9 英尺</option><option value="pool">美式台球 · 9 英尺</option></select><span id="offlineStatus" class="tag" title="离线缓存状态" aria-live="polite">本地计算</span><button id="refreshApp" class="refresh-app" title="主动联网下载最新版本" aria-label="联网更新">↻ 更新</button><button id="help">原理与局限</button><button id="save">保存方案</button><button id="load">导入</button><input type="file" id="file" accept=".json" class="hide"></div></header>
 <nav class="nav" id="nav" aria-label="实验类型"></nav>
 <main>
 <section class="panel setup-panel"><div class="panel-head"><div><h2 id="sceneTitle">加塞与让点</h2><p id="sceneDesc"></p></div><span class="tag" id="difficulty">常规练习</span></div>
@@ -495,7 +495,7 @@ function importData(obj){if(obj.version!==1||!obj.settings||!modes[obj.mode])thr
  if(['pot','combo','bank','rail','manual'].includes(w.aimMode))z.aimMode=w.aimMode;if(['center','parallel','pivot'].includes(w.method))z.method=w.method;
  z.balls=w.balls.map(p=>clampBall(p,t));z.target=clampBall(w.target,t);z.waypoints=w.waypoints.slice(0,8).map(p=>clampBall(p,t));z.railSequence=(Array.isArray(w.railSequence)?w.railSequence:[]).filter(x=>['上','下','左','右'].includes(x)).slice(0,4);z.bankSequence=(Array.isArray(w.bankSequence)?w.bankSequence:['上']).filter(x=>['上','下','左','右'].includes(x)).slice(0,4);
  S=z;comparisons=[];renderNav();sync();update();}
-$('file').onchange=async e=>{try{if(!e.target.files[0])return;importData(JSON.parse(await e.target.files[0].text()));$('solveStatus').textContent='已导入实验方案。';}catch(err){$('solveStatus').textContent='无法导入：请选择本实验室保存的有效 JSON。';}finally{$('file').value=''}};
+$('file').onchange=async e=>{try{if(!e.target.files[0])return;importData(JSON.parse(await e.target.files[0].text()));$('solveStatus').textContent='已导入实验方案。';}catch(err){$('solveStatus').textContent='无法导入：请选择Billiards 保存的有效 JSON。';}finally{$('file').value=''}};
 $('infoBody').innerHTML=`<h3>这不是台球游戏，是可校准的实验说明书</h3><p>实验用真实尺寸、秒与米制速度，并假设球杆在设定方向直线出杆、球面洁净且台面水平。九点是常用偏心点，并不限制连续调整。侧塞方向始终以球手视角与出杆方向为基准；同方向、反方向的让点均相对侧塞方向。</p>
 <h3>哪些是经物理研究支持的规律？</h3><ul><li>偏心击打产生侧旋及反方向初始偏移；杆头/前端质量、击点偏心影响偏移。初始偏移并不简单随力度放大。</li><li>球在台呢上先滑动后自然滚动；在有仰角、侧旋、滑动情况下出现回弯。小力和较长距离通常有更多机会出现回弯。</li><li>球体碰撞沿球心连线传递法向动量，球间切向摩擦改变出球方向及侧旋；定杆切线规则和自然滚动的 30° 规则有适用条件。</li><li>库边反弹角不是永远等于入射角；旋转及速度损失改变后续线路。镜像法只作为基准瞄准。</li></ul>
 <h3>参数来源及模拟边界</h3><p>斯诺克采用 WPBSA 规定的 3569 × 1778 mm 球台和 52.5 mm 球径；中式与美式采用典型 9 英尺尺寸和 57.15 mm 球径。动力学采用等质量实心球、滑动摩擦、滚动阻力及简化冲量碰撞，初始偏移和回弯采用可标定的经验函数。默认系数为典型教学起点，并非特定球台的实测值：</p><ul><li>滑动摩擦 0.20、滚动阻力约 0.011–0.014、球间摩擦 0.045。</li><li>库边有效恢复系数 0.76、切向摩擦 0.14；这是简化平面模型的有效系数，不等于三维库鼻材料恢复系数。必须按实测调整。</li><li>初始偏移基准 3°（半径 50% 偏心），不是所有斯诺克球杆的固定数值。</li></ul>
@@ -504,6 +504,52 @@ $('infoBody').innerHTML=`<h3>这不是台球游戏，是可校准的实验说明
 <h3>参考研究与继续阅读</h3><ul><li>Rod Cross, <a href="https://doi.org/10.1119/1.2825392" target="_blank" rel="noopener">Cue and ball deflection (or “squirt”) in billiards</a>, American Journal of Physics (2008)。</li><li>Mathavan, Jackson & Parkin, <a href="https://doi.org/10.1243/09544062JMES1964" target="_blank" rel="noopener">A theoretical analysis of billiard ball dynamics under cushion impacts</a> (2010)。</li><li>Mathavan et al., <a href="https://irep.ntu.ac.uk/id/eprint/31391/" target="_blank" rel="noopener">高速影像测量球的平动与旋转研究</a>。</li><li>WPBSA <a href="https://wpbsa.com/governance/rules-of-snooker/" target="_blank" rel="noopener">官方规则</a>（球台与球尺寸）。</li><li>Dr. Dave Billiards 的 <a href="https://drdavepoolinfo.com/FAQ/sidespin/aim/effects/" target="_blank" rel="noopener">初始偏移、回弯、碰撞偏移</a>、<a href="https://drdavepoolinfo.com/faq/cue-ball-control/where-cb-goes/" target="_blank" rel="noopener">母球走位参考</a> 与 <a href="https://drdavepoolinfo.com/FAQ/bank-kick/effects/" target="_blank" rel="noopener">库边效应</a> 汇总。引用用于核对物理规律，不代表采纳某位球手的单一打法。</li></ul><p>所有实验与求解计算均在设备本地进行，资料链接不影响离线运行。</p>`;
 $('help').onclick=$('source').onclick=()=>$('info').showModal();$('closeInfo').onclick=()=>$('info').close();
 buildAdvanced(true);setScene('sidespin',0);
-if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('./sw.js').then(async reg=>{for(let i=0;i<100;i++){if(reg.active){const key='billiards-physics-v1.0.2-'+new URL(reg.scope).pathname;const exists=(await caches.keys()).includes(key);if(exists){$('offlineStatus').textContent='离线缓存已就绪';return}}await new Promise(r=>setTimeout(r,200));}$('offlineStatus').textContent='缓存尚未完成';}).catch(()=>{$('offlineStatus').textContent='缓存未建立';});}
+// Restore the current experiment once after an intentional application update.
+try{const last=sessionStorage.getItem('billiards.beforeRefresh');if(last){sessionStorage.removeItem('billiards.beforeRefresh');importData(JSON.parse(last));}}catch(e){}
+const cacheStatus=$('offlineStatus'),refreshButton=$('refreshApp');
+const supportsOffline='serviceWorker' in navigator&&location.protocol!=='file:';
+async function getRegistration(){
+ return (await navigator.serviceWorker.getRegistration())||navigator.serviceWorker.register('./sw.js');
+}
+async function checkCache(reg){
+ const key='billiards-offline-v2-'+new URL(reg.scope).pathname;
+ for(let i=0;i<100;i++){
+  if(reg.active&&(await caches.keys()).includes(key)){const c=await caches.open(key);if(await c.match(new URL('./index.html',reg.scope).href)){cacheStatus.textContent='离线缓存已就绪';return true;}}
+  await new Promise(r=>setTimeout(r,200));
+ }
+ cacheStatus.textContent='缓存尚未完成';return false;
+}
+if(supportsOffline){
+ // Do not request a service worker update during normal opening. Register only the first time.
+ getRegistration().then(checkCache).catch(()=>{cacheStatus.textContent='缓存未建立';});
+}else{refreshButton.disabled=true;refreshButton.title='需要通过 HTTPS 或 localhost 打开才能联网更新';}
+async function activeWorker(reg){
+ const pending=reg.installing||reg.waiting;
+ if(pending&&pending.state!=='activated'){
+  await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>{pending.removeEventListener('statechange',onState);reject(Error('Worker update timed out'));},30000);
+   function onState(){if(pending.state==='activated'||pending.state==='redundant'){clearTimeout(timer);pending.removeEventListener('statechange',onState);pending.state==='activated'?resolve():reject(Error('Worker update failed'));}}
+   pending.addEventListener('statechange',onState);onState();
+  });
+ }
+ return reg.active||(await navigator.serviceWorker.ready).active;
+}
+refreshButton.onclick=async()=>{
+ if(!supportsOffline||refreshButton.disabled)return;
+ refreshButton.disabled=true;cacheStatus.textContent='正在联网更新…';
+ try{
+  const reg=await getRegistration();
+  await reg.update();
+  const worker=await activeWorker(reg);if(!worker)throw Error('No active worker');
+  await new Promise((resolve,reject)=>{
+   const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();reject(Error('Download timed out'));},45000);
+   channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();e.data?.ok?resolve():reject(Error('Download failed'));};
+   worker.postMessage({type:'REFRESH_BILLIARDS'},[channel.port2]);
+  });
+  try{sessionStorage.setItem('billiards.beforeRefresh',JSON.stringify({version:1,mode,presetIndex,settings:S}));}catch(e){}
+  cacheStatus.textContent='缓存已更新，正在重载';
+  location.reload();
+ }catch(e){cacheStatus.textContent='更新失败 · 保留缓存';cacheStatus.title='未能联网获取新版，原离线文件未被替换。可稍后再点击更新。';refreshButton.disabled=false;}
+};
 })();
 </script></body></html>

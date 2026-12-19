@@ -12,7 +12,7 @@ main{grid-template-areas:"setup setup" "table controls" "analysis controls";grid
 .setup-panel .metric{padding:8px 13px}.setup-panel .metric b{margin-top:0}
 .setup-panel .readouts{grid-template-columns:repeat(4,minmax(0,1fr))}
 .table-panel .scene{padding:0 8px 8px}.table-legend{padding:8px 6px;gap:9px 12px}
-.scale-note{font-size:11px;color:var(--muted)}.strike-section{border-top:0;padding-top:12px}
+.refresh-app{font-size:12px;padding:5px 8px;color:var(--muted);background:transparent;white-space:nowrap}.scale-note{font-size:11px;color:var(--muted)}.strike-section{border-top:0;padding-top:12px}
 .strike-section .small{margin-top:4px}
 @media(max-width:900px){
  main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;grid-template-areas:"setup" "table" "controls" "analysis";gap:8px;padding:0 10px 18px}
@@ -23,9 +23,9 @@ main{grid-template-areas:"setup setup" "table controls" "analysis controls";grid
  .strike .nine{max-width:430px}.strike .nine button{min-height:32px}
  .table-panel .scene{padding:0 5px 5px}
 }
-@media(max-width:480px){.table-legend{font-size:11px;gap:5px 8px}.scale-note{font-size:10px}.setup-panel .metric b{font-size:16px}.strike{grid-template-columns:108px minmax(0,1fr)}.strike canvas{width:108px;height:108px}}
+@media(max-width:480px){.header-actions{flex-wrap:wrap}.header-actions select{min-width:110px}.table-legend{font-size:11px;gap:5px 8px}.scale-note{font-size:10px}.setup-panel .metric b{font-size:16px}.strike{grid-template-columns:108px minmax(0,1fr)}.strike canvas{width:108px;height:108px}}
 </style></head><body>
-<header><div class="identity"><div class="logo" aria-hidden="true"><div></div></div><div><h1>Billiards</h1></div></div><div class="header-actions"><select id="tableType" aria-label="球台"><option value="snooker">斯诺克 · 12 英尺</option><option value="chinese">中式八球 · 9 英尺</option><option value="pool">美式台球 · 9 英尺</option></select><span id="offlineStatus" class="tag" title="离线缓存状态">本地计算</span><button id="help">原理与局限</button><button id="save">保存方案</button><button id="load">导入</button><input type="file" id="file" accept=".json" class="hide"></div></header>
+<header><div class="identity"><div class="logo" aria-hidden="true"><div></div></div><div><h1>Billiards</h1></div></div><div class="header-actions"><select id="tableType" aria-label="球台"><option value="snooker">斯诺克 · 12 英尺</option><option value="chinese">中式八球 · 9 英尺</option><option value="pool">美式台球 · 9 英尺</option></select><span id="offlineStatus" class="tag" title="离线缓存状态" aria-live="polite">本地计算</span><button id="refreshApp" class="refresh-app" title="主动联网下载最新版本" aria-label="联网更新">↻ 更新</button><button id="help">原理与局限</button><button id="save">保存方案</button><button id="load">导入</button><input type="file" id="file" accept=".json" class="hide"></div></header>
 <nav class="nav" id="nav" aria-label="实验类型"></nav>
 <main>
 <section class="panel setup-panel"><div class="panel-head"><div><h2 id="sceneTitle">加塞与让点</h2><p id="sceneDesc"></p></div><span class="tag" id="difficulty">常规练习</span></div>
