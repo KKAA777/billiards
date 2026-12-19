@@ -181,10 +181,11 @@ function animation(ts){if(!playing)return;if(!lastTick)lastTick=ts;let old=sim.f
  while(cursor<sim.frames.length-1&&sim.frames[cursor+1].t<=animation.clock)cursor++;
  showFrame();if(cursor>=sim.frames.length-1){playing=false;lastTick=0;return}raf=requestAnimationFrame(animation);}
 function spinReadout(){const f=sim?.frames[cursor]?.balls[0];if(!f)return;const speed=len(f.vx,f.vy),rpm=Math.abs(f.side)/table().r*60/(2*Math.PI),ratio=(f.rx*f.vx+f.ry*f.vy)/(speed*speed||1);$('spinReadout').textContent='母球即时状态：'+fmt(speed,2)+' m/s · '+(rpm<2?'侧旋基本停止':(f.side>0?'俯视顺时针':'俯视逆时针')+' '+fmt(rpm,0)+' rpm')+' · '+(speed<.02?'接近静止':ratio<-.12?'后旋':Math.abs(ratio-1)<.13?'自然滚动':ratio>1.13?'超前旋':Math.abs(ratio)<.12?'接近定杆状态':'滑动转滚动');}
+function keepTableVisible(){const r=canvas.getBoundingClientRect(),h=window.visualViewport?.height||window.innerHeight;if((r.top<0||r.bottom>h)&&canvas.scrollIntoView)canvas.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});}
 function showFrame(){spinReadout();$('timeline').value=sim.frames.length>1?cursor/(sim.frames.length-1)*1000:0;$('playTime').textContent=fmt(sim.frames[cursor]?.t||0,2)+' / '+fmt(sim.t,2)+' s';draw();}
-$('play').onclick=()=>{if(!sim)return;if(cursor>=sim.frames.length-1)cursor=0;playing=true;lastTick=0;animation.clock=sim.frames[cursor].t;cancelAnimationFrame(raf);raf=requestAnimationFrame(animation)};
+$('play').onclick=()=>{if(!sim)return;keepTableVisible();if(cursor>=sim.frames.length-1)cursor=0;playing=true;lastTick=0;animation.clock=sim.frames[cursor].t;cancelAnimationFrame(raf);raf=requestAnimationFrame(animation)};
 $('pause').onclick=()=>{playing=false;cancelAnimationFrame(raf);lastTick=0;};
-$('rewind').onclick=()=>{playing=false;cancelAnimationFrame(raf);cursor=0;showFrame()};
+$('rewind').onclick=()=>{keepTableVisible();playing=false;cancelAnimationFrame(raf);cursor=0;showFrame()};
 $('timeline').oninput=()=>{playing=false;cancelAnimationFrame(raf);cursor=Math.round(+$('timeline').value/1000*(sim.frames.length-1));showFrame()};
 function syncTool(){[['dragMode','drag'],['targetMode','target'],['wayMode','way'],['pocketMode','pocket']].forEach(([id,v])=>$(id).classList.toggle('active',toolMode===v));canvas.style.cursor=toolMode==='drag'?'grab':'crosshair';}
 [['dragMode','drag'],['targetMode','target'],['wayMode','way'],['pocketMode','pocket']].forEach(([id,m])=>$(id).onclick=()=>{toolMode=m;syncTool()});

@@ -4,52 +4,110 @@
 @media(max-width:1100px){main{grid-template-columns:minmax(0,1fr) 310px;padding:0 16px 20px;gap:12px}header,.nav{padding-left:16px;padding-right:16px}.strike{grid-template-columns:110px 1fr}.strike canvas{width:110px;height:110px}.metric b{font-size:16px}.metric{padding:10px}.explain{grid-template-columns:1fr}}
 @media(max-width:790px){header{padding:14px 12px 10px;flex-wrap:wrap}h1{font-size:19px}.header-actions{width:100%;justify-content:flex-start}.header-actions select{flex:1;max-width:none}.nav{padding:0 10px 9px}main{display:flex;flex-direction:column;padding:0 10px 18px}.left,.controls{width:100%}.controls{position:static;order:0}.left{display:contents}.table-panel{order:-2;width:100%}.analysis-panel{order:2;width:100%}.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.explain{grid-template-columns:1fr}.panel-head{padding:13px}.presets{padding:0 12px 10px}.scene{padding:0 7px 4px}.view-tools{padding-left:12px}.playbar{padding:10px}.logo{width:35px;height:35px}.header-actions button{font-size:12px}.canvas-wrap canvas{aspect-ratio:2.03}.strike{grid-template-columns:130px 1fr}.strike canvas{width:130px;height:130px}}
 
-/* Put all shot summaries above the table; the strike selector sits immediately beside/below it. */
-main{grid-template-areas:"setup setup" "table controls" "analysis controls";grid-template-rows:auto auto 1fr;row-gap:12px}
-.setup-panel{grid-area:setup}.table-panel{grid-area:table}.controls{grid-area:controls;position:static;align-self:start}.analysis-panel{grid-area:analysis;align-self:start}
-.setup-panel .panel-head{padding:10px 16px 6px}.setup-panel .presets{padding:0 16px 9px}
-.setup-panel .view-tools{padding:0 16px 8px}.setup-panel .playbar{padding:8px 16px}
-.setup-panel .metric{padding:8px 13px}.setup-panel .metric b{margin-top:0}
-.setup-panel .readouts{grid-template-columns:repeat(4,minmax(0,1fr))}
-.table-panel .scene{padding:0 8px 8px}.table-legend{padding:8px 6px;gap:9px 12px}
-.refresh-app{font-size:12px;padding:5px 8px;color:var(--muted);background:transparent;white-space:nowrap}.scale-note{font-size:11px;color:var(--muted)}.strike-section{border-top:0;padding-top:12px}
-.strike-section .small{margin-top:4px}
-@media(max-width:900px){
- main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;grid-template-areas:"setup" "table" "controls" "analysis";gap:8px;padding:0 10px 18px}
- .table-panel,.controls,.analysis-panel,.setup-panel{width:100%;order:initial}
- .setup-panel .readouts{grid-template-columns:repeat(2,minmax(0,1fr))}
- .strike-section{padding:9px 13px 12px}.strike-section h3{margin-bottom:6px}
- .strike{grid-template-columns:120px minmax(0,1fr);gap:12px}.strike canvas{width:120px;height:120px}
- .strike .nine{max-width:430px}.strike .nine button{min-height:32px}
- .table-panel .scene{padding:0 5px 5px}
+/* A single compact shot workspace: table, placement tools, quick settings and replay. */
+main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:10px;align-items:start}
+.setup-panel .panel-head{padding:9px 14px 3px}.setup-panel .panel-head p{margin-top:1px}
+.setup-panel .presets{padding:0 14px 8px}
+.workspace-panel{padding:7px}
+.work-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:7px;align-items:start}
+.table-area{min-width:0}
+.table-area .scene{padding:0}
+.table-legend{padding:3px 5px 6px;gap:4px 10px;font-size:11px}
+.scale-note{font-size:10px;color:var(--muted)}
+.canvas-wrap canvas{max-height:60vh;max-height:60svh}
+.view-tools{padding:5px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.view-tools button{min-width:0;padding:7px 2px;font-size:12px;white-space:nowrap}
+.quick-controls{min-width:0;border:1px solid var(--line);border-radius:10px;background:#14211e;overflow:hidden}
+.quick-controls .section{padding:8px 10px}
+.quick-controls .section h3{margin-bottom:6px}
+.quick-controls .section:first-child{border-top:0}
+.quick-controls .strike{grid-template-columns:106px minmax(0,1fr);gap:7px}
+.quick-controls .strike canvas{width:106px;height:106px}
+.quick-controls .nine button{padding:6px 3px;min-height:30px}
+.quick-controls .small{font-size:11px}
+.quick-controls .ctrl{margin-bottom:6px}
+.quick-controls .ctrl label{font-size:12px}
+.quick-controls input[type=range]{margin:5px 0 1px}
+.quick-controls .group{gap:4px}
+.quick-controls .group button{min-height:30px;padding:4px 5px;font-size:11px}
+.quick-controls .selectrow{margin:3px 0 7px}
+.quick-controls .selectrow select{max-width:70%;padding:5px 6px;font-size:12px}
+.tip-axes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.tip-axes .ctrl{margin-bottom:0}
+.workspace-panel .playbar{padding:6px 0 0;margin-top:5px;border-top:1px solid var(--line);gap:5px}
+.workspace-panel .playbar button{padding:8px 10px;white-space:nowrap}
+.workspace-panel .playbar .primary{min-width:112px}
+.workspace-panel .playbar .progress{min-width:60px;flex:1}
+.workspace-panel .playbar .time{min-width:72px}
+.workspace-panel .playbar select{padding:7px 5px;font-size:12px}
+.data-panel .readouts{grid-template-columns:repeat(4,minmax(0,1fr))}
+.data-panel .metric{padding:10px}.data-panel .metric b{margin-top:1px}
+.data-panel .warning{margin:6px 10px}
+.detail-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"analysis controls";gap:10px;align-items:start}
+.controls{grid-area:controls;position:static}.analysis-panel{grid-area:analysis;align-self:start}
+.refresh-app{font-size:12px;padding:5px 8px;color:var(--muted);background:transparent;white-space:nowrap}
+@media(max-width:1100px){.work-grid{grid-template-columns:minmax(0,1fr) 292px}.detail-grid{grid-template-columns:minmax(0,1fr) 310px}.view-tools button{font-size:11px}.quick-controls .strike{grid-template-columns:96px minmax(0,1fr)}.quick-controls .strike canvas{width:96px;height:96px}}
+@media(max-width:900px) and (orientation:portrait), (max-width:680px){
+ main{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:0 8px 18px}
+ .work-grid{grid-template-columns:minmax(0,1fr);gap:5px}
+ .workspace-panel{padding:5px}
+ .quick-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .quick-controls .power-section{border-top:0;border-left:1px solid var(--line)}
+ .quick-controls .strike{grid-template-columns:100px minmax(0,1fr)}
+ .quick-controls .strike canvas{width:100px;height:100px}
+ .detail-grid{display:flex;flex-direction:column;gap:8px}
+ .detail-grid>.panel{width:100%;order:initial}
+ .data-panel .readouts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .view-tools button{font-size:11px;min-height:32px}
+ .workspace-panel .playbar .primary{min-width:104px}
 }
-@media(max-width:480px){.header-actions{flex-wrap:wrap}.header-actions select{min-width:110px}.table-legend{font-size:11px;gap:5px 8px}.scale-note{font-size:10px}.setup-panel .metric b{font-size:16px}.strike{grid-template-columns:108px minmax(0,1fr)}.strike canvas{width:108px;height:108px}}
+@media(max-width:525px){
+ .header-actions{flex-wrap:wrap}.header-actions select{min-width:110px}
+ .quick-controls{display:block}
+ .quick-controls .power-section{border-left:0;border-top:1px solid var(--line)}
+ .quick-controls .strike{grid-template-columns:92px minmax(0,1fr)}
+ .quick-controls .strike canvas{width:92px;height:92px}
+ .tip-axes{margin-top:4px}
+ .quick-controls .power-section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:9px;align-items:start}
+ .quick-controls .power-section h3{grid-column:1/-1}
+ .quick-controls .speed-controls{grid-row:span 2}
+ .quick-controls .method-control{grid-column:2;margin-top:0}
+ .quick-controls .aim-control{grid-column:2}
+ .quick-controls .selectrow{gap:4px;font-size:11px}
+ .quick-controls .selectrow select{max-width:65%;font-size:10px}
+ .quick-controls .group button{font-size:10px;white-space:normal;padding:3px}
+ .view-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .workspace-panel .playbar .progress{flex-basis:50%}
+ .workspace-panel .playbar .time{min-width:65px}
+ .workspace-panel .playbar button{padding:7px 8px}
+ .table-legend{font-size:10px;gap:3px 7px}
+}
+@media(orientation:landscape) and (max-height:620px){
+ .canvas-wrap canvas{max-height:55vh;max-height:55svh}
+ .quick-controls .strike{grid-template-columns:75px minmax(0,1fr)}
+ .quick-controls .strike canvas{width:75px;height:75px}
+ .quick-controls .section{padding:5px 7px}
+ .quick-controls .section h3{font-size:12px;margin-bottom:3px}
+ .quick-controls .ctrl{margin-bottom:3px}
+}
 </style></head><body>
 <header><div class="identity"><div class="logo" aria-hidden="true"><div></div></div><div><h1>Billiards</h1></div></div><div class="header-actions"><select id="tableType" aria-label="球台"><option value="snooker">斯诺克 · 12 英尺</option><option value="chinese">中式八球 · 9 英尺</option><option value="pool">美式台球 · 9 英尺</option></select><span id="offlineStatus" class="tag" title="离线缓存状态" aria-live="polite">本地计算</span><button id="refreshApp" class="refresh-app" title="主动联网下载最新版本" aria-label="联网更新">↻ 更新</button><button id="help">原理与局限</button><button id="save">保存方案</button><button id="load">导入</button><input type="file" id="file" accept=".json" class="hide"></div></header>
 <nav class="nav" id="nav" aria-label="实验类型"></nav>
 <main>
 <section class="panel setup-panel"><div class="panel-head"><div><h2 id="sceneTitle">加塞与让点</h2><p id="sceneDesc"></p></div><span class="tag" id="difficulty">常规练习</span></div>
-<div class="presets" id="presets"></div>
-<div class="view-tools"><button id="dragMode" class="active">拖动摆球</button><button id="targetMode">设置停球点</button><button id="wayMode">添加路线节点</button><button id="pocketMode">选袋口</button><button id="clearRoute">清除节点</button><button id="reset">重置本实验</button></div>
-<div class="playbar"><button id="play" class="primary">▶ 模拟击球</button><button id="pause">暂停</button><button id="rewind">↺</button><select id="playSpeed" aria-label="播放速度"><option value=".25">¼ 倍慢放</option><option value=".5">½ 倍慢放</option><option value="1" selected>正常</option><option value="2">2 倍</option></select><input class="progress" id="timeline" type="range" min="0" max="1000" value="0" aria-label="模拟进度"><span class="time" id="playTime">0.00 s</span></div>
-<div id="spinReadout" style="padding:8px 17px;border-top:1px solid var(--line);color:var(--muted);font-size:12px"></div><div class="readouts" id="metrics"></div></section>
-<section class="panel table-panel"><div class="scene"><div class="table-legend"><span><i class="legend-dot" style="background:#fff"></i>母球</span><span><i class="legend-dot" style="background:#e7bf5a"></i>目标球 A</span><span><i class="legend-dot" style="background:#ed8277"></i>目标球 B</span><span><i class="legend-dot" style="background:#78e4bf"></i>预测轨迹</span><span><i class="legend-dot" style="background:#d6b875"></i>指定线路／目标</span><span class="scale-note">球体略放大显示，物理球径不变</span></div><div class="canvas-wrap"><canvas id="table" aria-label="交互式球台，拖动球或目标点"></canvas></div></div></section>
-<aside class="panel controls">
-<div class="section strike-section"><h3>母球击打点</h3><div class="strike"><canvas id="tip" width="260" height="260" aria-label="点击或拖动调整击球点"></canvas><div class="nine" id="nine"></div></div><div class="small" id="tipLabel"></div>
-<div class="ctrl" style="margin-top:12px;"><label for="tipX">侧塞 <output id="tipXOut"></output></label><input dir="rtl" type="range" min="-.55" max=".55" step=".01" id="tipX"></div><div class="ctrl"><label for="tipY">高低杆 <output id="tipYOut"></output></label><input type="range" min="-.55" max=".55" step=".01" id="tipY"></div><div id="tipWarning" class="warning hide"></div></div>
-<div class="section"><h3>力度与瞄准</h3><div class="ctrl"><label for="speed">母球出杆速度 <output id="speedOut"></output></label><input id="speed" type="range" min=".35" max="5" step=".05"><div class="group"><button data-speed=".85">小力</button><button data-speed="2.1">中力</button><button data-speed="3.7">大力</button></div></div>
-<div class="selectrow"><label for="method">加塞方式</label><select id="method"><option value="parallel">平移加塞</option><option value="pivot">支点加塞</option><option value="center">中心出杆（无侧塞）</option></select></div><div class="small" id="methodNote"></div>
-<div class="ctrl" id="bridgeGroup" style="margin-top:8px"><label for="bridge">架杆距离 <output id="bridgeOut"></output></label><input type="range" min=".10" max=".40" step=".01" id="bridge"></div>
-<div class="ctrl"><label for="aim">额外瞄准补偿 <output id="aimOut"></output></label><input type="range" min="-15" max="15" step=".1" id="aim"><div class="group"><button id="aimZero">不额外让点</button><button id="solvePot" class="gold">求进球让点</button></div></div>
-<div class="selectrow"><label for="aimMode">基准瞄准</label><select id="aimMode"><option value="pot">目标袋口</option><option value="combo">传球几何线</option><option value="bank">翻袋几何线</option><option value="rail">库边／目标路线</option><option value="manual">指定出杆角度</option></select></div>
+<div class="presets" id="presets"></div></section>
+<section class="panel workspace-panel"><div class="work-grid"><div class="table-area"><div class="scene"><div class="table-legend"><span><i class="legend-dot" style="background:#fff"></i>母球</span><span><i class="legend-dot" style="background:#e7bf5a"></i>目标球 A</span><span><i class="legend-dot" style="background:#ed8277"></i>目标球 B</span><span><i class="legend-dot" style="background:#78e4bf"></i>预测轨迹</span><span><i class="legend-dot" style="background:#d6b875"></i>指定线路／目标</span><span class="scale-note">球体略放大显示，物理球径不变</span></div><div class="canvas-wrap"><canvas id="table" aria-label="交互式球台，拖动球或目标点"></canvas></div></div><div class="view-tools"><button id="dragMode" class="active">拖动摆球</button><button id="targetMode" title="设置母球停球点" aria-label="设置停球点">停球点</button><button id="wayMode" title="添加路线节点" aria-label="添加路线节点">路线节点</button><button id="pocketMode">选袋口</button><button id="clearRoute">清除节点</button><button id="reset">重置实验</button></div></div><div class="quick-controls"><div class="section strike-section"><h3>母球击打点</h3><div class="strike"><canvas id="tip" width="260" height="260" aria-label="点击或拖动调整击球点"></canvas><div class="nine" id="nine"></div></div><div class="small" id="tipLabel"></div>
+<div class="tip-axes"><div class="ctrl"><label for="tipX">侧塞 <output id="tipXOut"></output></label><input dir="rtl" type="range" min="-.55" max=".55" step=".01" id="tipX"></div><div class="ctrl"><label for="tipY">高低杆 <output id="tipYOut"></output></label><input type="range" min="-.55" max=".55" step=".01" id="tipY"></div></div></div><div class="section power-section"><h3>力度与瞄准</h3><div class="ctrl speed-controls"><label for="speed">母球出杆速度 <output id="speedOut"></output></label><input id="speed" type="range" min=".35" max="5" step=".05"><div class="group"><button data-speed=".85">小力</button><button data-speed="2.1">中力</button><button data-speed="3.7">大力</button></div></div>
+<div class="selectrow method-control"><label for="method">加塞方式</label><select id="method"><option value="parallel">平移加塞</option><option value="pivot">支点加塞</option><option value="center">中心出杆（无侧塞）</option></select></div><div class="ctrl aim-control"><label for="aim">额外瞄准补偿 <output id="aimOut"></output></label><input type="range" min="-15" max="15" step=".1" id="aim"><div class="group"><button id="aimZero">不额外让点</button><button id="solvePot" class="gold">求进球让点</button></div></div></div></div></div><div class="playbar"><button id="play" class="primary">▶ 模拟击球</button><button id="pause">暂停</button><button id="rewind" title="恢复击球前的球位，保留参数">↺ 恢复摆球</button><select id="playSpeed" aria-label="播放速度"><option value=".25">¼ 倍慢放</option><option value=".5">½ 倍慢放</option><option value="1" selected>正常</option><option value="2">2 倍</option></select><input class="progress" id="timeline" type="range" min="0" max="1000" value="0" aria-label="模拟进度"><span class="time" id="playTime">0.00 s</span></div></section>
+<section class="panel data-panel"><div id="tipWarning" class="warning hide"></div><div id="spinReadout" style="padding:8px 17px;border-top:1px solid var(--line);color:var(--muted);font-size:12px"></div><div class="readouts" id="metrics"></div></section>
+<div class="detail-grid"><aside class="panel controls"><div class="section"><h3>更多击球参数</h3><div class="small" id="methodNote"></div>
+<div class="ctrl" id="bridgeGroup" style="margin-top:8px"><label for="bridge">架杆距离 <output id="bridgeOut"></output></label><input type="range" min=".10" max=".40" step=".01" id="bridge"></div><div class="selectrow"><label for="aimMode">基准瞄准</label><select id="aimMode"><option value="pot">目标袋口</option><option value="combo">传球几何线</option><option value="bank">翻袋几何线</option><option value="rail">库边／目标路线</option><option value="manual">指定出杆角度</option></select></div>
 <div class="ctrl" id="headingGroup"><label for="heading">出杆基准角度 <output id="headingOut"></output></label><input type="range" min="-180" max="180" step=".5" id="heading"></div>
-</div>
-<div class="section"><h3>球位与实战目标</h3><div class="selectrow"><label for="ballCount">目标球数量</label><select id="ballCount"><option value="0">无 · 纯走位/吃库</option><option value="1">一个目标球</option><option value="2">两个目标球 · 传球</option></select></div><div class="ctrl" id="distanceGroup"><label for="cbDist">母球—目标球 <output id="cbDistOut"></output></label><input type="range" min=".15" max="3.6" step=".025" id="cbDist"><label for="obDist">目标球—袋口 <output id="obDistOut"></output></label><input type="range" min=".1" max="3.8" step=".025" id="obDist"></div><div class="selectrow"><label for="pocket">目标袋口</label><select id="pocket"><option value="0">左上角袋</option><option value="1">上中袋</option><option value="2">右上角袋</option><option value="3">右下角袋</option><option value="4">下中袋</option><option value="5">左下角袋</option></select></div><div class="selectrow"><label for="railGoal">母球吃库数</label><select id="railGoal"><option value="-1">不限</option><option value="0">0 库</option><option value="1">1 库</option><option value="2">2 库</option><option value="3">3 库</option><option value="4">4 库</option></select></div><label class="small"><input type="checkbox" id="mustPot"> 路线搜索同时要求目标球进袋</label><div class="route-list" id="routeList"></div><button id="solveRoute" class="primary full">根据指定线路求击球参数</button><button id="cancelSolve" class="full hide">取消搜索</button><div id="solveStatus" class="status" aria-live="polite"></div></div>
+</div><div class="section"><h3>球位与实战目标</h3><div class="selectrow"><label for="ballCount">目标球数量</label><select id="ballCount"><option value="0">无 · 纯走位/吃库</option><option value="1">一个目标球</option><option value="2">两个目标球 · 传球</option></select></div><div class="ctrl" id="distanceGroup"><label for="cbDist">母球—目标球 <output id="cbDistOut"></output></label><input type="range" min=".15" max="3.6" step=".025" id="cbDist"><label for="obDist">目标球—袋口 <output id="obDistOut"></output></label><input type="range" min=".1" max="3.8" step=".025" id="obDist"></div><div class="selectrow"><label for="pocket">目标袋口</label><select id="pocket"><option value="0">左上角袋</option><option value="1">上中袋</option><option value="2">右上角袋</option><option value="3">右下角袋</option><option value="4">下中袋</option><option value="5">左下角袋</option></select></div><div class="selectrow"><label for="railGoal">母球吃库数</label><select id="railGoal"><option value="-1">不限</option><option value="0">0 库</option><option value="1">1 库</option><option value="2">2 库</option><option value="3">3 库</option><option value="4">4 库</option></select></div><label class="small"><input type="checkbox" id="mustPot"> 路线搜索同时要求目标球进袋</label><div class="route-list" id="routeList"></div><button id="solveRoute" class="primary full">根据指定线路求击球参数</button><button id="cancelSolve" class="full hide">取消搜索</button><div id="solveStatus" class="status" aria-live="polite"></div></div>
 <details><summary>高级物理参数 / 校准</summary><div class="section" id="advanced"></div></details>
 <details><summary>显示选项</summary><div class="section"><label><input id="showRef" type="checkbox" checked> 几何瞄准线、假想球、切线</label><p><label><input id="showSpin" type="checkbox" checked> 旋转标记与即时方向</label></p><label><input id="showTrail" type="checkbox" checked> 完整预测轨迹</label></div></details>
 </aside>
-<section class="panel analysis-panel"><div class="panel-head"><div><h2>实战解析</h2><p id="resultLine">调节参数，观察预测结果。</p></div></div><div class="explain"><div class="subcard"><h3>怎么打 / 为什么</h3><div id="explanation"></div></div><div class="subcard"><h3>轨迹与碰撞记录</h3><div id="events" class="event-list"></div></div><div class="subcard"><h3>控制变量对照</h3><div class="group"><button id="cmpSpeed">比较力度</button><button id="cmpSpin">比较杆法</button><button id="cmpMethod">比较加塞法</button></div><div class="group" style="margin-top:7px"><button id="cmpSave">保留当前轨迹</button><button id="cmpClear">清空对照</button></div><div class="compare-list" id="compareList"></div></div><div class="subcard"><h3>练习方法</h3><div id="lesson"></div></div></div></section>
-
+<section class="panel analysis-panel"><div class="panel-head"><div><h2>实战解析</h2><p id="resultLine">调节参数，观察预测结果。</p></div></div><div class="explain"><div class="subcard"><h3>怎么打 / 为什么</h3><div id="explanation"></div></div><div class="subcard"><h3>轨迹与碰撞记录</h3><div id="events" class="event-list"></div></div><div class="subcard"><h3>控制变量对照</h3><div class="group"><button id="cmpSpeed">比较力度</button><button id="cmpSpin">比较杆法</button><button id="cmpMethod">比较加塞法</button></div><div class="group" style="margin-top:7px"><button id="cmpSave">保留当前轨迹</button><button id="cmpClear">清空对照</button></div><div class="compare-list" id="compareList"></div></div><div class="subcard"><h3>练习方法</h3><div id="lesson"></div></div></div></section></div>
 </main><div class="footer">二维教学近似 · 参数可校准 · 支持本地运行及 GitHub Pages 离线缓存　<button id="source">参数依据与局限</button></div>
 <dialog id="info"><div class="dialog-head"><h2>模型、证据和使用边界</h2><button id="closeInfo">关闭</button></div><div id="infoBody"></div></dialog>
 <script>/*PHYSICS*/</script><script>/*APP*/</script></body></html>
