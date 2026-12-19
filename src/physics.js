@@ -1,0 +1,120 @@
+// Billiards Physics Lab: deterministic, planar educational solver.
+// Units: m, s, radians; spin represented by rim speeds in m/s.
+// Coordinates: x right, y down. Positive side spin = clockwise seen from above.
+globalThis.Physics=(()=>{
+const PI=Math.PI, G=9.81, rad=d=>d*PI/180, deg=a=>a*180/PI, len=Math.hypot, clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), dot=(a,b)=>a.x*b.x+a.y*b.y;
+const v=(x=0,y=0)=>({x,y}), add=(a,b)=>v(a.x+b.x,a.y+b.y), sub=(a,b)=>v(a.x-b.x,a.y-b.y), scale=(a,s)=>v(a.x*s,a.y*s), norm=a=>scale(a,1/(len(a.x,a.y)||1)), rot=(a,ang)=>v(a.x*Math.cos(ang)-a.y*Math.sin(ang),a.x*Math.sin(ang)+a.y*Math.cos(ang)), angle=(a,b)=>deg(Math.atan2(a.x*b.y-a.y*b.x,dot(a,b))), distance=(a,b)=>len(a.x-b.x,a.y-b.y);
+const tables={snooker:{name:'斯诺克 · 12 英尺',w:3.569,h:1.778,r:.02625,mass:.142,mouth:.067,roll:.011},chinese:{name:'中式八球 · 9 英尺',w:2.54,h:1.27,r:.028575,mass:.17,mouth:.066,roll:.014},pool:{name:'美式台球 · 9 英尺',w:2.54,h:1.27,r:.028575,mass:.17,mouth:.080,roll:.013}};
+const pockets=t=>[v(0,0),v(t.w/2,0),v(t.w,0),v(t.w,t.h),v(t.w/2,t.h),v(0,t.h)];
+const defaultParams={table:'snooker',speed:2.4,tipX:0,tipY:0,method:'parallel',bridge:.24,aim:0,elevation:5,squirt:3.0,muSlide:.20,muRoll:null,muBall:.045,railRest:.76,railFriction:.14,spinDecay:.22,swerve:.65,showRef:true,showSpin:true,showTrail:true};
+function calcAim(s,t){
+ let base;
+ if(s.aimMode==='manual') base=rot(v(1,0),rad(s.heading||0));
+ else if(s.aimMode==='rail') base=norm(sub(s.railAim||s.target,s.balls[0]));
+ else if(s.balls.length>1){
+  const ob=s.balls[1], target=s.aimMode==='combo'&&s.balls[2]?s.balls[2]:s.bankAim||pockets(t)[s.pocket||0];
+  let targetCenter=target;
+  if(s.aimMode==='combo'&&s.balls[2]) targetCenter=sub(s.balls[2],scale(norm(sub(pockets(t)[s.pocket||0],s.balls[2])),2*t.r));
+  const ghost=sub(ob,scale(norm(sub(targetCenter,ob)),2*t.r));
+  base=norm(sub(ghost,s.balls[0]));
+ } else base=norm(sub(s.target,s.balls[0]));
+ let x=s.method==='center'?0:s.tipX,y=s.tipY;
+ const d=len(x,y), k=d>.58?.58/d:1; x*=k;y*=k;
+ // positive X = left-side of shot, negative screen rotation of cue axis
+ const pivot=s.method==='pivot'?deg(Math.atan2(x*t.r,s.bridge)):0;
+ const cue=rot(base,rad(-(s.aim+pivot)));
+ // positive spin on left makes initial squirt right; at zero offset exactly no squirt.
+ const sq=s.squirt*(x/.5)* (1+.40*Math.abs(x))/1.2;
+ return {base,cue,initial:rot(cue,rad(sq)),pivot,sq,x,y};
+}
+function makeBall(p,id){return {id,x:p.x,y:p.y,vx:0,vy:0,rx:0,ry:0,side:0,active:true,rails:0,pocket:-1,spinAngle:0}}
+function simulate(s,quality='full'){
+ const t=tables[s.table], r=t.r, dt=quality==='fast'?1/300:1/600, stepFrames=quality==='fast'?20:5;
+ const balls=s.balls.map(makeBall), a=calcAim(s,t), cb=balls[0], pks=pockets(t);
+ cb.vx=a.initial.x*s.speed;cb.vy=a.initial.y*s.speed;
+ // tip contact angular impulse I = 2 mR²/5; longitudinal rim speed 5/2 * offset/R * v.
+ cb.rx=a.cue.x*s.speed*2.5*a.y;cb.ry=a.cue.y*s.speed*2.5*a.y;
+ cb.side=2.5*s.speed*a.x;
+ // Cue elevation tilts the side-spin axis, creating transverse bottom-contact slip.
+ // Tangential cloth friction then curves the trajectory toward the spin side.
+ const tilt=cb.side*Math.tan(rad(s.elevation))*s.swerve;
+ cb.rx+=a.cue.y*tilt;cb.ry-=a.cue.x*tilt;
+ let time=0, stopped=false, events=[], frames=[], trail=balls.map(b=>[v(b.x,b.y)]), prev=balls.map(b=>v(b.x,b.y));
+ let firstImpact=null, firstRail=null, pocketed=[], minTarget=distance(cb,s.target), targetAtTime=0, maxSlip=0, objectClosest=Infinity, cueAtImpact=null;
+ const rolling=s.muRoll??t.roll, limit=quality==='fast'?18:25;
+ function snapshot(){if(quality!=='full')return; frames.push({t:time,balls:balls.map(b=>({x:b.x,y:b.y,active:b.active,side:b.side,rx:b.rx,ry:b.ry,vx:b.vx,vy:b.vy,spinAngle:b.spinAngle,rails:b.rails}))});}
+ function record(e){if(quality==='full'||e.kind==='hit'||e.kind==='pocket'||e.kind==='rail')events.push({...e,t:time});}
+ snapshot();
+ for(let step=0;time<limit;step++){
+  time+=dt;
+  let moving=false;
+  for(const b of balls){
+   if(!b.active)continue;
+   let speed=len(b.vx,b.vy), sx=b.vx-b.rx,sy=b.vy-b.ry, slip=len(sx,sy);
+   if(slip>.002){
+     const dv=Math.min(s.muSlide*G*dt,slip/3.5),ax=-sx/slip*dv,ay=-sy/slip*dv;
+     b.vx+=ax;b.vy+=ay;b.rx-=2.5*ax;b.ry-=2.5*ay;
+
+   }else{
+     if(speed>.002){const next=Math.max(0,speed-rolling*G*dt),f=next/speed;b.vx*=f;b.vy*=f;b.rx=b.vx;b.ry=b.vy;}
+     else b.vx=b.vy=b.rx=b.ry=0;
+   }
+   b.side=Math.sign(b.side)*Math.max(0,Math.abs(b.side)-s.spinDecay*dt);
+   b.spinAngle+=b.side/r*dt;
+   b.x+=b.vx*dt;b.y+=b.vy*dt;
+   if(speed>.006||slip>.008||Math.abs(b.side)>.01)moving=true;
+   // Pocket capture is a simplified mouth region; jaws and rattling not modeled.
+   for(let i=0;i<pks.length;i++){
+     const p=pks[i]; const edge=(b.x<r+.006||b.x>t.w-r-.006||b.y<r+.006||b.y>t.h-r-.006);
+     const capture=t.mouth*(i===1||i===4?.88:1);
+     if(edge&&distance(b,p)<capture){b.active=false;b.pocket=i;b.x=p.x;b.y=p.y;b.vx=b.vy=b.rx=b.ry=b.side=0;pocketed.push({id:b.id,pocket:i});record({kind:'pocket',id:b.id,pocket:i,x:p.x,y:p.y});break;}
+   }
+   if(!b.active)continue;
+   const rails=[];
+   if(b.x<r){b.x=r;rails.push({n:v(1,0),name:'左库'});}
+   if(b.x>t.w-r){b.x=t.w-r;rails.push({n:v(-1,0),name:'右库'});}
+   if(b.y<r){b.y=r;rails.push({n:v(0,1),name:'上库'});}
+   if(b.y>t.h-r){b.y=t.h-r;rails.push({n:v(0,-1),name:'下库'});}
+   for(const rail of rails){
+    const n=rail.n,tg=v(-n.y,n.x),vel=v(b.vx,b.vy),vn=dot(vel,n),vt=dot(vel,tg);
+    if(vn>=0)continue;
+    const sideBefore=b.side,jn=-(1+s.railRest)*vn, slipT=vt-sideBefore, jt=clamp(-slipT/3.5,-s.railFriction*jn,s.railFriction*jn);
+    let next=add(add(vel,scale(n,jn)),scale(tg,jt));
+    b.vx=next.x;b.vy=next.y;b.side-=2.5*jt;
+    // Cushion's vertical contact/cloth losses are represented by effective restitution above.
+    b.rails++;
+    const e={kind:'rail',id:b.id,rail:rail.name,n:b.rails,x:b.x,y:b.y,inc:deg(Math.atan2(Math.abs(vt),Math.abs(vn))),out:deg(Math.atan2(Math.abs(dot(next,tg)),Math.abs(dot(next,n)))),speed:len(next.x,next.y),beforeSpeed:len(vel.x,vel.y),running:Math.abs(sideBefore)<.01?'无侧塞':Math.abs(vt)<.02?'近垂直吃库':vt*sideBefore>0?'顺塞趋势':'反塞趋势',sideBefore};
+    record(e);if(b===cb&&!firstRail)firstRail=e;
+   }
+  }
+  // Equal-mass sphere collision. Tangential friction transfers spin and throws object ball.
+  for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){
+   const b=balls[i],c=balls[j];if(!b.active||!c.active)continue;
+   const diff=sub(c,b),dist=len(diff.x,diff.y);if(dist>=2*r||dist<1e-8)continue;
+   const n=scale(diff,1/dist),tg=v(-n.y,n.x),over=2*r-dist;
+   b.x-=n.x*over/2;b.y-=n.y*over/2;c.x+=n.x*over/2;c.y+=n.y*over/2;
+   const bv=v(b.vx,b.vy),cv=v(c.vx,c.vy),rel=sub(bv,cv),vn=dot(rel,n);
+   if(vn<=0)continue;
+   const jn=(1+.96)*vn/2, slipT=dot(rel,tg)+b.side+c.side;
+   // Speed-dependent effective ball-ball friction is an educational approximation.
+   const mu=s.muBall*(.72+.28/(1+vn*.7));
+   const jt=clamp(slipT/7,-mu*jn,mu*jn);
+   const imp=add(scale(n,jn),scale(tg,jt)), nb=sub(bv,imp),nc=add(cv,imp);
+   b.vx=nb.x;b.vy=nb.y;c.vx=nc.x;c.vy=nc.y;b.side-=2.5*jt;c.side-=2.5*jt;
+   const e={kind:'hit',a:i,b:j,x:b.x,y:b.y,ox:c.x,oy:c.y,cut:Math.abs(angle(bv,n)),throwAngle:angle(n,nc),before:len(bv.x,bv.y),ratio:1-clamp(Math.abs(Math.sin(rad(angle(bv,n)))),0,1),spinRatio:dot(v(b.rx,b.ry),norm(bv))/(len(bv.x,bv.y)||1),separation:Math.abs(angle(nb,nc)),cbSide:b.side,cueBefore:bv,normal:n,cbAfter:nb,obAfter:nc};
+   record(e);if(i===0&&!firstImpact){firstImpact=e;cueAtImpact=v(b.x,b.y);}
+  }
+  const d=distance(cb,s.target);if(d<minTarget){minTarget=d;targetAtTime=time;}
+  if(balls[1])objectClosest=Math.min(objectClosest,distance(balls[s.aimMode==='combo'&&balls[2]?2:1],pks[s.pocket||0]));
+  if(step%stepFrames===0){
+   balls.forEach((b,i)=>{if(distance(b,prev[i])>(quality==='fast'?.02:.005)||!b.active&&distance(b,prev[i])>.0001){trail[i].push(v(b.x,b.y));prev[i]=v(b.x,b.y);}});
+   snapshot();
+  }
+  if(!moving&&step>3){stopped=true;break;}
+ }
+ balls.forEach((b,i)=>trail[i].push(v(b.x,b.y)));snapshot();
+ const deviation=cueAtImpact?dot(sub(cueAtImpact,s.balls[0]),v(-a.base.y,a.base.x)):null;
+ return {t:time,table:t,balls,frames,trail,events,firstImpact,firstRail,pocketed,stopped,aim:a,minTarget,targetAtTime,objectClosest,finalTarget:distance(cb,s.target),deviation};
+}
+return {tables,pockets,v,add,sub,scale,norm,rot,angle,clamp,rad,deg,distance,len,calcAim,simulate,defaultParams};
+})();

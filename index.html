@@ -1,0 +1,461 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>台球实验室 · Billiards Lab</title><meta name="theme-color" content="#101c1a"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><link rel="apple-touch-icon" href="./icon-192.png"><style>
+:root{--bg:#0e1918;--surface:#182624;--surface2:#1f302d;--line:#34453e;--ink:#ebf4ef;--muted:#9fb2a9;--gold:#d9b971;--mint:#7ce2b4;--yellow:#ffdf8c;--red:#f39686;--radius:14px;--shadow:0 12px 36px #07110d70;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 37% 0,#1b342a 0,transparent 45%),var(--bg);color:var(--ink);font-size:14px;line-height:1.5}button,input,select{font:inherit}button,select{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:9px;padding:9px 12px;cursor:pointer;transition:background .16s,border-color .16s}button:hover{background:#2c4139;border-color:#668373}button:disabled{opacity:.45;cursor:default}button.active,.pill.active{background:#345947;border-color:#7dd5a9;color:#cefbe2}button.primary{background:var(--mint);color:#102a1e;border-color:var(--mint);font-weight:700}button.primary:hover{background:#9ef4ca}button.gold{background:#3b3524;border-color:#7f6c3d;color:var(--yellow)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:2px}input[type=range]{width:100%;accent-color:var(--mint);margin:8px 0 3px;cursor:pointer}input[type=checkbox]{accent-color:var(--mint)}header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:22px 30px 14px;max-width:1700px;margin:auto}.identity{display:flex;align-items:center;gap:13px}.logo{width:42px;height:42px;border:1px solid #587c66;border-radius:12px;display:grid;place-items:center;background:#274a35}.logo div{width:23px;height:23px;background:#f1eee1;border-radius:100%;box-shadow:inset -4px -5px 6px #979d91}.logo div:after{content:"";display:block;width:6px;height:6px;background:#2e936a;border-radius:50%;margin:5px 0 0 6px}h1{font-size:23px;line-height:1.25;margin:0;letter-spacing:.02em}header small{display:block;color:var(--muted);font-size:12px;margin-top:3px}.header-actions{display:flex;align-items:center;gap:8px}.header-actions select{max-width:200px}.nav{padding:0 30px 12px;display:flex;gap:7px;max-width:1700px;margin:auto;overflow-x:auto;scrollbar-width:thin}.nav button{white-space:nowrap;background:transparent;border-color:transparent;color:var(--muted);padding:10px 15px;font-weight:600}.nav button.active{background:#254237;border-color:#365b49;color:var(--mint)}main{max-width:1700px;margin:auto;padding:0 30px 30px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}.panel{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}.left{display:grid;gap:16px;min-width:0}.panel-head{padding:16px 18px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.panel-head h2{font-size:18px;margin:0}.panel-head p{color:var(--muted);font-size:13px;margin:4px 0 0}.tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;border-radius:20px;background:#1b3931;color:var(--mint);border:1px solid #345f4c;padding:3px 9px;white-space:nowrap}.section{padding:15px 17px;border-top:1px solid var(--line)}.section h3{font-size:14px;margin:0 0 12px;letter-spacing:.01em}.section p{margin:5px 0;color:var(--muted);font-size:13px}.presets{padding:0 18px 14px;display:flex;gap:6px;flex-wrap:wrap}.presets button{font-size:12px;padding:7px 10px}.scene{padding:0 12px 6px;position:relative}.canvas-wrap{position:relative;border-radius:12px;overflow:hidden;background:#101a16;border:1px solid #3b5041;touch-action:none}.canvas-wrap canvas{display:block;width:100%;touch-action:none;aspect-ratio:2.03}.table-legend{display:flex;gap:14px;flex-wrap:wrap;padding:10px 8px 7px;font-size:12px;color:var(--muted)}.legend-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}.view-tools,.play-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.view-tools{padding:0 18px 12px}.view-tools button{padding:6px 9px;font-size:12px}.playbar{padding:12px 17px 14px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.playbar .progress{flex:1;min-width:90px}.playbar .time{min-width:78px;font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}.readouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}.metric{background:var(--surface);padding:13px 15px;min-width:0}.metric .label{font-size:12px;color:var(--muted)}.metric b{display:block;font-size:19px;font-weight:650;margin-top:3px;overflow-wrap:anywhere}.metric .hint{font-size:11px;color:var(--muted);margin-top:3px}.ctrl label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}.ctrl label output{color:var(--mint);font-variant-numeric:tabular-nums}.ctrl{margin-bottom:12px}.ctrl:last-child{margin-bottom:0}.group{display:flex;gap:6px;flex-wrap:wrap}.group button{flex:1;font-size:12px;padding:7px 8px;white-space:nowrap}.small{font-size:12px;color:var(--muted)}.strike{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center}.strike canvas{width:130px;height:130px;touch-action:none;border-radius:50%;cursor:crosshair}.strike .nine{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.nine button{font-size:11px;padding:7px 4px;min-width:0}.selectrow{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:7px 0}.selectrow select{min-width:0;max-width:68%;padding:7px 8px}.controls{position:sticky;top:10px}.controls .panel-head{padding-bottom:13px}.split{display:grid;grid-template-columns:1fr 1fr;gap:7px}.split button{font-size:12px}.full{width:100%;margin-top:8px}.warning{background:#383024;border:1px solid #6f5831;color:#f3d291;border-radius:9px;padding:8px 10px;font-size:12px;margin-top:10px}.notice{background:#1e3630;border:1px solid #395d4c;color:#c6eddb;border-radius:9px;padding:8px 10px;font-size:12px;margin-top:10px}.explain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:0 18px 17px}.subcard{background:#14211e;border:1px solid #34483e;border-radius:10px;padding:13px;min-width:0}.subcard h3{font-size:13px;color:var(--gold);margin:0 0 9px}.subcard p{font-size:13px;color:#c9d9d1;margin:6px 0}.subcard ul{margin:5px 0 0;padding-left:18px;color:#c9d9d1;font-size:13px}.subcard li{margin:4px 0}.subcard strong{color:var(--ink)}.event-list{max-height:190px;overflow:auto;font-size:12px}.event{display:grid;grid-template-columns:45px 1fr;gap:9px;padding:6px 0;border-bottom:1px solid #2d4035}.event time{color:var(--mint);font-variant-numeric:tabular-nums}.event:last-child{border:0}.compare-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.compare-chip{display:flex;align-items:center;gap:7px;border:1px solid #44574e;padding:5px 8px;border-radius:8px;color:var(--muted);font-size:12px}.compare-chip button{padding:0 4px;background:transparent;border:0;color:var(--muted)}.route-list{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}.route-list span{background:#3a3728;color:var(--yellow);border-radius:5px;padding:3px 8px;font-size:12px}details{border-top:1px solid var(--line)}summary{cursor:pointer;padding:14px 17px;font-weight:600;color:#d6e4db;list-style:none}summary:after{content:"＋";float:right;color:var(--muted)}details[open] summary:after{content:"−"}details .section{padding-top:0;border-top:0}dialog{width:min(720px,95vw);max-height:90vh;border:1px solid #496657;background:var(--surface);color:var(--ink);border-radius:15px;box-shadow:var(--shadow);padding:22px}dialog::backdrop{background:#07110dc9}dialog h2{margin-top:0;font-size:20px}dialog h3{margin-top:20px;font-size:15px;color:var(--gold)}dialog p,dialog li{color:#c7d8d0}a{color:var(--mint)}.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.dialog-head h2{margin:0}.dialog-actions{display:flex;justify-content:flex-end;margin-top:15px}.hide{display:none!important}.sr{position:absolute;width:1px;height:1px;clip:rect(0,0,0,0);overflow:hidden}.status{min-height:20px;font-size:12px;color:var(--mint);margin:5px 0}.footer{max-width:1700px;margin:0 auto;padding:0 30px 20px;color:var(--muted);font-size:12px}.footer button{padding:3px 7px;font-size:12px;background:transparent}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr) 310px;padding:0 16px 20px;gap:12px}header,.nav{padding-left:16px;padding-right:16px}.strike{grid-template-columns:110px 1fr}.strike canvas{width:110px;height:110px}.metric b{font-size:16px}.metric{padding:10px}.explain{grid-template-columns:1fr}}
+@media(max-width:790px){header{padding:14px 12px 10px;flex-wrap:wrap}h1{font-size:19px}.header-actions{width:100%;justify-content:flex-start}.header-actions select{flex:1;max-width:none}.nav{padding:0 10px 9px}main{display:flex;flex-direction:column;padding:0 10px 18px}.left,.controls{width:100%}.controls{position:static;order:0}.left{display:contents}.table-panel{order:-2;width:100%}.analysis-panel{order:2;width:100%}.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.explain{grid-template-columns:1fr}.panel-head{padding:13px}.presets{padding:0 12px 10px}.scene{padding:0 7px 4px}.view-tools{padding-left:12px}.playbar{padding:10px}.logo{width:35px;height:35px}.header-actions button{font-size:12px}.canvas-wrap canvas{aspect-ratio:2.03}.strike{grid-template-columns:130px 1fr}.strike canvas{width:130px;height:130px}}
+</style></head><body>
+<header><div class="identity"><div class="logo" aria-hidden="true"><div></div></div><div><h1>台球实验室</h1><small>BILLIARDS LAB · 实战训练模拟器</small></div></div><div class="header-actions"><select id="tableType" aria-label="球台"><option value="snooker">斯诺克 · 12 英尺</option><option value="chinese">中式八球 · 9 英尺</option><option value="pool">美式台球 · 9 英尺</option></select><span id="offlineStatus" class="tag" title="离线缓存状态">本地计算</span><button id="help">原理与局限</button><button id="save">保存方案</button><button id="load">导入</button><input type="file" id="file" accept=".json" class="hide"></div></header>
+<nav class="nav" id="nav" aria-label="实验类型"></nav>
+<main>
+<div class="left">
+<section class="panel table-panel"><div class="panel-head"><div><h2 id="sceneTitle">加塞与让点</h2><p id="sceneDesc"></p></div><span class="tag" id="difficulty">常规练习</span></div>
+<div class="presets" id="presets"></div>
+<div class="scene"><div class="canvas-wrap"><canvas id="table" aria-label="交互式球台，拖动球或目标点"></canvas></div><div class="table-legend"><span><i class="legend-dot" style="background:#fff"></i>母球</span><span><i class="legend-dot" style="background:#e7bf5a"></i>目标球 A</span><span><i class="legend-dot" style="background:#ed8277"></i>目标球 B</span><span><i class="legend-dot" style="background:#78e4bf"></i>预测轨迹</span><span><i class="legend-dot" style="background:#d6b875"></i>指定线路／目标</span></div></div>
+<div class="view-tools"><button id="dragMode" class="active">拖动摆球</button><button id="targetMode">设置停球点</button><button id="wayMode">添加路线节点</button><button id="pocketMode">选袋口</button><button id="clearRoute">清除节点</button><button id="reset">重置本实验</button></div>
+<div class="playbar"><button id="play" class="primary">▶ 模拟击球</button><button id="pause">暂停</button><button id="rewind">↺</button><select id="playSpeed" aria-label="播放速度"><option value=".25">¼ 倍慢放</option><option value=".5">½ 倍慢放</option><option value="1" selected>正常</option><option value="2">2 倍</option></select><input class="progress" id="timeline" type="range" min="0" max="1000" value="0" aria-label="模拟进度"><span class="time" id="playTime">0.00 s</span></div>
+<div id="spinReadout" style="padding:8px 17px;border-top:1px solid var(--line);color:var(--muted);font-size:12px"></div><div class="readouts" id="metrics"></div></section>
+<section class="panel analysis-panel"><div class="panel-head"><div><h2>实战解析</h2><p id="resultLine">调节参数，观察预测结果。</p></div></div><div class="explain"><div class="subcard"><h3>怎么打 / 为什么</h3><div id="explanation"></div></div><div class="subcard"><h3>轨迹与碰撞记录</h3><div id="events" class="event-list"></div></div><div class="subcard"><h3>控制变量对照</h3><div class="group"><button id="cmpSpeed">比较力度</button><button id="cmpSpin">比较杆法</button><button id="cmpMethod">比较加塞法</button></div><div class="group" style="margin-top:7px"><button id="cmpSave">保留当前轨迹</button><button id="cmpClear">清空对照</button></div><div class="compare-list" id="compareList"></div></div><div class="subcard"><h3>练习方法</h3><div id="lesson"></div></div></div></section>
+</div>
+<aside class="panel controls">
+<div class="panel-head"><div><h2>击球参数</h2><p>输入参数即更新预测，无需手动运杆。</p></div></div>
+<div class="section"><h3>母球击打点</h3><div class="strike"><canvas id="tip" width="260" height="260" aria-label="点击或拖动调整击球点"></canvas><div class="nine" id="nine"></div></div><div class="small" id="tipLabel"></div>
+<div class="ctrl" style="margin-top:12px;"><label for="tipX">侧塞 <output id="tipXOut"></output></label><input dir="rtl" type="range" min="-.55" max=".55" step=".01" id="tipX"></div><div class="ctrl"><label for="tipY">高低杆 <output id="tipYOut"></output></label><input type="range" min="-.55" max=".55" step=".01" id="tipY"></div><div id="tipWarning" class="warning hide"></div></div>
+<div class="section"><h3>力度与瞄准</h3><div class="ctrl"><label for="speed">母球出杆速度 <output id="speedOut"></output></label><input id="speed" type="range" min=".35" max="5" step=".05"><div class="group"><button data-speed=".85">小力</button><button data-speed="2.1">中力</button><button data-speed="3.7">大力</button></div></div>
+<div class="selectrow"><label for="method">加塞方式</label><select id="method"><option value="parallel">平移加塞</option><option value="pivot">支点加塞</option><option value="center">中心出杆（无侧塞）</option></select></div><div class="small" id="methodNote"></div>
+<div class="ctrl" id="bridgeGroup" style="margin-top:8px"><label for="bridge">架杆距离 <output id="bridgeOut"></output></label><input type="range" min=".10" max=".40" step=".01" id="bridge"></div>
+<div class="ctrl"><label for="aim">额外瞄准补偿 <output id="aimOut"></output></label><input type="range" min="-15" max="15" step=".1" id="aim"><div class="group"><button id="aimZero">不额外让点</button><button id="solvePot" class="gold">求进球让点</button></div></div>
+<div class="selectrow"><label for="aimMode">基准瞄准</label><select id="aimMode"><option value="pot">目标袋口</option><option value="combo">传球几何线</option><option value="bank">翻袋几何线</option><option value="rail">库边／目标路线</option><option value="manual">指定出杆角度</option></select></div>
+<div class="ctrl" id="headingGroup"><label for="heading">出杆基准角度 <output id="headingOut"></output></label><input type="range" min="-180" max="180" step=".5" id="heading"></div>
+</div>
+<div class="section"><h3>球位与实战目标</h3><div class="selectrow"><label for="ballCount">目标球数量</label><select id="ballCount"><option value="0">无 · 纯走位/吃库</option><option value="1">一个目标球</option><option value="2">两个目标球 · 传球</option></select></div><div class="ctrl" id="distanceGroup"><label for="cbDist">母球—目标球 <output id="cbDistOut"></output></label><input type="range" min=".15" max="3.6" step=".025" id="cbDist"><label for="obDist">目标球—袋口 <output id="obDistOut"></output></label><input type="range" min=".1" max="3.8" step=".025" id="obDist"></div><div class="selectrow"><label for="pocket">目标袋口</label><select id="pocket"><option value="0">左上角袋</option><option value="1">上中袋</option><option value="2">右上角袋</option><option value="3">右下角袋</option><option value="4">下中袋</option><option value="5">左下角袋</option></select></div><div class="selectrow"><label for="railGoal">母球吃库数</label><select id="railGoal"><option value="-1">不限</option><option value="0">0 库</option><option value="1">1 库</option><option value="2">2 库</option><option value="3">3 库</option><option value="4">4 库</option></select></div><label class="small"><input type="checkbox" id="mustPot"> 路线搜索同时要求目标球进袋</label><div class="route-list" id="routeList"></div><button id="solveRoute" class="primary full">根据指定线路求击球参数</button><button id="cancelSolve" class="full hide">取消搜索</button><div id="solveStatus" class="status" aria-live="polite"></div></div>
+<details><summary>高级物理参数 / 校准</summary><div class="section" id="advanced"></div></details>
+<details><summary>显示选项</summary><div class="section"><label><input id="showRef" type="checkbox" checked> 几何瞄准线、假想球、切线</label><p><label><input id="showSpin" type="checkbox" checked> 旋转标记与即时方向</label></p><label><input id="showTrail" type="checkbox" checked> 完整预测轨迹</label></div></details>
+</aside>
+</main><div class="footer">二维教学近似 · 参数可校准 · 支持本地运行及 GitHub Pages 离线缓存　<button id="source">参数依据与局限</button></div>
+<dialog id="info"><div class="dialog-head"><h2>模型、证据和使用边界</h2><button id="closeInfo">关闭</button></div><div id="infoBody"></div></dialog>
+<script>// Billiards Physics Lab: deterministic, planar educational solver.
+// Units: m, s, radians; spin represented by rim speeds in m/s.
+// Coordinates: x right, y down. Positive side spin = clockwise seen from above.
+globalThis.Physics=(()=>{
+const PI=Math.PI, G=9.81, rad=d=>d*PI/180, deg=a=>a*180/PI, len=Math.hypot, clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), dot=(a,b)=>a.x*b.x+a.y*b.y;
+const v=(x=0,y=0)=>({x,y}), add=(a,b)=>v(a.x+b.x,a.y+b.y), sub=(a,b)=>v(a.x-b.x,a.y-b.y), scale=(a,s)=>v(a.x*s,a.y*s), norm=a=>scale(a,1/(len(a.x,a.y)||1)), rot=(a,ang)=>v(a.x*Math.cos(ang)-a.y*Math.sin(ang),a.x*Math.sin(ang)+a.y*Math.cos(ang)), angle=(a,b)=>deg(Math.atan2(a.x*b.y-a.y*b.x,dot(a,b))), distance=(a,b)=>len(a.x-b.x,a.y-b.y);
+const tables={snooker:{name:'斯诺克 · 12 英尺',w:3.569,h:1.778,r:.02625,mass:.142,mouth:.067,roll:.011},chinese:{name:'中式八球 · 9 英尺',w:2.54,h:1.27,r:.028575,mass:.17,mouth:.066,roll:.014},pool:{name:'美式台球 · 9 英尺',w:2.54,h:1.27,r:.028575,mass:.17,mouth:.080,roll:.013}};
+const pockets=t=>[v(0,0),v(t.w/2,0),v(t.w,0),v(t.w,t.h),v(t.w/2,t.h),v(0,t.h)];
+const defaultParams={table:'snooker',speed:2.4,tipX:0,tipY:0,method:'parallel',bridge:.24,aim:0,elevation:5,squirt:3.0,muSlide:.20,muRoll:null,muBall:.045,railRest:.76,railFriction:.14,spinDecay:.22,swerve:.65,showRef:true,showSpin:true,showTrail:true};
+function calcAim(s,t){
+ let base;
+ if(s.aimMode==='manual') base=rot(v(1,0),rad(s.heading||0));
+ else if(s.aimMode==='rail') base=norm(sub(s.railAim||s.target,s.balls[0]));
+ else if(s.balls.length>1){
+  const ob=s.balls[1], target=s.aimMode==='combo'&&s.balls[2]?s.balls[2]:s.bankAim||pockets(t)[s.pocket||0];
+  let targetCenter=target;
+  if(s.aimMode==='combo'&&s.balls[2]) targetCenter=sub(s.balls[2],scale(norm(sub(pockets(t)[s.pocket||0],s.balls[2])),2*t.r));
+  const ghost=sub(ob,scale(norm(sub(targetCenter,ob)),2*t.r));
+  base=norm(sub(ghost,s.balls[0]));
+ } else base=norm(sub(s.target,s.balls[0]));
+ let x=s.method==='center'?0:s.tipX,y=s.tipY;
+ const d=len(x,y), k=d>.58?.58/d:1; x*=k;y*=k;
+ // positive X = left-side of shot, negative screen rotation of cue axis
+ const pivot=s.method==='pivot'?deg(Math.atan2(x*t.r,s.bridge)):0;
+ const cue=rot(base,rad(-(s.aim+pivot)));
+ // positive spin on left makes initial squirt right; at zero offset exactly no squirt.
+ const sq=s.squirt*(x/.5)* (1+.40*Math.abs(x))/1.2;
+ return {base,cue,initial:rot(cue,rad(sq)),pivot,sq,x,y};
+}
+function makeBall(p,id){return {id,x:p.x,y:p.y,vx:0,vy:0,rx:0,ry:0,side:0,active:true,rails:0,pocket:-1,spinAngle:0}}
+function simulate(s,quality='full'){
+ const t=tables[s.table], r=t.r, dt=quality==='fast'?1/300:1/600, stepFrames=quality==='fast'?20:5;
+ const balls=s.balls.map(makeBall), a=calcAim(s,t), cb=balls[0], pks=pockets(t);
+ cb.vx=a.initial.x*s.speed;cb.vy=a.initial.y*s.speed;
+ // tip contact angular impulse I = 2 mR²/5; longitudinal rim speed 5/2 * offset/R * v.
+ cb.rx=a.cue.x*s.speed*2.5*a.y;cb.ry=a.cue.y*s.speed*2.5*a.y;
+ cb.side=2.5*s.speed*a.x;
+ // Cue elevation tilts the side-spin axis, creating transverse bottom-contact slip.
+ // Tangential cloth friction then curves the trajectory toward the spin side.
+ const tilt=cb.side*Math.tan(rad(s.elevation))*s.swerve;
+ cb.rx+=a.cue.y*tilt;cb.ry-=a.cue.x*tilt;
+ let time=0, stopped=false, events=[], frames=[], trail=balls.map(b=>[v(b.x,b.y)]), prev=balls.map(b=>v(b.x,b.y));
+ let firstImpact=null, firstRail=null, pocketed=[], minTarget=distance(cb,s.target), targetAtTime=0, maxSlip=0, objectClosest=Infinity, cueAtImpact=null;
+ const rolling=s.muRoll??t.roll, limit=quality==='fast'?18:25;
+ function snapshot(){if(quality!=='full')return; frames.push({t:time,balls:balls.map(b=>({x:b.x,y:b.y,active:b.active,side:b.side,rx:b.rx,ry:b.ry,vx:b.vx,vy:b.vy,spinAngle:b.spinAngle,rails:b.rails}))});}
+ function record(e){if(quality==='full'||e.kind==='hit'||e.kind==='pocket'||e.kind==='rail')events.push({...e,t:time});}
+ snapshot();
+ for(let step=0;time<limit;step++){
+  time+=dt;
+  let moving=false;
+  for(const b of balls){
+   if(!b.active)continue;
+   let speed=len(b.vx,b.vy), sx=b.vx-b.rx,sy=b.vy-b.ry, slip=len(sx,sy);
+   if(slip>.002){
+     const dv=Math.min(s.muSlide*G*dt,slip/3.5),ax=-sx/slip*dv,ay=-sy/slip*dv;
+     b.vx+=ax;b.vy+=ay;b.rx-=2.5*ax;b.ry-=2.5*ay;
+
+   }else{
+     if(speed>.002){const next=Math.max(0,speed-rolling*G*dt),f=next/speed;b.vx*=f;b.vy*=f;b.rx=b.vx;b.ry=b.vy;}
+     else b.vx=b.vy=b.rx=b.ry=0;
+   }
+   b.side=Math.sign(b.side)*Math.max(0,Math.abs(b.side)-s.spinDecay*dt);
+   b.spinAngle+=b.side/r*dt;
+   b.x+=b.vx*dt;b.y+=b.vy*dt;
+   if(speed>.006||slip>.008||Math.abs(b.side)>.01)moving=true;
+   // Pocket capture is a simplified mouth region; jaws and rattling not modeled.
+   for(let i=0;i<pks.length;i++){
+     const p=pks[i]; const edge=(b.x<r+.006||b.x>t.w-r-.006||b.y<r+.006||b.y>t.h-r-.006);
+     const capture=t.mouth*(i===1||i===4?.88:1);
+     if(edge&&distance(b,p)<capture){b.active=false;b.pocket=i;b.x=p.x;b.y=p.y;b.vx=b.vy=b.rx=b.ry=b.side=0;pocketed.push({id:b.id,pocket:i});record({kind:'pocket',id:b.id,pocket:i,x:p.x,y:p.y});break;}
+   }
+   if(!b.active)continue;
+   const rails=[];
+   if(b.x<r){b.x=r;rails.push({n:v(1,0),name:'左库'});}
+   if(b.x>t.w-r){b.x=t.w-r;rails.push({n:v(-1,0),name:'右库'});}
+   if(b.y<r){b.y=r;rails.push({n:v(0,1),name:'上库'});}
+   if(b.y>t.h-r){b.y=t.h-r;rails.push({n:v(0,-1),name:'下库'});}
+   for(const rail of rails){
+    const n=rail.n,tg=v(-n.y,n.x),vel=v(b.vx,b.vy),vn=dot(vel,n),vt=dot(vel,tg);
+    if(vn>=0)continue;
+    const sideBefore=b.side,jn=-(1+s.railRest)*vn, slipT=vt-sideBefore, jt=clamp(-slipT/3.5,-s.railFriction*jn,s.railFriction*jn);
+    let next=add(add(vel,scale(n,jn)),scale(tg,jt));
+    b.vx=next.x;b.vy=next.y;b.side-=2.5*jt;
+    // Cushion's vertical contact/cloth losses are represented by effective restitution above.
+    b.rails++;
+    const e={kind:'rail',id:b.id,rail:rail.name,n:b.rails,x:b.x,y:b.y,inc:deg(Math.atan2(Math.abs(vt),Math.abs(vn))),out:deg(Math.atan2(Math.abs(dot(next,tg)),Math.abs(dot(next,n)))),speed:len(next.x,next.y),beforeSpeed:len(vel.x,vel.y),running:Math.abs(sideBefore)<.01?'无侧塞':Math.abs(vt)<.02?'近垂直吃库':vt*sideBefore>0?'顺塞趋势':'反塞趋势',sideBefore};
+    record(e);if(b===cb&&!firstRail)firstRail=e;
+   }
+  }
+  // Equal-mass sphere collision. Tangential friction transfers spin and throws object ball.
+  for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){
+   const b=balls[i],c=balls[j];if(!b.active||!c.active)continue;
+   const diff=sub(c,b),dist=len(diff.x,diff.y);if(dist>=2*r||dist<1e-8)continue;
+   const n=scale(diff,1/dist),tg=v(-n.y,n.x),over=2*r-dist;
+   b.x-=n.x*over/2;b.y-=n.y*over/2;c.x+=n.x*over/2;c.y+=n.y*over/2;
+   const bv=v(b.vx,b.vy),cv=v(c.vx,c.vy),rel=sub(bv,cv),vn=dot(rel,n);
+   if(vn<=0)continue;
+   const jn=(1+.96)*vn/2, slipT=dot(rel,tg)+b.side+c.side;
+   // Speed-dependent effective ball-ball friction is an educational approximation.
+   const mu=s.muBall*(.72+.28/(1+vn*.7));
+   const jt=clamp(slipT/7,-mu*jn,mu*jn);
+   const imp=add(scale(n,jn),scale(tg,jt)), nb=sub(bv,imp),nc=add(cv,imp);
+   b.vx=nb.x;b.vy=nb.y;c.vx=nc.x;c.vy=nc.y;b.side-=2.5*jt;c.side-=2.5*jt;
+   const e={kind:'hit',a:i,b:j,x:b.x,y:b.y,ox:c.x,oy:c.y,cut:Math.abs(angle(bv,n)),throwAngle:angle(n,nc),before:len(bv.x,bv.y),ratio:1-clamp(Math.abs(Math.sin(rad(angle(bv,n)))),0,1),spinRatio:dot(v(b.rx,b.ry),norm(bv))/(len(bv.x,bv.y)||1),separation:Math.abs(angle(nb,nc)),cbSide:b.side,cueBefore:bv,normal:n,cbAfter:nb,obAfter:nc};
+   record(e);if(i===0&&!firstImpact){firstImpact=e;cueAtImpact=v(b.x,b.y);}
+  }
+  const d=distance(cb,s.target);if(d<minTarget){minTarget=d;targetAtTime=time;}
+  if(balls[1])objectClosest=Math.min(objectClosest,distance(balls[s.aimMode==='combo'&&balls[2]?2:1],pks[s.pocket||0]));
+  if(step%stepFrames===0){
+   balls.forEach((b,i)=>{if(distance(b,prev[i])>(quality==='fast'?.02:.005)||!b.active&&distance(b,prev[i])>.0001){trail[i].push(v(b.x,b.y));prev[i]=v(b.x,b.y);}});
+   snapshot();
+  }
+  if(!moving&&step>3){stopped=true;break;}
+ }
+ balls.forEach((b,i)=>trail[i].push(v(b.x,b.y)));snapshot();
+ const deviation=cueAtImpact?dot(sub(cueAtImpact,s.balls[0]),v(-a.base.y,a.base.x)):null;
+ return {t:time,table:t,balls,frames,trail,events,firstImpact,firstRail,pocketed,stopped,aim:a,minTarget,targetAtTime,objectClosest,finalTarget:distance(cb,s.target),deviation};
+}
+return {tables,pockets,v,add,sub,scale,norm,rot,angle,clamp,rad,deg,distance,len,calcAim,simulate,defaultParams};
+})();
+</script><script>(()=>{
+'use strict';
+const P=Physics,$=id=>document.getElementById(id),{v,add,sub,scale,norm,rot,angle,clamp,rad,deg,distance,len}=P;
+const colors=['#78e4bf','#e7bf5a','#ed8277'],compColors=['#64b5ff','#fb96b4','#bb9bff','#fff1a6','#64dedc','#ff9d63'];
+const pocketNames=['左上角袋','上中袋','右上角袋','右下角袋','下中袋','左下角袋'];
+const modes={
+ spin:{name:'杆法与旋转',title:'杆法与旋转',desc:'观察高杆、中杆、低杆和九点击球的旋转与母球路线。',presets:['直球定杆','高杆跟进','低杆回拉','中杆半球','自然滚动','高左塞','低右塞'],lesson:'固定球位，分别试中杆、高杆和低杆。中杆不等于撞球瞬间无旋：白球滑动时会逐渐形成自然滚动；远距离定杆通常需要适当低杆。'},
+ sidespin:{name:'加塞与让点',title:'加塞与让点',desc:'区分初始偏移、回弯和球间摩擦造成的目标球偏移。',presets:['中距离左塞','近距离','远距离','小力远球','平移加塞','支点加塞','重塞难度'],lesson:'固定球位，先以平移式加塞比较三种力量，再切换支点式。初始反向偏移角主要取决于击点和球杆；慢球回弯较早。不能仅凭加塞方向断定最后偏到哪一侧。'},
+ position:{name:'碰撞与走位',title:'碰撞与走位',desc:'练习碰撞厚薄、切线、自然滚动、回拉和指定停球点。',presets:['半球自然滚动','半球定杆','大角度薄球','厚球回拉','近库缓速球','安全走位'],lesson:'先看碰球时的高低旋，而非杆头名称。接近无前后旋的斜碰趋近切线；自然滚动、约四分之一至四分之三球厚度时，30°是常用近似参考。注意母球是否进袋。'},
+ cushion:{name:'吃库与反弹',title:'母球吃库实验',desc:'观察一库到四库、顺反塞、反弹角、速度损失及停球点。',presets:['一库走位','二库走位','三库走位','四库走位','顺塞对照','反塞对照','直冲库边'],lesson:'先用无侧塞建立镜像几何线，再比较同一角度的顺塞、反塞及力度。实际反弹会受入库方向、到库时旋转与台呢影响。所谓吸库通常是反弹角小或速度损失大，不是吸引力。'},
+ bank:{name:'翻袋与传球',title:'翻袋与双目标球',desc:'用单球翻袋或双球传递，观察球间摩擦及目标球吃库。',presets:['一库翻袋','两库翻袋','三库翻袋','四库翻袋','直线传球','角度传球','双球走位'],lesson:'翻袋用镜像线作为初始参考，实际需要调整。传球先确定最后一球进袋方向，再反推前一球的接触点。每次碰撞都会损失速度并可能改变旋转。'},
+ route:{name:'实战线路求解',title:'实战线路求解',desc:'自由摆球、设置目标袋口和停球点，添加路线节点，再搜索击球方案。',presets:['进球并走位','一库指定落点','二库指定落点','三库指定落点','四库指定落点','自由布置'],lesson:'先拖动球位，再点「设置停球点」，也可依次添加白球路线节点。确定是否必须进袋及吃库次数，运行求解。搜索结果是当前模型中的候选；误差与难度决定是否适合实际练习。'}
+};
+let mode='sidespin',presetIndex=0,S,sim,comparisons=[],cursor=0,playing=false,lastTick=0,raf=0,toolMode='drag',drag=null,geom=null,solveId=0,updatePending=false;
+const cp=x=>JSON.parse(JSON.stringify(x)), fmt=(x,n=1)=>Number.isFinite(x)?x.toFixed(n):'—', table=()=>P.tables[S.table], mm=x=>fmt(x*1000,0)+' mm', cueName=(x,y)=>{let a=Math.abs(x)<.035?'':x>0?'左塞':'右塞';let b=Math.abs(y)<.035?'中杆':y>0?'高杆':'低杆';return b+(a?' · '+a:'')};
+function potLayout(t,pocketNo,obD,cbD,cut=0){
+ const pk=P.pockets(t)[pocketNo],u=norm(sub(v(t.w*.5,t.h*.5),pk)),ob=add(pk,scale(u,obD)),ghost=add(ob,scale(u,2*t.r)),cb=add(ghost,scale(rot(u,rad(cut)),Math.max(.12,cbD-2*t.r)));
+ return [clampBall(cb,t),clampBall(ob,t)];
+}
+function clampBall(p,t){return v(clamp(p.x,t.r+.002,t.w-t.r-.002),clamp(p.y,t.r+.002,t.h-t.r-.002))}
+function mirror(p,seq,t){let o=v(p.x,p.y);for(const r of [...seq].reverse()){if(r==='上')o.y=2*t.r-o.y;if(r==='下')o.y=2*(t.h-t.r)-o.y;if(r==='左')o.x=2*t.r-o.x;if(r==='右')o.x=2*(t.w-t.r)-o.x;}return o}
+function railSequence(n){return ['上','下','上','下'].slice(0,clamp(n,0,4))}
+function layout(mode,idx,tableName){
+ const t=P.tables[tableName],w=t.w,h=t.h,base={...P.defaultParams,table:tableName,balls:[],target:v(w*.43,h*.70),waypoints:[],pocket:2,railGoal:-1,mustPot:false,aimMode:'pot',heading:0,bankSequence:['上'],railSequence:[],sceneMode:mode,sceneIndex:idx};
+ const factor=w/3.569;
+ let m=modes[mode];
+ if(mode==='spin'){
+  const setup=[[0,.45,0,0,2.3],[0,.85,0,.42,2.4],[0,.72,0,-.44,2.5],[30,.56,0,0,2.4],[30,1.02,0,.4,1.8],[25,.87,.32,.32,2.3],[25,.8,-.32,-.32,2.8]][idx];
+  [base.tipX,base.tipY,base.speed]=setup.slice(2);
+  base.balls=potLayout(t,2,1.04*factor,setup[1]*factor,setup[0]);
+  if(idx===0||idx===3){const tdist=distance(base.balls[0],base.balls[1])-2*t.r;const zz=1-2*base.muSlide*9.81*tdist/(base.speed**2);if(zz>0)base.tipY=clamp(-(1-Math.sqrt(zz)),-.53,0);}
+ }else if(mode==='sidespin'){
+  const ds=[1.10,.45,1.95,1.75,1.10,1.10,1.35][idx];
+  base.balls=potLayout(t,2,Math.min(.80*factor,1.05),ds*factor,0);
+  base.tipX=idx===6?.52:.34;base.speed=idx===3?1.35:2.4;base.method=idx===5?'pivot':'parallel';base.elevation=5;
+ }else if(mode==='position'){
+  const opts=[[30,.35,1.8],[30,-.16,2.3],[57,.32,2.0],[12,-.47,2.5],[25,.18,1.2],[45,0,1.5]][idx];
+  base.balls=potLayout(t,2,1.04*factor,.90*factor,opts[0]);base.tipY=opts[1];base.speed=opts[2];base.mustPot=idx!==5;if(idx===1){let d=distance(base.balls[0],base.balls[1])-2*t.r,z=1-2*base.muSlide*9.81*d/(base.speed**2);if(z>0)base.tipY=clamp(-(1-Math.sqrt(z)),-.53,0);}
+  base.target=v(w*.36,h*.66);if(idx===4)base.target=v(w*.55,h*.97);
+ }else if(mode==='cushion'||(mode==='route'&&idx>=1&&idx<=4)){
+  let n=mode==='route'?idx:idx<=3?idx+1:1;
+  base.balls=[v(w*.17,h*(idx===6?.7:.26))];base.target=v(w*.75,h*.57);
+  base.railGoal=n;base.aimMode='rail';base.railSequence=railSequence(n);const railing={snooker:[[1,9],[1.75,-12],[4.25,-6],[5,-9]],pool:[[1,12],[1.75,-12],[3.5,-4.5],[4.5,-12]],chinese:[[1,12],[1.75,-12],[3.75,9],[4.5,-12]]};[base.speed,base.aim]=railing[tableName][n-1];base.tipY=.4;
+  if(mode==='cushion'&&idx===4){base.tipX=-.33;base.speed=2.15;base.aim=0;}if(mode==='cushion'&&idx===5){base.tipX=.33;base.speed=2.15;base.aim=0;}
+  if(mode==='cushion'&&idx===6){base.aimMode='manual';base.heading=-90;base.speed=2.5;base.tipY=0;}
+ }else if(mode==='bank'){
+  if(idx<=3){
+   base.pocket=3;base.aimMode='bank';base.bankSequence=railSequence(idx+1);base.speed=[3.4,4.4,2.9,4.9][idx];base.aim=[-1.5,5,.5,0][idx];base.tipY=.4;
+   base.balls=[v(w*.11,h*.60),v(w*.29,h*.46)];
+   const aim=norm(sub(mirror(P.pockets(t)[base.pocket],base.bankSequence,t),base.balls[1]));
+   base.balls[0]=clampBall(sub(base.balls[1],scale(aim,.5*factor)),t);
+  }else{
+   base.aimMode='combo';base.pocket=2;base.speed=2.5;
+   const pk=P.pockets(t)[2],u=norm(sub(v(w*.5,h*.5),pk)),b2=add(pk,scale(u,.76*factor)),b1=add(b2,scale(rot(u,rad(idx===4?0:27)),.65*factor));
+   base.balls=[clampBall(add(b1,scale(rot(u,rad(idx===4?0:27)),.75*factor)),t),b1,b2];base.tipY=idx===6?-.3:.12;
+  }
+ }else{
+  base.balls=potLayout(t,2,1.02*factor,1.05*factor,35);base.tipY=.3;base.speed=2.1;base.mustPot=idx===0;base.target=v(w*.47,h*.7);
+  if(idx===5){base.aimMode='manual';base.heading=-20;base.mustPot=false;}
+ }
+ return base;
+}
+function updateAimGeometry(){const t=table();S.railAim=mirror(S.target,S.railSequence||[],t);S.bankAim=mirror(P.pockets(t)[S.pocket],S.bankSequence||['上'],t);}
+function setScene(m,i=0,kind=S?.table||'snooker'){solveId++;$('cancelSolve').classList.add('hide');$('solveRoute').disabled=false;mode=m;presetIndex=i;S=layout(m,i,kind);comparisons=[];toolMode='drag';syncTool();$('solveStatus').textContent='';renderNav();sync();update();}
+function renderNav(){$('nav').innerHTML='';Object.entries(modes).forEach(([id,m])=>{let b=document.createElement('button');b.textContent=m.name;b.className=id===mode?'active':'';b.onclick=()=>setScene(id);$('nav').append(b)});$('presets').innerHTML='';modes[mode].presets.forEach((p,i)=>{let b=document.createElement('button');b.textContent=p;b.className=i===presetIndex?'active':'';b.onclick=()=>setScene(mode,i);$('presets').append(b)});$('sceneTitle').textContent=modes[mode].title;$('sceneDesc').textContent=modes[mode].desc;}
+function setTip(x,y){if(S.method==='center'&&Math.abs(x)>.001)S.method='parallel';const d=len(x,y);if(d>.55){x*=.55/d;y*=.55/d;}S.tipX=x;S.tipY=y;sync();schedule();}
+function signed(n){return (n>0?'+':'')+fmt(n,1)}
+function aimName(a){if(Math.abs(a)<.05)return '不额外让点';if(Math.abs(S.tipX)<.025)return (a>0?'向左':'向右')+' '+fmt(Math.abs(a),1)+'°';return (Math.sign(a)===Math.sign(S.tipX)?'同方向':'反方向')+' '+fmt(Math.abs(a),1)+'°';}
+function sync(){
+ const t=table(),a=P.calcAim(S,t);
+ for(const id of ['tipX','tipY','speed','method','bridge','aim','aimMode','heading','pocket','railGoal'])$(id).value=S[id]??0;
+ $('tableType').value=S.table;$('ballCount').value=S.balls.length-1;$('mustPot').checked=S.mustPot;$('tipXOut').textContent=Math.abs(S.tipX)<.015?'无侧塞':(S.tipX>0?'左塞 ':'右塞 ')+mm(Math.abs(S.tipX)*t.r);
+ $('tipYOut').textContent=Math.abs(S.tipY)<.015?'中杆':(S.tipY>0?'高杆 ':'低杆 ')+mm(Math.abs(S.tipY)*t.r);
+ $('tipLabel').textContent=cueName(S.tipX,S.tipY)+'　偏心 '+fmt(len(S.tipX,S.tipY)*100,0)+'% 球半径';
+ $('speedOut').textContent=fmt(S.speed,2)+' m/s · '+(S.speed<1.4?'小力':S.speed<2.9?'中力':'大力');
+ $('bridgeOut').textContent=fmt(S.bridge*100,0)+' cm';$('aimOut').textContent=aimName(S.aim);
+ $('headingOut').textContent=fmt(S.heading,1)+'°（右为 0°）';
+ $('bridgeGroup').classList.toggle('hide',S.method!=='pivot');$('headingGroup').classList.toggle('hide',S.aimMode!=='manual');
+ $('methodNote').textContent=S.method==='pivot'?'支点自身产生 '+fmt(Math.abs(a.pivot),2)+'° '+(a.pivot?'同方向角度补偿':'角度补偿')+'，还可额外调整。':S.method==='parallel'?'击点横移，杆轴方向维持；必须自行评估让点。':'侧塞为零，高低杆仍有效。';
+ $('distanceGroup').classList.toggle('hide',S.balls.length<2);$('solvePot').disabled=S.balls.length<2;
+ if(S.balls.length>1){const cbD=distance(S.balls[0],S.balls[1]),obD=distance(S.balls[1],P.pockets(t)[S.pocket]);$('cbDist').max=t.w*1.09;$('obDist').max=t.w*1.09;$('cbDist').value=cbD;$('obDist').value=obD;$('cbDistOut').textContent=fmt(cbD,2)+' m';$('obDistOut').textContent=fmt(obD,2)+' m';}
+ for(const id of ['showRef','showSpin','showTrail'])$(id).checked=S[id];
+ const d=len(S.tipX,S.tipY),difficult=d>.46||S.speed>4||S.elevation>12;
+ $('difficulty').textContent=difficult?'高难度 / 易失误':'常规练习';
+ $('difficulty').style.color=difficult?'#f3d291':'';
+ $('tipWarning').classList.toggle('hide',!difficult);
+ $('tipWarning').textContent=(d>.46?'击点接近实用偏心上限，容易滑杆； ': '')+(S.speed>4?'高速、高精度击球要求较高； ': '')+(S.elevation>12?'较大仰角增加弧线与跳球可能； ':'')+'模拟不保证业余球手可稳定复现。';
+ $('routeList').innerHTML='';S.waypoints.forEach((p,i)=>{const z=document.createElement('span');z.textContent=(i+1)+' · '+fmt(p.x,1)+', '+fmt(p.y,1);$('routeList').append(z)});let end=document.createElement('span');end.textContent='停球点 · '+fmt(S.target.x,2)+', '+fmt(S.target.y,2);$('routeList').append(end);
+ buildAdvanced(false);drawTip();
+ [...$('nine').children].forEach(b=>b.classList.toggle('active',Math.abs(+b.dataset.x-S.tipX)<.02&&Math.abs(+b.dataset.y-S.tipY)<.02));
+}
+let canvas=$('table'),c=canvas.getContext('2d');
+function resize(){const b=canvas.getBoundingClientRect(),dpr=Math.min(3,window.devicePixelRatio||1);if(!b.width)return;canvas.width=Math.round(b.width*dpr);canvas.height=Math.round(b.height*dpr);draw();}
+new ResizeObserver(resize).observe(canvas);
+function drawTip(){if(!S)return;const x=$('tip'),ctx=x.getContext('2d');let center=130,R=112;ctx.clearRect(0,0,260,260);let g=ctx.createRadialGradient(90,74,12,135,138,112);g.addColorStop(0,'#fff');g.addColorStop(.7,'#edeee7');g.addColorStop(1,'#adb6b2');ctx.beginPath();ctx.arc(center,center,R,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#d2dfd6';ctx.stroke();ctx.setLineDash([4,5]);ctx.strokeStyle='#7b978b';ctx.beginPath();ctx.arc(center,center,R*.55,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);for(const a of [-.34,0,.34])for(const b of [-.34,0,.34]){ctx.beginPath();ctx.arc(center+a*R,center-b*R,5,0,Math.PI*2);ctx.fillStyle='#7c9690';ctx.fill();}const sx=center-S.tipX*R,sy=center-S.tipY*R;ctx.beginPath();ctx.arc(sx,sy,12,0,Math.PI*2);ctx.fillStyle='#185941';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#75e4b2';ctx.stroke();ctx.beginPath();ctx.arc(sx,sy,3,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();}
+function plotLine(points,color,width=2,dash=[]){if(points.length<2)return;c.beginPath();points.forEach((p,i)=>{let a=screen(p);i?c.lineTo(a.x,a.y):c.moveTo(a.x,a.y)});c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([]);}
+function screen(p){return v(geom.x+p.x*geom.s,geom.y+p.y*geom.s)}
+function world(px,py){return v((px-geom.x)/geom.s,(py-geom.y)/geom.s)}
+function circle(pos,r,fill,stroke,w=1){const p=screen(pos);c.beginPath();c.arc(p.x,p.y,r,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke()}}
+function label(p,str,fill='#e4f4e9',size=12){let z=screen(p);c.fillStyle=fill;c.font='600 '+size+'px sans-serif';c.textAlign='center';c.fillText(str,z.x,z.y);}
+function draw(){
+ if(!S||!canvas.width)return;const t=table(),W=canvas.width,H=canvas.height,dpr=Math.min(3,window.devicePixelRatio||1),pad=Math.max(21*dpr,W*.042);
+ let sc=Math.min((W-2*pad)/t.w,(H-2*pad)/t.h);geom={s:sc,x:(W-t.w*sc)/2,y:(H-t.h*sc)/2};const {x,y,s}=geom,tw=t.w*s,th=t.h*s,rail=pad*.65,R=t.r*s;
+ c.clearRect(0,0,W,H);c.fillStyle='#101a16';c.fillRect(0,0,W,H);
+ let wood=c.createLinearGradient(0,y-rail,0,y+th+rail);wood.addColorStop(0,'#6f4c31');wood.addColorStop(.15,'#50331f');wood.addColorStop(.8,'#3c2719');wood.addColorStop(1,'#785236');
+ c.fillStyle=wood;c.beginPath();c.roundRect(x-rail,y-rail,tw+2*rail,th+2*rail,Math.max(5*dpr,rail*.42));c.fill();c.strokeStyle='#968264';c.lineWidth=dpr;c.stroke();
+ c.fillStyle='#134e38';c.fillRect(x-rail*.30,y-rail*.30,tw+rail*.60,th+rail*.60);
+ let cloth=c.createLinearGradient(x,y,x+tw,y+th);cloth.addColorStop(0,'#24764e');cloth.addColorStop(1,'#155a42');c.fillStyle=cloth;c.fillRect(x,y,tw,th);
+ c.strokeStyle='#2d8a61';c.lineWidth=2*dpr;c.strokeRect(x,y,tw,th);
+ // subtle weave and real table marks rather than a game board
+ c.save();c.globalAlpha=.12;c.strokeStyle='#a4e2bd';c.lineWidth=.4*dpr;for(let yy=y+8*dpr;yy<y+th;yy+=9*dpr){c.beginPath();c.moveTo(x,yy);c.lineTo(x+tw,yy);c.stroke()}c.restore();
+ if(S.table==='snooker'){const baulk=.737*s;c.strokeStyle='#d0e1c2aa';c.lineWidth=.8*dpr;c.beginPath();c.moveTo(x+baulk,y);c.lineTo(x+baulk,y+th);c.stroke();c.beginPath();c.arc(x+baulk,y+th/2,.292*s,Math.PI/2,Math.PI*1.5);c.stroke();for(const spot of [v(.737,t.h/2),v(t.w/2,t.h/2),v(t.w-.324,t.h/2),v(t.w*.75,t.h/2)])circle(spot,1.7*dpr,'#bee3cf99');}
+ for(let i=1;i<8;i++){c.fillStyle='#d7cbbb';c.fillRect(x+i*tw/8-1.5*dpr,y-rail*.72,3*dpr,3*dpr);c.fillRect(x+i*tw/8-1.5*dpr,y+th+rail*.50,3*dpr,3*dpr)}
+ for(let i=1;i<4;i++){c.fillStyle='#d7cbbb';c.fillRect(x-rail*.72,y+i*th/4-1.5*dpr,3*dpr,3*dpr);c.fillRect(x+tw+rail*.50,y+i*th/4-1.5*dpr,3*dpr,3*dpr)}
+ const pks=P.pockets(t);pks.forEach((p,i)=>{circle(p,t.mouth*s*.78,'#0c1511','#322d23',2*dpr);if(i===S.pocket)circle(p,t.mouth*s*.96,null,'#e7c77a',2*dpr);});
+ // Geometric/route guides
+ c.save();c.beginPath();c.rect(x,y,tw,th);c.clip();
+ const a=P.calcAim(S,t),start=S.balls[0];
+ if(S.showRef){
+  let targetLine=add(start,scale(a.base,t.w*1.5));plotLine([start,targetLine],'#d4e5d889',1.4*dpr,[6*dpr,7*dpr]);
+  plotLine([start,add(start,scale(a.cue,t.w))],'#f1e4b5b0',1.2*dpr,[3*dpr,6*dpr]);
+  // draw shaft ending behind the cue ball; axis is offset for a sidespin hit
+  const lhs=v(a.cue.y,-a.cue.x),hit=add(start,scale(lhs,a.x*t.r)),behind=add(hit,scale(a.cue,-.64));plotLine([behind,add(hit,scale(a.cue,-t.r*.85))],'#dac39b',4*dpr);plotLine([add(hit,scale(a.cue,-.11)),add(hit,scale(a.cue,-t.r*.85))],'#f3efdc',2*dpr);
+  if(S.balls[1]&&S.aimMode==='pot'){const ob=S.balls[1],dir=norm(sub(pks[S.pocket],ob)),gh=sub(ob,scale(dir,2*t.r));circle(gh,R,null,'#f1f1dbad',1.2*dpr);plotLine([ob,pks[S.pocket]],'#e8d0949c',1.3*dpr,[4*dpr,5*dpr]);}
+  if(sim?.firstImpact){let e=sim.firstImpact,at=v(e.x,e.y),tan=v(-e.normal.y,e.normal.x);plotLine([add(at,scale(tan,-.55)),add(at,scale(tan,.55))],'#efebc273',1.1*dpr,[3*dpr,6*dpr]);}
+ }
+ const routePts=[start,...S.waypoints,S.target];if(mode==='route'||S.waypoints.length||S.railGoal>=0){plotLine(routePts,'#f2cf8177',1.5*dpr,[6*dpr,5*dpr]);}
+ const tp=screen(S.target);c.beginPath();c.arc(tp.x,tp.y,Math.max(9*dpr,R*1.6),0,Math.PI*2);c.strokeStyle='#f0d088';c.lineWidth=2*dpr;c.setLineDash([3*dpr,3*dpr]);c.stroke();c.setLineDash([]);c.beginPath();c.moveTo(tp.x-8*dpr,tp.y);c.lineTo(tp.x+8*dpr,tp.y);c.moveTo(tp.x,tp.y-8*dpr);c.lineTo(tp.x,tp.y+8*dpr);c.stroke();
+ S.waypoints.forEach((point,i)=>{circle(point,10*dpr,'#4b3d22','#f2cf81',1.5*dpr);let a=screen(point);c.font='600 '+11*dpr+'px sans-serif';c.fillStyle='#fff0ba';c.textAlign='center';c.textBaseline='middle';c.fillText(i+1,a.x,a.y);c.textBaseline='alphabetic';});
+ if(S.showTrail&&sim){comparisons.forEach((k,i)=>plotLine(k.trail[0],k.color,1.6*dpr,[5*dpr,3*dpr]));sim.trail.forEach((p,i)=>plotLine(p,colors[i],(i?1.7:2.4)*dpr));sim.events.filter(e=>e.kind==='rail'||e.kind==='hit').forEach(e=>circle(v(e.x,e.y),3.2*dpr,e.kind==='rail'?'#e9cf84':'#daffed',null));}
+ c.restore();
+ const f=sim?.frames[Math.min(cursor,sim.frames.length-1)],bs=f?f.balls:S.balls.map(p=>({...p,active:true,side:0,spinAngle:0}));
+ bs.forEach((b,i)=>{if(!b.active)return;let pt=screen(b),r=Math.max(R,4.4*dpr);c.beginPath();c.ellipse(pt.x+r*.28,pt.y+r*.32,r*1.06,r*.90,0,0,Math.PI*2);c.fillStyle='#071d1399';c.fill();let g=c.createRadialGradient(pt.x-r*.35,pt.y-r*.42,r*.05,pt.x,pt.y,r);g.addColorStop(0,i===0?'#ffffff':i===1?'#fff1b3':'#ffc3b6');g.addColorStop(.6,i===0?'#f2f1e9':i===1?'#d9b247':'#d85b50');g.addColorStop(1,i===0?'#a6bbb1':i===1?'#9a722b':'#9e312e');circle(b,r,g,'#10251b77',dpr*.6);
+ if(i&&r>7*dpr){c.font='700 '+Math.min(11*dpr,r)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#292a21';c.fillText(i===1?'A':'B',pt.x,pt.y);c.textBaseline='alphabetic';}
+ if(!i&&S.showSpin){let an=b.spinAngle||0;if(cursor===0)an=-Math.PI/2;let spe=Math.abs(b.side||0);if(cursor===0)spe=Math.abs(S.tipX);const dotP=v(b.x+Math.cos(an)*t.r*.62,b.y+Math.sin(an)*t.r*.62);circle(dotP,Math.max(1.6*dpr,r*.17),'#2e846b');if(spe>.01){c.beginPath();const sign=(cursor===0?S.tipX:b.side)>=0?1:-1;c.arc(pt.x,pt.y,r*1.36,-Math.PI*.8,Math.PI*.65,sign<0);c.strokeStyle='#b3fff0';c.lineWidth=1.3*dpr;c.stroke();}}
+ });
+}
+function potResult(r,s=S){const id=s.aimMode==='combo'&&s.balls.length===3?2:1;return r.pocketed.some(p=>p.id===id&&p.pocket===s.pocket)}
+function scr(r){return r.pocketed.some(p=>p.id===0)}
+function nameBall(i){return ['母球','目标球 A','目标球 B'][i]||'球'}
+function renderAnalysis(){
+ const r=sim,a=r.aim,e=r.firstImpact,rail=r.firstRail,cb=r.balls[0],pot=potResult(r);
+ const hasBall=S.balls.length>1,valid=S.balls.length>1&&e;
+ const cueAdjust=S.aim+a.pivot,initAngle=angle(a.base,a.initial);
+ const out=hasBall?(pot?'进指定袋':r.pocketed.some(p=>p.id>0)?'进其他袋':e?'未进指定袋':'未碰目标球'):'停球偏差 '+fmt(r.finalTarget*100,0)+' cm';
+ $('metrics').innerHTML=[['初始偏移',fmt(Math.abs(a.sq),2)+'°',Math.abs(a.sq)<.01?'无侧塞偏移':'相对杆轴 · 反方向'],['总瞄准让点',fmt(Math.abs(cueAdjust),2)+'°',Math.abs(cueAdjust)<.05?'与基准方向一致':Math.abs(S.tipX)<.02?(cueAdjust>0?'向左':'向右'):(Math.sign(cueAdjust)===Math.sign(S.tipX)?'同方向':'反方向')],['母球吃库',cb.rails+' 库',rail?'第一库反弹 '+fmt(rail.out,1)+'°':'无库边碰撞'],['实验结果',out,scr(r)?'母球落袋':r.stopped?'已停稳':'达到模拟时间上限']].map(([l,value,h])=>'<div class="metric"><div class="label">'+l+'</div><b>'+value+'</b><div class="hint">'+h+'</div></div>').join('');
+ $('resultLine').textContent=(hasBall?(pot?'目标球进入指定袋。':e?'未进入指定袋，尝试调整瞄准。':'母球未碰到目标球。'):'预测停球距目标 '+fmt(r.finalTarget*100,0)+' cm。')+(scr(r)?' 注意：母球落袋。':'')+(!r.stopped?' 模拟达到时间上限。':'');
+ let notes=[];
+ const shot=cueName(a.x,a.y);
+ notes.push('<strong>击球建议：</strong>'+shot+'，母球初速 '+fmt(S.speed,2)+' m/s；击点横向 '+mm(Math.abs(a.x)*table().r)+'、纵向 '+mm(Math.abs(a.y)*table().r)+'。');
+ notes.push('以几何基准为起点：'+(Math.abs(cueAdjust)<.05?'总让点约为零。':(Math.abs(a.x)<.02?(cueAdjust>0?'向左':'向右'):(Math.sign(cueAdjust)===Math.sign(a.x)?'同方向':'反方向'))+'总补偿 '+fmt(Math.abs(cueAdjust),2)+'°（支点自身 '+fmt(Math.abs(a.pivot),2)+'°，额外 '+aimName(S.aim)+'）。'));
+ if(hasBall&&Math.abs(cueAdjust)>.05){let shift=Math.tan(rad(Math.abs(cueAdjust)))*distance(S.balls[0],S.balls[1]);notes.push('把总让点角度换算到当前母球—目标球距离，几何瞄准线的横向调整约 '+mm(shift)+'；这是瞄准线的几何换算，不等于实际碰撞点位移。');}
+ if(Math.abs(a.x)>.02){
+  notes.push('出杆后白球先向侧塞反方向偏离杆轴 '+fmt(Math.abs(a.sq),2)+'°；随后在球杆仰角和滑动摩擦的作用下向同方向回弯。相对几何基准的初始方向为 '+(Math.abs(initAngle)<.05?'基本重合':Math.sign(initAngle)===Math.sign(a.x)?'反方向':'同方向')+' '+fmt(Math.abs(initAngle),2)+'°。');
+ }else notes.push('无侧塞：理想模型中没有侧塞引起的初始偏移。实际出杆误差没有计入。');
+ if(e){const k=e.spinRatio;
+   notes.push('碰球瞬间：速度 '+fmt(e.before,2)+' m/s，厚度约 '+fmt(e.ratio*100,0)+'%，切角 '+fmt(e.cut,1)+'°；'+(Math.abs(k)<.12?'接近定杆（无前后旋）':k<-.12?'仍有回旋，母球可能向回拉方向走':k>.85&&k<1.15?'近自然滚动，观察自然分离角':k>1.15?'前旋超过自然滚动，有明显跟进趋势':'已有前旋但尚未充分滚动')+'。');
+   if(Math.abs(a.x)>.02&&r.deviation!==null){const turn=angle(a.initial,e.cueBefore);notes.push('从出杆到首次碰撞，白球方向变化 '+fmt(Math.abs(turn),2)+'°（'+(Math.abs(turn)<.03?'几乎未回弯':Math.sign(turn)===Math.sign(a.x)?'向侧塞反方向':'向侧塞同方向')+'）。');notes.push('到第一次碰撞时，母球中心相对几何基准线的横向偏离 '+mm(Math.abs(r.deviation))+'（'+(Math.abs(r.deviation)<.001?'约为零':Math.sign(r.deviation)===Math.sign(a.x)?'侧塞反方向':'侧塞同方向')+'）；此数值包含出杆让点，并非仅由侧塞造成。');}
+   notes.push('球间摩擦使目标球偏离两球球心连线约 '+fmt(Math.abs(e.throwAngle),2)+'°'+(Math.abs(e.throwAngle)>.03?'（俯视'+(e.throwAngle>0?'顺时针':'逆时针')+'）。':'。')+' 碰撞后的即时分离角 '+fmt(e.separation,1)+'°；后续轨迹仍会随滑动转为滚动而变化。');
+ }else if(hasBall)notes.push('未发生碰撞：可能是力量不足或瞄准偏差。先观察第一段轨迹，再调整。');
+ if(rail){notes.push('第一库：入射 '+fmt(rail.inc,1)+'°、反弹 '+fmt(rail.out,1)+'°（均以库边法线计），反弹后 '+fmt(rail.speed,2)+' m/s（反弹瞬间速度下降 '+fmt(100*(1-rail.speed/rail.beforeSpeed),0)+'%）。到库时'+rail.running+'。'+(rail.out<20?'较接近垂直反弹。':rail.out>72?'出射接近平行库边，可能表现为贴库走。':'反弹方向不等于简单镜面角。'));}
+ notes.push('母球最终位置：距指定停球点 '+fmt(r.finalTarget*100,1)+' cm；途中离目标最近 '+fmt(r.minTarget*100,1)+' cm。');
+ $('explanation').innerHTML=notes.map(n=>'<p>'+n+'</p>').join('');
+ const eventText=e=>e.kind==='hit'?nameBall(e.a)+' → '+nameBall(e.b)+' · 碰撞，偏转 '+fmt(Math.abs(e.throwAngle),1)+'°':e.kind==='rail'?nameBall(e.id)+' · 第 '+e.n+' 库（'+e.rail+'），'+fmt(e.inc,1)+'° → '+fmt(e.out,1)+'°':nameBall(e.id)+' · 进入'+pocketNames[e.pocket];
+ $('events').innerHTML=r.events.length?r.events.map(e=>'<div class="event"><time>'+fmt(e.t,2)+'s</time><span>'+eventText(e)+'</span></div>').join(''):'<p>没有库边或球间碰撞。</p>';
+ $('lesson').textContent=modes[mode].lesson;
+}
+function update(){
+ updateAimGeometry();playing=false;cancelAnimationFrame(raf);cursor=0;
+ sim=P.simulate(S);$('timeline').value=0;$('playTime').textContent='0.00 / '+fmt(sim.t,2)+' s';renderAnalysis();draw();renderCompare();spinReadout();
+}
+function schedule(){if(updatePending)return;updatePending=true;requestAnimationFrame(()=>{updatePending=false;update()});}
+function animation(ts){if(!playing)return;if(!lastTick)lastTick=ts;let old=sim.frames[cursor]?.t||0,next=old+(ts-lastTick)/1000*Number($('playSpeed').value);lastTick=ts;
+ // Accumulate fractional elapsed time across display frames instead of losing it at slow speeds.
+ if(!Number.isFinite(animation.clock))animation.clock=old;animation.clock+=(next-old);
+ while(cursor<sim.frames.length-1&&sim.frames[cursor+1].t<=animation.clock)cursor++;
+ showFrame();if(cursor>=sim.frames.length-1){playing=false;lastTick=0;return}raf=requestAnimationFrame(animation);}
+function spinReadout(){const f=sim?.frames[cursor]?.balls[0];if(!f)return;const speed=len(f.vx,f.vy),rpm=Math.abs(f.side)/table().r*60/(2*Math.PI),ratio=(f.rx*f.vx+f.ry*f.vy)/(speed*speed||1);$('spinReadout').textContent='母球即时状态：'+fmt(speed,2)+' m/s · '+(rpm<2?'侧旋基本停止':(f.side>0?'俯视顺时针':'俯视逆时针')+' '+fmt(rpm,0)+' rpm')+' · '+(speed<.02?'接近静止':ratio<-.12?'后旋':Math.abs(ratio-1)<.13?'自然滚动':ratio>1.13?'超前旋':Math.abs(ratio)<.12?'接近定杆状态':'滑动转滚动');}
+function showFrame(){spinReadout();$('timeline').value=sim.frames.length>1?cursor/(sim.frames.length-1)*1000:0;$('playTime').textContent=fmt(sim.frames[cursor]?.t||0,2)+' / '+fmt(sim.t,2)+' s';draw();}
+$('play').onclick=()=>{if(!sim)return;if(cursor>=sim.frames.length-1)cursor=0;playing=true;lastTick=0;animation.clock=sim.frames[cursor].t;cancelAnimationFrame(raf);raf=requestAnimationFrame(animation)};
+$('pause').onclick=()=>{playing=false;cancelAnimationFrame(raf);lastTick=0;};
+$('rewind').onclick=()=>{playing=false;cancelAnimationFrame(raf);cursor=0;showFrame()};
+$('timeline').oninput=()=>{playing=false;cancelAnimationFrame(raf);cursor=Math.round(+$('timeline').value/1000*(sim.frames.length-1));showFrame()};
+function syncTool(){[['dragMode','drag'],['targetMode','target'],['wayMode','way'],['pocketMode','pocket']].forEach(([id,v])=>$(id).classList.toggle('active',toolMode===v));canvas.style.cursor=toolMode==='drag'?'grab':'crosshair';}
+[['dragMode','drag'],['targetMode','target'],['wayMode','way'],['pocketMode','pocket']].forEach(([id,m])=>$(id).onclick=()=>{toolMode=m;syncTool()});
+$('clearRoute').onclick=()=>{S.waypoints=[];sync();schedule()};
+$('reset').onclick=()=>setScene(mode,presetIndex);
+function pos(e){const r=canvas.getBoundingClientRect();return world((e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height)}
+function nonOverlap(p,i){const t=table();p=clampBall(p,t);for(let loop=0;loop<3;loop++){S.balls.forEach((b,j)=>{if(i===j)return;let d=distance(p,b);if(d<2*t.r+.002){let u=d>.0001?norm(sub(p,b)):v(1,0);p=clampBall(add(b,scale(u,2*t.r+.003)),t)}})}return p}
+canvas.addEventListener('pointerdown',e=>{if(!geom)return;let p=pos(e),t=table();if(toolMode==='target'){S.target=clampBall(p,t);sync();schedule();return}
+ if(toolMode==='way'){if(S.waypoints.length>=8){$('solveStatus').textContent='最多 8 个路线节点。';return}S.waypoints.push(clampBall(p,t));sync();schedule();return}
+ if(toolMode==='pocket'){let n=P.pockets(t).map(z=>distance(p,z));S.pocket=n.indexOf(Math.min(...n));sync();schedule();return}
+ let dd=S.balls.map(z=>distance(z,p)),i=dd.indexOf(Math.min(...dd));if(dd[i]<Math.max(t.r*2.1,18/geom.s)){drag={id:i};canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';}
+ else if(distance(S.target,p)<Math.max(t.r*2,18/geom.s)){drag={id:'target'};canvas.setPointerCapture(e.pointerId);}
+ else{let k=S.waypoints.findIndex(q=>distance(q,p)<Math.max(t.r*1.8,18/geom.s));if(k>=0){drag={id:'way',k};canvas.setPointerCapture(e.pointerId);}}
+});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;let p=pos(e);if(drag.id==='target')S.target=clampBall(p,table());else if(drag.id==='way')S.waypoints[drag.k]=clampBall(p,table());else S.balls[drag.id]=nonOverlap(p,drag.id);sync();schedule()});
+for(const ev of ['pointerup','pointercancel'])canvas.addEventListener(ev,()=>{drag=null;syncTool()});
+const tip=$('tip');let tipDrag=false;function tipAt(e){const r=tip.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*260-130,y=(e.clientY-r.top)/r.height*260-130;setTip(-x/112,-y/112);}
+tip.addEventListener('pointerdown',e=>{tipDrag=true;tip.setPointerCapture(e.pointerId);tipAt(e)});tip.addEventListener('pointermove',e=>{if(tipDrag)tipAt(e)});for(const ev of ['pointerup','pointercancel'])tip.addEventListener(ev,()=>tipDrag=false);
+for(const y of [.34,0,-.34])for(const x of [.34,0,-.34]){const b=document.createElement('button');b.textContent=(y>0?'高':y<0?'低':'中')+(x>0?'左':x<0?'右':'');b.dataset.x=x;b.dataset.y=y;b.onclick=()=>setTip(x,y);$('nine').append(b)}
+for(const id of ['tipX','tipY'])$(id).oninput=()=>setTip(id==='tipX'?+$(id).value:S.tipX,id==='tipY'?+$(id).value:S.tipY);
+for(const id of ['speed','bridge','aim','heading'])$(id).oninput=()=>{S[id]=+$(id).value;sync();schedule()};
+document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{S.speed=+b.dataset.speed;sync();schedule()});
+$('aimZero').onclick=()=>{S.aim=0;sync();schedule()};
+$('method').onchange=()=>{S.method=$('method').value;if(S.method==='center')S.tipX=0;sync();schedule()};
+$('aimMode').onchange=()=>{S.aimMode=$('aimMode').value;if(S.aimMode==='manual')S.heading=deg(Math.atan2(sim.aim.base.y,sim.aim.base.x));if(S.aimMode==='combo'&&S.balls.length<3){S.balls.push(nonOverlap(v(table().w*.57,table().h*.3),S.balls.length));if(S.balls.length<3)S.balls.push(nonOverlap(v(table().w*.7,table().h*.4),S.balls.length));}if(['pot','bank'].includes(S.aimMode)&&S.balls.length<2)S.balls.push(nonOverlap(v(table().w*.62,table().h*.4),1));sync();schedule()};
+$('ballCount').onchange=()=>{const n=+$('ballCount').value;while(S.balls.length>n+1)S.balls.pop();while(S.balls.length<n+1)S.balls.push(nonOverlap(v(table().w*(.43+S.balls.length*.13),table().h*.40),S.balls.length));if(n===0)S.aimMode='rail';else if(n===2)S.aimMode='combo';else if(['rail','combo'].includes(S.aimMode))S.aimMode='pot';sync();schedule()};
+$('pocket').onchange=()=>{S.pocket=+$('pocket').value;sync();schedule()};
+$('railGoal').onchange=()=>{S.railGoal=+$('railGoal').value;if(S.aimMode==='rail')S.railSequence=railSequence(S.railGoal);sync();schedule()};
+$('mustPot').onchange=()=>{S.mustPot=$('mustPot').checked};
+$('cbDist').oninput=()=>{if(S.balls.length<2)return;const ob=S.balls[1],u=norm(sub(S.balls[0],ob));S.balls[0]=nonOverlap(add(ob,scale(u,+$('cbDist').value)),0);sync();schedule()};
+$('obDist').oninput=()=>{if(S.balls.length<2)return;const ob=S.balls[1],pk=P.pockets(table())[S.pocket],u=norm(sub(ob,pk)),p=nonOverlap(add(pk,scale(u,+$('obDist').value)),1),d=sub(p,ob);S.balls[1]=p;S.balls[0]=nonOverlap(add(S.balls[0],d),0);sync();schedule()};
+$('tableType').onchange=()=>setScene(mode,presetIndex,$('tableType').value);
+for(const id of ['showRef','showSpin','showTrail'])$(id).onchange=()=>{S[id]=$(id).checked;draw()};
+const advanced=[['elevation','球杆仰角',0,20,.5,'°','普通出杆保持尽可能平；较大仰角可能导致跳球，二维模型不模拟跳起。'],['squirt','球杆初始偏移标定',.4,6,.1,'°','横向偏心半径 50% 时的偏移角；按你自己的球杆实测修正。'],['muSlide','台呢滑动摩擦',.10,.30,.005,'','影响滑动转滚动、回拉和回弯时间。'],['muRoll','台呢滚动阻力',.006,.030,.001,'','越大，纯滚动球停得越早。有效系数。'],['muBall','球间摩擦',.015,.095,.005,'','影响碰撞偏转与侧旋传递；球清洁程度会改变结果。'],['railRest','库边有效恢复系数',.5,.9,.01,'','表示法线方向反弹速度比例；简化库鼻、球台和布的耦合损耗。'],['railFriction','库边切向摩擦',.05,.25,.01,'','影响反弹角及旋转变化。'],['spinDecay','侧旋衰减',.08,.45,.01,' m/s²','模拟侧旋逐渐损失的标定值。'],['swerve','回弯标定系数',0,2,.05,'','回弯为近似模型；真实轨迹还受杆角、球杆、台呢等影响。']];
+function buildAdvanced(create){if(create){$('advanced').innerHTML=advanced.map(([id,n,min,max,step,unit,desc])=>'<div class="ctrl"><label for="'+id+'">'+n+' <output id="'+id+'Out"></output></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'"><div class="small">'+desc+'</div></div>').join('')+'<button class="full" id="resetAdvanced">恢复默认参数</button>';advanced.forEach(([id])=>$(id).oninput=()=>{S[id]=+$(id).value;sync();schedule()});$('resetAdvanced').onclick=()=>{advanced.forEach(([id])=>S[id]=P.defaultParams[id]);sync();schedule()};}
+ advanced.forEach(([id,n,min,max,step,unit])=>{if(!$(id)||!S)return;let value=S[id]??table().roll;$(id).value=value;$(id+'Out').textContent=fmt(value,step>=.1?1:step>=.01?2:3)+unit;});
+}
+function addCompare(s,name){if(comparisons.length>=6)comparisons.shift();const k=P.simulate(s);comparisons.push({name,trail:k.trail,color:compColors[comparisons.length%compColors.length]});}
+function renderCompare(){$('compareList').innerHTML='';comparisons.forEach((k,i)=>{let d=document.createElement('div');d.className='compare-chip';let dot=document.createElement('i');dot.className='legend-dot';dot.style.background=k.color;d.append(dot,document.createTextNode(k.name));let b=document.createElement('button');b.textContent='×';b.title='删除对照';b.onclick=()=>{comparisons.splice(i,1);renderCompare();draw()};d.append(b);$('compareList').append(d)})}
+$('cmpSpeed').onclick=()=>{comparisons=[];for(const [name,speed] of [['小力',.9],['中力',2.1],['大力',3.7]])addCompare({...S,speed},name+' '+speed.toFixed(1)+' m/s');renderCompare();draw()};
+$('cmpSpin').onclick=()=>{comparisons=[];for(const [name,tipY] of [['低杆',-.39],['中杆',0],['高杆',.39]])addCompare({...S,tipY,tipX:Math.sign(S.tipX)*Math.min(Math.abs(S.tipX),.38)},name);renderCompare();draw()};
+$('cmpMethod').onclick=()=>{comparisons=[];addCompare({...S,method:'parallel'},'平移加塞');addCompare({...S,method:'pivot'},'支点加塞');renderCompare();draw()};
+$('cmpSave').onclick=()=>{addCompare(cp(S),cueName(S.tipX,S.tipY)+' '+fmt(S.speed,1));renderCompare();draw()};
+$('cmpClear').onclick=()=>{comparisons=[];renderCompare();draw()};
+function wayErrors(r,s){let trail=r.trail[0],from=0;return s.waypoints.map(q=>{let best=Infinity,idx=from;for(let k=from;k<trail.length;k++){let d=distance(q,trail[k]);if(d<best){best=d;idx=k;}}from=idx;return best});}
+const delay=()=>new Promise(resolve=>setTimeout(resolve,0));
+async function runSearch(type){
+ let id=++solveId,base=cp(S),best=null,num=0,seeds=[];
+ $('solvePot').disabled=$('solveRoute').disabled=true;$('cancelSolve').classList.remove('hide');$('solveStatus').textContent='正在计算候选线路…';await delay();
+ let objective=(r,z)=>{
+   if(type==='pot'){return (potResult(r,z)?0:2+r.objectClosest*4)+(scr(r)?3:0)+Math.abs(z.aim)*.001;}
+   const errors=wayErrors(r,z),count=r.balls[0].rails,rails=z.railGoal<0?0:Math.abs(count-z.railGoal);
+   return r.finalTarget+errors.reduce((a,b)=>a+b*1.8,0)+rails*.55+(z.mustPot&&!potResult(r,z)?2.8:0)+(scr(r)?5:0)+.018*Math.abs(z.tipX)+.014*Math.abs(z.tipY)+.01*Math.max(0,z.speed-3.7);
+ };
+ async function evaluate(z){if(id!==solveId)return;const d=len(z.tipX,z.tipY);if(d>.54){z.tipX*=.54/d;z.tipY*=.54/d;}z.aim=clamp(z.aim,-15,15);z.speed=clamp(z.speed,.35,5);z.railAim=mirror(z.target,z.railSequence||[],P.tables[z.table]);z.bankAim=mirror(P.pockets(P.tables[z.table])[z.pocket],z.bankSequence||['上'],P.tables[z.table]);const r=P.simulate(z,'fast'),score=objective(r,z);if(!best||score<best.score)best={z:cp(z),r,score};if(type==='route'&&(!seeds.length||seeds.length<5||score<seeds[seeds.length-1].score)){const duplicate=seeds.some(k=>Math.abs(k.z.speed-z.speed)<.20&&Math.abs(k.z.tipX-z.tipX)<.08&&Math.abs(k.z.tipY-z.tipY)<.08&&Math.abs(k.z.aim-z.aim)<.35);if(!duplicate){seeds.push({z:cp(z),score});seeds.sort((a,b)=>a.score-b.score);seeds=seeds.slice(0,5)}}num++;if(num%18===0){$('solveStatus').textContent='已试算 '+num+' 组参数…';await delay()}}
+ try{
+  if(type==='pot'){
+   for(let a=-15;a<=15;a+=.5)await evaluate({...base,aim:a});
+   for(const step of [.1,.025]){let z=best.z;for(let i=-5;i<=5;i++)await evaluate({...z,aim:z.aim+i*step})}
+  }else{
+   await evaluate(cp(base));
+   const xset=base.method==='center'?[0]:[-.37,0,.37],yset=[-.40,0,.40];
+   for(const speed of [.8,1.4,2.05,2.75,3.55,4.6])for(const tipX of xset)for(const tipY of yset){
+     if(id!==solveId)break;
+     let z={...base,speed,tipX,tipY},a=P.calcAim(z,P.tables[z.table]);
+     const angles=base.mustPot&&base.balls.length>1?[a.sq-a.pivot-2,a.sq-a.pivot-1,a.sq-a.pivot,a.sq-a.pivot+1,a.sq-a.pivot+2]:[base.aim-9,base.aim-4.5,base.aim,base.aim+4.5,base.aim+9];
+     for(const aim of angles)await evaluate({...z,aim:clamp(aim,-15,15)});
+   }
+   // Refine several distinct candidates rather than assuming a single coarse-grid winner is optimal.
+   const starts=[...seeds];
+   for(const seed of starts){
+      let local=seed.z,localScore=seed.score;
+      for(const k of [1,.5,.2,.08]){
+       for(let rep=0;rep<2;rep++){
+        if(id!==solveId)break;
+        const origin=cp(local);
+        for(const [field,delta] of [['speed',.5],['tipX',.13],['tipY',.14],['aim',base.mustPot?.85:2.8],...(base.aimMode==='manual'?[['heading',8]]:[])]){
+          if(field==='tipX'&&base.method==='center')continue;
+          for(const sign of [-1,1]){
+           const z={...origin,[field]:origin[field]+sign*delta*k};
+           const d=len(z.tipX,z.tipY);if(d>.54){z.tipX*=.54/d;z.tipY*=.54/d;}
+           z.aim=clamp(z.aim,-15,15);z.speed=clamp(z.speed,.35,5);
+           z.railAim=mirror(z.target,z.railSequence||[],P.tables[z.table]);z.bankAim=mirror(P.pockets(P.tables[z.table])[z.pocket],z.bankSequence||['上'],P.tables[z.table]);
+           const r=P.simulate(z,'fast'),score=objective(r,z);num++;
+           if(score<localScore){local=z;localScore=score;}if(score<best.score)best={z:cp(z),r,score};
+           if(num%18===0){$('solveStatus').textContent='已试算 '+num+' 组参数…';await delay();}
+          }
+        }
+       }
+      }
+      if(id!==solveId)break;
+   }
+  }
+  if(id!==solveId||!best)return;
+  S=best.z;sync();update();
+  const r=sim,err=wayErrors(r,S),ok=type==='pot'?potResult(r)&&!scr(r):r.finalTarget<.10&&err.every(x=>x<.12)&&(S.railGoal<0||r.balls[0].rails===S.railGoal)&&(!S.mustPot||potResult(r))&&!scr(r);
+  if(type==='pot')$('solveStatus').textContent=(ok?'找到进指定袋的候选。':'当前搜索未找到可靠进袋候选。')+' 已试算 '+num+' 组；'+aimName(S.aim)+'。';
+  else $('solveStatus').textContent=(ok?'找到满足当前容差的候选。':'未完全满足路线，已展示误差较小的候选。')+' 停球误差 '+fmt(r.finalTarget*100,0)+' cm'+(err.length?'，节点误差 '+err.map(x=>fmt(x*100,0)).join(' / ')+' cm':'')+'；试算 '+num+' 组。';
+ }catch(e){$('solveStatus').textContent='搜索计算失败，请调整参数再试。';console.error(e)}finally{if(id===solveId){$('solvePot').disabled=S.balls.length<2;$('solveRoute').disabled=false;$('cancelSolve').classList.add('hide');}}
+}
+$('solvePot').onclick=()=>runSearch('pot');$('solveRoute').onclick=()=>runSearch('route');$('cancelSolve').onclick=()=>{solveId++;$('cancelSolve').classList.add('hide');$('solvePot').disabled=S.balls.length<2;$('solveRoute').disabled=false;$('solveStatus').textContent='已取消搜索，原参数保持不变。';};
+function saveFile(){let data={version:1,mode,presetIndex,settings:S};let json=JSON.stringify(data,null,2);try{localStorage.setItem('billiardsLab.saved',json)}catch(e){}let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download='billiards-experiment.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('solveStatus').textContent='已生成可离线导入的实验方案文件。';}
+$('save').onclick=saveFile;$('load').onclick=()=>$('file').click();
+function importData(obj){if(obj.version!==1||!obj.settings||!modes[obj.mode])throw Error('Invalid experiment');let w=obj.settings,t=P.tables[w.table];if(!t||!Array.isArray(w.balls)||w.balls.length<1||w.balls.length>3)throw Error('Bad layout');
+ let valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);if(!w.balls.every(valid)||!valid(w.target)||!Array.isArray(w.waypoints)||!w.waypoints.every(valid))throw Error('Bad coords');
+ mode=obj.mode;presetIndex=clamp(Number(obj.presetIndex)||0,0,modes[mode].presets.length-1);let z=layout(mode,presetIndex,w.table);
+ for(const [id,,,max,step] of advanced){let a=advanced.find(p=>p[0]===id);if(Number.isFinite(w[id]))z[id]=clamp(w[id],a[2],a[3]);}
+ for(const [id,min,max] of [['speed',.35,5],['tipX',-.55,.55],['tipY',-.55,.55],['bridge',.1,.4],['aim',-15,15],['heading',-180,180],['pocket',0,5],['railGoal',-1,4]])if(Number.isFinite(w[id]))z[id]=clamp(w[id],min,max);
+ z.pocket=Math.round(z.pocket);z.railGoal=Math.round(z.railGoal);for(const id of ['mustPot','showRef','showSpin','showTrail'])z[id]=typeof w[id]==='boolean'?w[id]:z[id];
+ if(['pot','combo','bank','rail','manual'].includes(w.aimMode))z.aimMode=w.aimMode;if(['center','parallel','pivot'].includes(w.method))z.method=w.method;
+ z.balls=w.balls.map(p=>clampBall(p,t));z.target=clampBall(w.target,t);z.waypoints=w.waypoints.slice(0,8).map(p=>clampBall(p,t));z.railSequence=(Array.isArray(w.railSequence)?w.railSequence:[]).filter(x=>['上','下','左','右'].includes(x)).slice(0,4);z.bankSequence=(Array.isArray(w.bankSequence)?w.bankSequence:['上']).filter(x=>['上','下','左','右'].includes(x)).slice(0,4);
+ S=z;comparisons=[];renderNav();sync();update();}
+$('file').onchange=async e=>{try{if(!e.target.files[0])return;importData(JSON.parse(await e.target.files[0].text()));$('solveStatus').textContent='已导入实验方案。';}catch(err){$('solveStatus').textContent='无法导入：请选择本实验室保存的有效 JSON。';}finally{$('file').value=''}};
+$('infoBody').innerHTML=`<h3>这不是台球游戏，是可校准的实验说明书</h3><p>实验用真实尺寸、秒与米制速度，并假设球杆在设定方向直线出杆、球面洁净且台面水平。九点是常用偏心点，并不限制连续调整。侧塞方向始终以球手视角与出杆方向为基准；同方向、反方向的让点均相对侧塞方向。</p>
+<h3>哪些是经物理研究支持的规律？</h3><ul><li>偏心击打产生侧旋及反方向初始偏移；杆头/前端质量、击点偏心影响偏移。初始偏移并不简单随力度放大。</li><li>球在台呢上先滑动后自然滚动；在有仰角、侧旋、滑动情况下出现回弯。小力和较长距离通常有更多机会出现回弯。</li><li>球体碰撞沿球心连线传递法向动量，球间切向摩擦改变出球方向及侧旋；定杆切线规则和自然滚动的 30° 规则有适用条件。</li><li>库边反弹角不是永远等于入射角；旋转及速度损失改变后续线路。镜像法只作为基准瞄准。</li></ul>
+<h3>参数来源及模拟边界</h3><p>斯诺克采用 WPBSA 规定的 3569 × 1778 mm 球台和 52.5 mm 球径；中式与美式采用典型 9 英尺尺寸和 57.15 mm 球径。动力学采用等质量实心球、滑动摩擦、滚动阻力及简化冲量碰撞，初始偏移和回弯采用可标定的经验函数。默认系数为典型教学起点，并非特定球台的实测值：</p><ul><li>滑动摩擦 0.20、滚动阻力约 0.011–0.014、球间摩擦 0.045。</li><li>库边有效恢复系数 0.76、切向摩擦 0.14；这是简化平面模型的有效系数，不等于三维库鼻材料恢复系数。必须按实测调整。</li><li>初始偏移基准 3°（半径 50% 偏心），不是所有斯诺克球杆的固定数值。</li></ul>
+<p>本版本不计算跳球、扎杆的大弧线、库鼻三维接触、袋口碰撞弹出、搓球或犯规；台呢方向性、球台不平、带粉接触、强烈偏心滑杆均未建模。袋口以简化捕获区实现；模拟进袋不能保证现实必进。路线搜索是有限候选的二维搜索，不保证有解或找到最优解。高速/重塞会标注高难度。</p>
+<h3>怎么校准到自己的球台与球杆？</h3><ol><li>中杆、无塞，固定距离对准直线，以不同力度检验停止距离，调滚动阻力。</li><li>短距离大力、平移轻塞，测母球侧向偏移，校准球杆初始偏移。</li><li>保持击点，用长距离与较慢速度测回弯，调整回弯、台呢参数。</li><li>测试无塞一库，再测顺反塞，调整库边有效恢复及切向摩擦。不要用未标定的毫米数替代实际练球。</li></ol>
+<h3>参考研究与继续阅读</h3><ul><li>Rod Cross, <a href="https://doi.org/10.1119/1.2825392" target="_blank" rel="noopener">Cue and ball deflection (or “squirt”) in billiards</a>, American Journal of Physics (2008)。</li><li>Mathavan, Jackson & Parkin, <a href="https://doi.org/10.1243/09544062JMES1964" target="_blank" rel="noopener">A theoretical analysis of billiard ball dynamics under cushion impacts</a> (2010)。</li><li>Mathavan et al., <a href="https://irep.ntu.ac.uk/id/eprint/31391/" target="_blank" rel="noopener">高速影像测量球的平动与旋转研究</a>。</li><li>WPBSA <a href="https://wpbsa.com/governance/rules-of-snooker/" target="_blank" rel="noopener">官方规则</a>（球台与球尺寸）。</li><li>Dr. Dave Billiards 的 <a href="https://drdavepoolinfo.com/FAQ/sidespin/aim/effects/" target="_blank" rel="noopener">初始偏移、回弯、碰撞偏移</a>、<a href="https://drdavepoolinfo.com/faq/cue-ball-control/where-cb-goes/" target="_blank" rel="noopener">母球走位参考</a> 与 <a href="https://drdavepoolinfo.com/FAQ/bank-kick/effects/" target="_blank" rel="noopener">库边效应</a> 汇总。引用用于核对物理规律，不代表采纳某位球手的单一打法。</li></ul><p>所有实验与求解计算均在设备本地进行，资料链接不影响离线运行。</p>`;
+$('help').onclick=$('source').onclick=()=>$('info').showModal();$('closeInfo').onclick=()=>$('info').close();
+buildAdvanced(true);setScene('sidespin',0);
+if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('./sw.js').then(async reg=>{for(let i=0;i<100;i++){if(reg.active){const key='billiards-physics-v1.0.0-'+new URL(reg.scope).pathname;const exists=(await caches.keys()).includes(key);if(exists){$('offlineStatus').textContent='离线缓存已就绪';return}}await new Promise(r=>setTimeout(r,200));}$('offlineStatus').textContent='缓存尚未完成';}).catch(()=>{$('offlineStatus').textContent='缓存未建立';});}
+})();
+</script></body></html>
