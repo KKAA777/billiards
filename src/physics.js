@@ -27,7 +27,7 @@ function calcAim(s,t){
  const sq=s.squirt*(x/.5)* (1+.40*Math.abs(x))/1.2;
  return {base,cue,initial:rot(cue,rad(sq)),pivot,sq,x,y};
 }
-function makeBall(p,id){return {id,x:p.x,y:p.y,vx:0,vy:0,rx:0,ry:0,side:0,active:true,rails:0,pocket:-1,spinAngle:0}}
+function makeBall(p,id){return {id,x:p.x,y:p.y,vx:0,vy:0,rx:0,ry:0,side:0,active:true,rails:0,pocket:-1,spinAngle:0,mx:.36,my:-.40,mz:Math.sqrt(1-.36**2-.40**2)}}
 function simulate(s,quality='full'){
  const t=tables[s.table], r=t.r, dt=1/600, stepFrames=quality==='fast'?20:5;
  const balls=s.balls.map(makeBall), a=calcAim(s,t), cb=balls[0], pks=pockets(t);
@@ -42,7 +42,7 @@ function simulate(s,quality='full'){
  let time=0, stopped=false, events=[], frames=[], trail=balls.map(b=>[v(b.x,b.y)]), prev=balls.map(b=>v(b.x,b.y));
  let firstImpact=null, firstRail=null, pocketed=[], minTarget=distance(cb,s.target), targetAtTime=0, maxSlip=0, objectClosest=Infinity, cueAtImpact=null;
  const rolling=s.muRoll??t.roll, limit=25;
- function snapshot(){if(quality!=='full')return; frames.push({t:time,balls:balls.map(b=>({x:b.x,y:b.y,active:b.active,side:b.side,rx:b.rx,ry:b.ry,vx:b.vx,vy:b.vy,spinAngle:b.spinAngle,rails:b.rails}))});}
+ function snapshot(){if(quality!=='full')return; frames.push({t:time,balls:balls.map(b=>({x:b.x,y:b.y,active:b.active,side:b.side,rx:b.rx,ry:b.ry,vx:b.vx,vy:b.vy,spinAngle:b.spinAngle,mx:b.mx,my:b.my,mz:b.mz,rails:b.rails}))});}
  function record(e){if(quality==='full'||e.kind==='hit'||e.kind==='pocket'||e.kind==='rail')events.push({...e,t:time});}
  snapshot();
  for(let step=0;time<limit;step++){
@@ -62,6 +62,18 @@ function simulate(s,quality='full'){
    }
    b.side=Math.sign(b.side)*Math.max(0,Math.abs(b.side)-s.spinDecay*dt);
    b.spinAngle+=b.side/r*dt;
+   // Integrate a surface marker for the cue ball using all three components of rotation.
+   // This is a visualization only: the fast solver and collision geometry remain unchanged.
+   if(quality==='full'&&b.id===0){
+    const wx=-b.ry/r,wy=b.rx/r,wz=b.side/r,w=Math.hypot(wx,wy,wz);
+    if(w>1e-8){
+     const ux=wx/w,uy=wy/w,uz=wz/w,sin=Math.sin(w*dt),cos=Math.cos(w*dt);
+     const x=b.mx,y=b.my,z=b.mz,k=(ux*x+uy*y+uz*z)*(1-cos);
+     b.mx=x*cos+(uy*z-uz*y)*sin+ux*k;
+     b.my=y*cos+(uz*x-ux*z)*sin+uy*k;
+     b.mz=z*cos+(ux*y-uy*x)*sin+uz*k;
+    }
+   }
    b.x+=b.vx*dt;b.y+=b.vy*dt;
    if(speed>.006||slip>.008||Math.abs(b.side)>.01)moving=true;
    // Pocket capture is a simplified mouth region; jaws and rattling not modeled.

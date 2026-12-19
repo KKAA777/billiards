@@ -1,6 +1,6 @@
 {
-  "name": "台球实验室",
-  "short_name": "台球实验室",
+  "name": "Billiards",
+  "short_name": "Billiards",
   "description": "离线台球物理、杆法和走位实验室",
   "id": "./",
   "start_url": "./",

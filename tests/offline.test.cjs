@@ -14,7 +14,7 @@ async function dispatch(kind,request){let action;listeners.get(kind)({request,wa
 (async()=>{await dispatch('install');await dispatch('activate');assert.equal(cacheMap.size,1);
  offline=true;
  let app=await dispatch('fetch',{url:scope,mode:'navigate',method:'GET'});assert(app.ok);
- const html=await app.text();assert(html.includes('台球实验室')&&html.includes('globalThis.Physics'));
+ const html=await app.text();assert(html.includes('<title>Billiards</title>')&&html.includes('globalThis.Physics'));
  for(const asset of ['manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']){const res=await dispatch('fetch',{url:scope+asset,mode:'no-cors',method:'GET'});assert(res.ok);}
  assert.equal(await dispatch('fetch',{url:origin+'/other-app/',mode:'navigate',method:'GET'}),undefined);
  console.log('Offline cache regression: install, offline navigation, manifest/icons, scope isolation PASS.');

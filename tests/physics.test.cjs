@@ -27,3 +27,11 @@ const s={...common,balls:[v(.4,.5),v(.9,.5),v(1.4,.5)],tipY:0,speed:2.5,pocket:2
 assert(res.events.some(x=>x.kind==='hit'&&x.a===0&&x.b===1));
 assert(res.events.some(x=>x.kind==='hit'&&x.a===1&&x.b===2));
 console.log('Physics regression checks passed: deflection, pivot, high/low, multi-rail, combination.');
+// The projected cue-ball surface marks should integrate front/back/side spin without changing motion.
+const noSide={...common,tipX:0,tipY:.43,speed:2.5},hi=P.simulate(noSide),lo=P.simulate({...noSide,tipY:-.43}),si=P.simulate({...noSide,tipY:0,tipX:.38});
+const first=q=>q.frames[0].balls[0],next=q=>q.frames[1].balls[0];
+assert(next(hi).mx>first(hi).mx&&next(lo).mx<first(lo).mx);
+assert(next(si).my>first(si).my);
+for(const q of [hi,lo,si])for(const f of q.frames){const b=f.balls[0];assert(Math.abs(Math.hypot(b.mx,b.my,b.mz)-1)<1e-8);}
+assert.deepEqual(hi.balls.map(b=>[b.x,b.y]),P.simulate(noSide,'fast').balls.map(b=>[b.x,b.y]));
+console.log('Surface marker regression: follow, draw, side spin, unit length, unchanged final ball positions PASS.');

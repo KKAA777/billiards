@@ -1,4 +1,4 @@
-# 台球实验室 · Billiards Lab
+# Billiards
 
 一个不需要后端、API 或网络计算的台球实战物理学习工具。默认采用斯诺克 12 英尺球台，亦可切换中式、美式。所有计算在浏览器内部运行。
 
@@ -14,7 +14,7 @@
 
 1. 将 `index.html`、`sw.js`、`manifest.webmanifest`、`icon.svg`、`icon-192.png`、`icon-512.png` 放在仓库默认分支根目录。
 2. 仓库 Settings → Pages → Build and deployment → Deploy from a branch，选择默认分支及根目录 `/(root)`，Save。
-3. 等待发布成功。首次加载在线缓存，随后全部核心功能离线可用。若更新版本，修改 sw.js 内的 VERSION。
+3. 等待发布成功。首次加载在线缓存，随后全部核心功能离线可用。若更新版本，同步修改 sw.js 和 src/app.js 内的缓存版本并重新生成 index.html。
 4. 若帐号套餐或仓库可见性限制 Pages，按 GitHub 的当前规则调整仓库可见性或使用支持私有 Pages 的方案。
 
 ## 模型范围
