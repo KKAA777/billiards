@@ -1,5 +1,5 @@
 // Scope-specific cache prevents interference with other applications on the same GitHub Pages origin.
-const VERSION='billiards-physics-v1.0.0', KEY=VERSION+'-'+new URL(self.registration.scope).pathname;
+const VERSION='billiards-physics-v1.0.1', KEY=VERSION+'-'+new URL(self.registration.scope).pathname;
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(KEY).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('billiards-physics-')&&k.endsWith('-'+new URL(self.registration.scope).pathname)&&k!==KEY).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});

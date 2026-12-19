@@ -29,7 +29,7 @@ function calcAim(s,t){
 }
 function makeBall(p,id){return {id,x:p.x,y:p.y,vx:0,vy:0,rx:0,ry:0,side:0,active:true,rails:0,pocket:-1,spinAngle:0}}
 function simulate(s,quality='full'){
- const t=tables[s.table], r=t.r, dt=quality==='fast'?1/300:1/600, stepFrames=quality==='fast'?20:5;
+ const t=tables[s.table], r=t.r, dt=1/600, stepFrames=quality==='fast'?20:5;
  const balls=s.balls.map(makeBall), a=calcAim(s,t), cb=balls[0], pks=pockets(t);
  cb.vx=a.initial.x*s.speed;cb.vy=a.initial.y*s.speed;
  // tip contact angular impulse I = 2 mR²/5; longitudinal rim speed 5/2 * offset/R * v.
@@ -41,7 +41,7 @@ function simulate(s,quality='full'){
  cb.rx+=a.cue.y*tilt;cb.ry-=a.cue.x*tilt;
  let time=0, stopped=false, events=[], frames=[], trail=balls.map(b=>[v(b.x,b.y)]), prev=balls.map(b=>v(b.x,b.y));
  let firstImpact=null, firstRail=null, pocketed=[], minTarget=distance(cb,s.target), targetAtTime=0, maxSlip=0, objectClosest=Infinity, cueAtImpact=null;
- const rolling=s.muRoll??t.roll, limit=quality==='fast'?18:25;
+ const rolling=s.muRoll??t.roll, limit=25;
  function snapshot(){if(quality!=='full')return; frames.push({t:time,balls:balls.map(b=>({x:b.x,y:b.y,active:b.active,side:b.side,rx:b.rx,ry:b.ry,vx:b.vx,vy:b.vy,spinAngle:b.spinAngle,rails:b.rails}))});}
  function record(e){if(quality==='full'||e.kind==='hit'||e.kind==='pocket'||e.kind==='rail')events.push({...e,t:time});}
  snapshot();
@@ -50,6 +50,7 @@ function simulate(s,quality='full'){
   let moving=false;
   for(const b of balls){
    if(!b.active)continue;
+   b.px=b.x;b.py=b.y;b.changed=false;
    let speed=len(b.vx,b.vy), sx=b.vx-b.rx,sy=b.vy-b.ry, slip=len(sx,sy);
    if(slip>.002){
      const dv=Math.min(s.muSlide*G*dt,slip/3.5),ax=-sx/slip*dv,ay=-sy/slip*dv;
@@ -82,7 +83,7 @@ function simulate(s,quality='full'){
     let next=add(add(vel,scale(n,jn)),scale(tg,jt));
     b.vx=next.x;b.vy=next.y;b.side-=2.5*jt;
     // Cushion's vertical contact/cloth losses are represented by effective restitution above.
-    b.rails++;
+    b.rails++;b.changed=true;
     const e={kind:'rail',id:b.id,rail:rail.name,n:b.rails,x:b.x,y:b.y,inc:deg(Math.atan2(Math.abs(vt),Math.abs(vn))),out:deg(Math.atan2(Math.abs(dot(next,tg)),Math.abs(dot(next,n)))),speed:len(next.x,next.y),beforeSpeed:len(vel.x,vel.y),running:Math.abs(sideBefore)<.01?'无侧塞':Math.abs(vt)<.02?'近垂直吃库':vt*sideBefore>0?'顺塞趋势':'反塞趋势',sideBefore};
     record(e);if(b===cb&&!firstRail)firstRail=e;
    }
@@ -91,18 +92,29 @@ function simulate(s,quality='full'){
   for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){
    const b=balls[i],c=balls[j];if(!b.active||!c.active)continue;
    const diff=sub(c,b),dist=len(diff.x,diff.y);if(dist>=2*r||dist<1e-8)continue;
-   const n=scale(diff,1/dist),tg=v(-n.y,n.x),over=2*r-dist;
-   b.x-=n.x*over/2;b.y-=n.y*over/2;c.x+=n.x*over/2;c.y+=n.y*over/2;
+   // Solve the swept circle-contact time within the integration step (when neither ball already hit a rail/ball).
+   // This avoids calculating cut angle from a deeply overlapping pair at high speed.
+   let n=scale(diff,1/dist),tau=null,contactB=v(b.x,b.y),contactC=v(c.x,c.y);
+   if(!b.changed&&!c.changed&&Number.isFinite(b.px)&&Number.isFinite(c.px)){
+    const old=v(c.px-b.px,c.py-b.py),delta=sub(diff,old),A=dot(delta,delta),B=2*dot(old,delta),C=dot(old,old)-4*r*r,dis=B*B-4*A*C;
+    if(A>1e-12&&C>=-1e-10&&dis>=0){
+      const u=(-B-Math.sqrt(dis))/(2*A);
+      if(u>=0&&u<=1){tau=u;contactB=v(b.px+(b.x-b.px)*u,b.py+(b.y-b.py)*u);contactC=v(c.px+(c.x-c.px)*u,c.py+(c.y-c.py)*u);n=norm(sub(contactC,contactB));}
+    }
+   }
+   const tg=v(-n.y,n.x),over=2*r-dist;
    const bv=v(b.vx,b.vy),cv=v(c.vx,c.vy),rel=sub(bv,cv),vn=dot(rel,n);
-   if(vn<=0)continue;
+   if(vn<=0){b.x-=n.x*over/2;b.y-=n.y*over/2;c.x+=n.x*over/2;c.y+=n.y*over/2;continue;}
+   if(tau===null){b.x-=n.x*over/2;b.y-=n.y*over/2;c.x+=n.x*over/2;c.y+=n.y*over/2;contactB=v(b.x,b.y);contactC=v(c.x,c.y);}
    const jn=(1+.96)*vn/2, slipT=dot(rel,tg)+b.side+c.side;
    // Speed-dependent effective ball-ball friction is an educational approximation.
    const mu=s.muBall*(.72+.28/(1+vn*.7));
    const jt=clamp(slipT/7,-mu*jn,mu*jn);
    const imp=add(scale(n,jn),scale(tg,jt)), nb=sub(bv,imp),nc=add(cv,imp);
-   b.vx=nb.x;b.vy=nb.y;c.vx=nc.x;c.vy=nc.y;b.side-=2.5*jt;c.side-=2.5*jt;
-   const e={kind:'hit',a:i,b:j,x:b.x,y:b.y,ox:c.x,oy:c.y,cut:Math.abs(angle(bv,n)),throwAngle:angle(n,nc),before:len(bv.x,bv.y),ratio:1-clamp(Math.abs(Math.sin(rad(angle(bv,n)))),0,1),spinRatio:dot(v(b.rx,b.ry),norm(bv))/(len(bv.x,bv.y)||1),separation:Math.abs(angle(nb,nc)),cbSide:b.side,cueBefore:bv,normal:n,cbAfter:nb,obAfter:nc};
-   record(e);if(i===0&&!firstImpact){firstImpact=e;cueAtImpact=v(b.x,b.y);}
+   b.vx=nb.x;b.vy=nb.y;c.vx=nc.x;c.vy=nc.y;b.side-=2.5*jt;c.side-=2.5*jt;b.changed=c.changed=true;
+   if(tau!==null){const rem=dt*(1-tau);b.x=contactB.x+nb.x*rem;b.y=contactB.y+nb.y*rem;c.x=contactC.x+nc.x*rem;c.y=contactC.y+nc.y*rem;}
+   const e={kind:'hit',a:i,b:j,x:contactB.x,y:contactB.y,ox:contactC.x,oy:contactC.y,cut:Math.abs(angle(bv,n)),throwAngle:angle(n,nc),before:len(bv.x,bv.y),ratio:1-clamp(Math.abs(Math.sin(rad(angle(bv,n)))),0,1),spinRatio:dot(v(b.rx,b.ry),norm(bv))/(len(bv.x,bv.y)||1),separation:Math.abs(angle(nb,nc)),cbSide:b.side,cueBefore:bv,normal:n,cbAfter:nb,obAfter:nc};
+   record(e);if(i===0&&!firstImpact){firstImpact=e;cueAtImpact=contactB;}
   }
   const d=distance(cb,s.target);if(d<minTarget){minTarget=d;targetAtTime=time;}
   if(balls[1])objectClosest=Math.min(objectClosest,distance(balls[s.aimMode==='combo'&&balls[2]?2:1],pks[s.pocket||0]));
