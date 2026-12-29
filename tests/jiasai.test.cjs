@@ -16,3 +16,8 @@ assert(html.includes('<script src="./fenli-physics.js"></script>'),'页面要用
 for(const a of ["'./jiasai.html'","'./tasks/jiasai.json'"]) assert(sw.includes(a),'离线缓存缺 '+a);
 assert(!/Claude|Anthropic/i.test(html),'页面里不出现 Claude 或 Anthropic');
 console.log('jiasai PASS: '+js.length+' 题');
+// 四页共用的操作：力度条滑开不出杆（提示 pbhint）、矮的横屏文字放右边（.wrap.side）
+{ const fs=require('node:fs'); for(const f of ['fenli','chiku','fandai','jiasai']){ const s=fs.readFileSync(__dirname+'/../'+f+'.html','utf8');
+  assert.ok(s.includes('id="pbhint"')&&s.includes('barOffNow'), f+' 少了力度条滑开不出杆');
+  assert.ok(s.includes('.wrap.side')&&s.includes("classList.toggle('side'"), f+' 少了矮屏横排'); }
+  console.log('shared controls PASS'); }
