@@ -471,11 +471,24 @@ function corner5(cue, dir, p) {
   if (!(tb > 0) || b.x < -BW - 0.04 || b.x > p.W + BW + 0.04) return null;
   const toRight = dir.x > 0, L = p.W / d;
   const back = Math.max(0, toRight ? b.x / d : L - b.x / d);      // 出发点离反方向那头的角袋有几颗星（角上算 0）
-  const C = 5 - back / 2, F = toRight ? L - f.x / d : f.x / d, T = C - F;
+  // 先把 C、F 取一位小数再相减，屏幕上写的三个数才对得上（不会出现 4.9 − 2.9 = 1.9）
+  const r1 = v => Math.round(v * 10) / 10;
+  const C = r1(5 - back / 2), F = r1(toRight ? L - f.x / d : f.x / d), T = r1(C - F);
   if (C < 3 - 1e-9 || C > 5 + 1e-9 || F < -1e-9 || F > 5 + 1e-9) return null;
   const third = f.rail === 2 ? 0 : 2, tx = toRight ? (L - T) * d : T * d;
   return { C, F, T, toRight, first: f.rail, third, from: { x: b.x, y: b.y }, to: { x: f.x, y: f.y },
     tPt: { x: tx, y: third === 0 ? -BW : p.H + BW }, read: v => toRight ? L - v : v };
+}
+// 第一次碰库的进、出角度：和库边垂线的夹角（0° 是垂直撞库），取碰库点前后各约 4 厘米的走向
+function railAngles(r) {
+  const h = (r.cueRailHits || [])[0], pts = r.cuePath || [];
+  if (!h || pts.length < 3) return null;
+  const k = nearestOnPath(pts, q => hyp(q.x - h.x, q.y - h.y)).k, horiz = h.rail === 0 || h.rail === 2;
+  const walk = (dir) => { let i = k, s = 0; while (i + dir >= 0 && i + dir < pts.length && s < 0.04) { s += hyp(pts[i + dir].x - pts[i].x, pts[i + dir].y - pts[i].y); i += dir; } return s > 0.01 ? pts[i] : null; };
+  const a = walk(-1), b = walk(1);
+  if (!a || !b) return null;
+  const ang = (u, v) => { const along = Math.abs(horiz ? v.x - u.x : v.y - u.y), across = Math.abs(horiz ? v.y - u.y : v.x - u.x); return Math.atan2(along, across) * 180 / Math.PI; };
+  return { rail: h.rail, inDeg: ang(a, h), outDeg: ang(h, b) };
 }
 // 判断一杆有没有完成题目；msg 说清差在哪
 function judgeTask(task, layout, r, p) {
@@ -571,6 +584,6 @@ function verifyTask(t, p) {
       if (!(c <= NEXT_CUT)) return { ok: false, why: ['力度 ' + o.v.toFixed(2) + ' m/s、击点 (' + o.tip.h.toFixed(2) + ',' + o.tip.s.toFixed(2) + ') 时白球停的地方，下一颗进 ' + t.next.pocket + ' 号袋要切 ' + Math.round(c) + ' 度'] }; } }
   return { ok: true, why: [] };
 }
-root.FenliTasks = { regionOut, regionPoly, judgeTask, variants, fromBank, verifyTask, DIAMOND, BW, railReadings, aimReading, corner5, judgePot, objReadings, POCKET_NAME };
+root.FenliTasks = { regionOut, regionPoly, judgeTask, railAngles, variants, fromBank, verifyTask, DIAMOND, BW, railReadings, aimReading, corner5, judgePot, objReadings, POCKET_NAME };
 root.FenliPhysics = { BASE, makeParams, pockets, tipOffset, railHit, stunTip, SPEED, speedOfU, uOfSpeed, zoneOf, simulate, ghostDir, cutAngle, solveAim, shoot, shootAim, clampTip, HEIGHTS, SIDES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

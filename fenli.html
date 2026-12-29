@@ -230,7 +230,8 @@ const cross=(a,b)=>v3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x), neg=a=>v
 const norm=a=>{const l=Math.hypot(a.x,a.y,a.z)||1;return v3(a.x/l,a.y/l,a.z/l);};
 const ease=t=>t*t*(3-2*t);
 function shotDir(){ return S.aimDir||F.ghostDir(S.layout,PK[S.pocket],P).dir; }
-function focal(){ return (view.cw/2)/Math.tan(CAM.hfov*Math.PI/360); }
+// 横屏时画面又宽又矮：只按宽度定焦距，白球和球杆会跑到画面下面外头，所以再按高度限一下
+function focal(){ return Math.min((view.cw/2)/Math.tan(CAM.hfov*Math.PI/360), view.ch*0.8); }
 function lookCam(E,T,up,cx,cy){ const Fw=norm(sub(T,E)), Rt=norm(cross(Fw,up)), U=cross(Rt,Fw); return {E,Rt,U,F:Fw,f:focal(),cx,cy}; }
 // 第一人称镜头：只有一个“高度”可调。最低 = 瞄准视角（白球后面、贴近台面）；最高 = 正上方往下看，
 // 但画面仍然转到出杆方向朝上、你的左手边在画面左边。低处时镜头始终在白球后面的出杆线上。
@@ -435,7 +436,7 @@ function toAim(){ S.anim=null; S.stroke=null; syncViewBtn(); }
 // 球停下以后才出现“重放”
 function syncViewBtn(){ $('replayBtn').classList.toggle('hide',!(S.anim&&S.anim.done&&!S.stroke)); }
 const fmt=v=>v.toFixed(1);
-function tipName(t){ const h=t.h>0.15?'高杆':t.h<-0.15?'低杆':'中杆', s=t.s>0.1?'左塞':t.s<-0.1?'右塞':''; return h+s; }
+function tipName(t){ const h=t.h>0.15?'高杆':t.h<-0.15?'低杆':t.h>0.05?'中杆略高':t.h<-0.05?'中杆略低':'中杆', s=t.s>0.1?'左塞':t.s<-0.1?'右塞':''; return h+s; }
 function showInfo(){
   drawMini();
   const pk=PK[S.pocket], g=F.ghostDir(S.layout,pk,P), cutA=F.cutAngle(S.layout,pk,P);
@@ -527,7 +528,7 @@ $('qretry').onclick=()=>{ if(S.stroke)return; toAim(); $('qretry').classList.add
 $('qnext').onclick=()=>{ if(S.stroke)return; const pr=S.prac; if(!pr.t)return;
   let i=pr.idx+1; if(pr.only) while(i<pr.list.length&&pr.done.has(pr.list[i].id))i++; pracOpen(i); };
 $('qref').onclick=()=>{ const pr=S.prac, t=pr.t; if(!t||!t.ans||S.stroke)return; pr.ref=true; pr.refShot=true; pr.res=null; pr.seen.add(t.id); pracSave();
-  S.tip={...t.ans.tip}; S.u=uOfV(t.ans.v); syncSlider(); S.dirty=true; compute(); pracText(); shot(); };
+  S.tip={...t.ans.tip}; S.u=uOfV(t.ans.v); syncSlider(); S.dirty=true; compute(); pracText(); showInfo(); shot(); };
 $('qpick').onclick=()=>{ const pr=S.prac; if(!pr.loaded)return; const L=$('plist'); L.innerHTML='';
   pr.list.forEach((t,i)=>{ const b=document.createElement('button'); b.className=i===pr.idx&&pr.t?'cur':''; b.innerHTML='<span class="mk">'+(pr.first.has(t.id)?'★':pr.done.has(t.id)?'✓':'')+'</span>'+t.id+(t.review.status==='passed'?'':' <small style="color:var(--bad)">待审</small>')+' · '+t.title; b.onclick=()=>{ $('pick').close(); pr.only=null; pracOpen(i); }; L.appendChild(b); });
   $('pickSum').textContent='共 '+pr.list.length+' 题，做到 '+pr.list.filter(t=>pr.done.has(t.id)).length+' 题；★ 是第一杆就做到的，✓ 是后来做到的';

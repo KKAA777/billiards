@@ -177,7 +177,8 @@ const v3=(x,y,z)=>({x,y,z}), sub=(a,b)=>v3(a.x-b.x,a.y-b.y,a.z-b.z), dot=(a,b)=>
 const cross=(a,b)=>v3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x), neg=a=>v3(-a.x,-a.y,-a.z);
 const norm=a=>{const l=Math.hypot(a.x,a.y,a.z)||1;return v3(a.x/l,a.y/l,a.z/l);};
 const ease=t=>t*t*(3-2*t);
-function focal(){ return (view.cw/2)/Math.tan(CAM.hfov*Math.PI/360); }
+// 横屏时画面又宽又矮：只按宽度定焦距，白球和球杆会跑到画面下面外头，所以再按高度限一下
+function focal(){ return Math.min((view.cw/2)/Math.tan(CAM.hfov*Math.PI/360), view.ch*0.8); }
 function lookCam(E,T,up,cx,cy){ const Fw=norm(sub(T,E)), Rt=norm(cross(Fw,up)), U=cross(Rt,Fw); return {E,Rt,U,F:Fw,f:focal(),cx,cy}; }
 // 第一人称镜头：只有一个“高度”可调。最低 = 瞄准视角（白球后面、贴近台面）；最高 = 正上方往下看，
 // 但画面仍然转到出杆方向朝上、你的左手边在画面左边。低处时镜头始终在白球后面的出杆线上。
@@ -315,6 +316,11 @@ function insetBig(C){ const {cuePos,objPos}=animPos(); if(S.anim&&cuePos&&offVie
 function insetCorner(C,box){ const pad=8, keep=[], {objPos,others}=animPos();
   const add=q=>{ const c=toCam(C,v3(q.x,q.y,P.R)); if(c.z>NEAR){ const [x,y]=scr(C,c); keep.push([x,y]); } };
   if(objPos)add(objPos); for(const o of others) if(o)add(o);
+  // 也避开目标袋、瞄准的颗星点和目标球的碰库点
+  const R=S.results, addZ=(q,z)=>{ const c=toCam(C,v3(q.x,q.y,z)); if(c.z>NEAR){ const [x,y]=scr(C,c); keep.push([x,y]); } };
+  { const k=PK[curPocket()]; if(k)addZ(k,0); }
+  { const a=T5.aimReading(S.layout.cue,shotDir(),P); if(a)addZ(a,ZR); }
+  if(S.anim&&R&&R.sel) for(const q of T5.objReadings(R.sel,P).slice(0,4)) addZ(q.rail===0?{x:q.x,y:-BW}:q.rail===2?{x:q.x,y:P.H+BW}:q.rail===3?{x:-BW,y:q.y}:{x:P.W+BW,y:q.y},ZR);
   const W=view.cw, H=view.ch, fixed=[[pad,H-68,68,68],[W-90,0,90,48]], cands=[[pad,pad],[W-box-pad,H-box-pad],[pad,H-box-pad-68],[W-box-pad,pad+44]];
   let best=cands[0], bn=Infinity;
   for(const [x,y] of cands){ let n=0; for(const [px,py] of keep) if(px>x-14&&px<x+box+14&&py>y-14&&py<y+box+14)n+=10;
@@ -501,7 +507,7 @@ $('qretry').onclick=()=>{ if(S.stroke)return; toAim(); $('qretry').classList.add
 $('qnext').onclick=()=>{ if(S.stroke)return; const pr=S.prac; if(!pr.t)return;
   let i=pr.idx+1; if(pr.only) while(i<pr.list.length&&pr.done.has(pr.list[i].id))i++; pracOpen(i); };
 $('qref').onclick=()=>{ const pr=S.prac, t=pr.t; if(!t||!t.ans||S.stroke)return; pr.ref=true; pr.refShot=true; pr.res=null; pr.seen.add(t.id); pracSave();
-  S.tip={...t.ans.tip}; S.u=uOfV(t.ans.v); S.big=null; if(t.ans.aim)aimAt(t.ans.aim); syncSlider(); S.dirty=true; compute(); pracText(); shot(); };
+  S.tip={...t.ans.tip}; S.u=uOfV(t.ans.v); S.big=null; if(t.ans.aim)aimAt(t.ans.aim); syncSlider(); S.dirty=true; compute(); pracText(); showInfo(); shot(); };
 $('qpick').onclick=()=>{ const pr=S.prac; if(!pr.loaded)return; const L=$('plist'); L.innerHTML='';
   pr.list.forEach((t,i)=>{ const b=document.createElement('button'); b.className=i===pr.idx&&pr.t?'cur':''; b.innerHTML='<span class="mk">'+(pr.first.has(t.id)?'★':pr.done.has(t.id)?'✓':'')+'</span>'+t.id+(t.review.status==='passed'?'':' <small style="color:var(--bad)">待审</small>')+' · '+t.title; b.onclick=()=>{ $('pick').close(); pr.only=null; pracOpen(i); }; L.appendChild(b); });
   $('pickSum').textContent='共 '+pr.list.length+' 题，做到 '+pr.list.filter(t=>pr.done.has(t.id)).length+' 题；★ 是第一杆就做到的，✓ 是后来做到的';

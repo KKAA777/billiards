@@ -40,4 +40,13 @@ for(const F0 of [2,3]){ const {cue,dir}=onLine(F0,0.3);
 { const bank=JSON.parse(fs.readFileSync(path.join(__dirname,'..','tasks','chiku.json'),'utf8'));
   assert(bank.length>0,'题库是空的');
   for(const e of bank){ const t=T.fromBank(e,p); assert.equal(t.task.type,'hit'); const v=T.verifyTask(t,p); assert(v.ok,e.id+' 没过检查：'+(v.msg||JSON.stringify(v))); } }
+// 颗星算法：C、F 先取一位小数，T 正好等于 C − F
+for(let i=0;i<400;i++){ const c={x:0.1+Math.random()*2.3,y:0.05+Math.random()*0.3}, th=0.2+Math.random()*1.2, d={x:Math.cos(th)*(Math.random()<0.5?-1:1),y:Math.sin(th)};
+  const c5=T.corner5(c,d,p); if(!c5)continue; const one=v=>Math.abs(v*10-Math.round(v*10))<1e-9; assert(one(c5.C)&&one(c5.F)&&one(c5.T),'没取一位小数');
+  assert(Math.abs(c5.T-(c5.C-c5.F))<1e-9,'C − F ≠ T：'+c5.C+' '+c5.F+' '+c5.T); }
+// 第一库进出角度：不加塞时出角比进角小（库边吸掉一部分），加顺塞出角变大、反塞变小
+{ const sh=(deg,s)=>{ const th=deg*Math.PI/180; return T.railAngles(F.shootAim({cue:{x:1.0,y:0.4},obj:null,others:[]},{x:Math.cos(th),y:Math.sin(th)},{h:0.1,s},2,p)); };
+  const a0=sh(45,0), aL=sh(45,0.4), aR=sh(45,-0.4), a90=sh(90,0);
+  assert(Math.abs(a0.inDeg-45)<1.5&&a0.outDeg<a0.inDeg,'45°：'+JSON.stringify(a0)); assert(aR.outDeg>a0.outDeg&&aL.outDeg<a0.outDeg,'加塞：'+aL.outDeg+' '+aR.outDeg);
+  assert(a90&&a90.inDeg<1.5&&a90.outDeg<3,'正对着撞：'+JSON.stringify(a90)); }
 console.log('Cushion page PASS: diamond readings, Corner-5, rails-first judging, problem bank');
