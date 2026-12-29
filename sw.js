@@ -1,7 +1,7 @@
 // Cache-first app shell. This stable cache changes only during initial installation or explicit refresh.
 const SCOPE=new URL(self.registration.scope);
-const KEY='billiards-offline-v2-'+SCOPE.pathname;
-const ASSETS=['./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const KEY='billiards-offline-v3-'+SCOPE.pathname;
+const ASSETS=['./index.html','./fenli.html','./fenli-physics.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 const absolute=p=>new URL(p,SCOPE).href;
 let refreshing=null;
 function refresh(){
@@ -23,7 +23,8 @@ self.addEventListener('message',e=>{
 self.addEventListener('fetch',e=>{
  const req=e.request,url=new URL(req.url);
  if(req.method!=='GET'||url.origin!==SCOPE.origin||!url.pathname.startsWith(SCOPE.pathname))return;
- const key=req.mode==='navigate'?absolute('./index.html'):url.href;
+ // Navigation serves the page that was asked for (the scope root means index.html); the query string is ignored.
+ const key=req.mode==='navigate'?(url.pathname.endsWith('/')?absolute('./index.html'):url.origin+url.pathname):url.href;
  // The cache-first path never calls fetch when the requested app asset is already cached.
  e.respondWith(caches.open(KEY).then(c=>c.match(key)).then(hit=>hit||fetch(req)));
 });
