@@ -28,9 +28,10 @@ for(const zero of [false,true]){
  const e=r.cuePath[r.cuePath.length-1],i=r.cuePath.findIndex(q=>q.mark==='impact'),a=r.cuePath[i];
  const last=r.cuePath.find((q,k)=>k>i&&Math.hypot(q.x-a.x,q.y-a.y)>.9)||e;const prev=r.cuePath[r.cuePath.indexOf(last)-10];
  const ang=-Math.atan2(last.y-prev.y,last.x-prev.x)*180/Math.PI;assert(ang>27&&ang<37,'滚球半球应接近 30° 规律，实际 '+ang.toFixed(1));}
-// 零摩擦：高杆和低杆路线完全一样（拐弯全靠台泥摩擦）
+// 零摩擦：吃库之前高杆和低杆路线完全一样（拐弯全靠台泥摩擦）；吃库时库边摩擦会让上下旋起作用
 {const p=F.makeParams(true),pk=F.pockets(p),L={cue:{x:1.05,y:.8},obj:{x:1.95,y:.42}};
- const a=F.shoot(L,pk[2],F.tipOffset(p,1,0),3,p),b=F.shoot(L,pk[2],F.tipOffset(p,-1,0),3,p),ea=a.cueEnd,eb=b.cueEnd;assert(Math.hypot(ea.x-eb.x,ea.y-eb.y)<.02,'零摩擦时高低杆终点应相同');}
+ const a=F.shoot(L,pk[2],F.tipOffset(p,1,0),3,p),b=F.shoot(L,pk[2],F.tipOffset(p,-1,0),3,p),ha=a.cueRailHits[0],hb=b.cueRailHits[0];
+ assert(ha&&hb&&ha.rail===hb.rail&&Math.hypot(ha.x-hb.x,ha.y-hb.y)<.01,'零摩擦时高低杆第一次吃库的位置应相同');}
 // 中力固定，与距离无关
 {const p=F.makeParams(false);assert.equal(F.powerSpeeds(.3,p).medium,F.powerSpeeds(1.1,p).medium);assert.equal(F.SPEED.medium,1.34);}
 // 定杆点：打在算出的高度上，白球碰完沿 90° 线走（切角 30° 时约 −57°，差的是恢复系数）；越远、越慢，定杆点越低

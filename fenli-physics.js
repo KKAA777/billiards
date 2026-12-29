@@ -14,8 +14,10 @@ const BASE = {
   spinDecay: 10,             // 侧旋（绕竖直轴）衰减 rad/s²（范围 5–15）
   eBall: 0.95,               // 球与球恢复系数（范围 0.92–0.98）
   throwA: 9.951e-3, throwB: 0.108, throwC: 1.088, // 球间摩擦 μ = a + b·e^(−c·滑速)
-  eRail: 0.75,               // 库边恢复系数（范围 0.6–0.9，取中间）
-  muRail: 0.14,              // 球与库边摩擦系数
+  eRail: 0.90,               // 库边恢复系数（Dr. Dave 范围 0.6–0.9）。取 0.90 时，滚动的球直着吃库，
+                             // 重新滚起来后保留约 57% 的速度（Dr. Dave：损失约一半；AZBilliards 球友实测保留 52%、55%）
+  muRail: 0.14,              // 球与库边摩擦系数（Mathavan 等 2010）
+  cushionH: 0.0363,          // 库边鼻子（接触点）离台面高度：球直径的 63.5%（WPA 标准 62.5–64.5%）
   squirtDeg: 2.5,            // 打 0.5R 侧塞时白球偏移角（常见杆 1–3°）
   hHigh: 0.45, hSide: 0.35, tipMax: 0.5, // 杆位：高/低杆 0.45R，左右塞 0.35R，合计不超过 0.5R
   stunRoll: 0.20             // 旧定义（已不用）：中杆击到目标球时前旋不超过自然滚动的 20%
@@ -60,7 +62,7 @@ function stunTip(dist, v0, p) {
   const h = -1 + Math.sqrt(1 - q);
   return h < -p.tipMax ? { h: -p.tipMax, reach: false } : { h, reach: true };
 }
-function ballState(x, y) { return { x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true, pocket: -1, rails: 0 }; }
+function ballState(x, y) { return { x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true, pocket: -1, rails: 0, log: null }; }
 
 function strike(b, dir, speed, tip, p) {
   // 侧塞造成白球偏移（squirt）：左塞往右偏
@@ -92,35 +94,63 @@ function clothStep(b, p, dt) {
   const dz = p.spinDecay * dt;
   b.wz = Math.abs(b.wz) <= dz ? 0 : b.wz - Math.sign(b.wz) * dz;
 }
+// 库边碰撞：Mathavan, Jackson & Parkin 2010（A theoretical analysis of billiard ball dynamics under cushion impacts,
+// Proc. IMechE Part C 224:1863–1873, DOI 10.1243/09544062JMES1964）。接触点在库边鼻子（比球心高 cushionH − R），
+// 同时算库边接触点和台面接触点的摩擦；按冲量分步积分：压缩阶段到球垂直库边的速度为 0，
+// 回弹阶段做的功 = e² × 压缩阶段的功。只算水平面（不算跳起）。n：指向库边（离开台面）的法向。
 function railHit(b, n, p) {
-  // n：指向库边的法向；接触点取球的赤道
-  const R = p.R, vn = b.vx * n.x + b.vy * n.y;
-  if (vn <= 0) return;
-  const tx = -n.y, ty = n.x;
-  const ut = b.vx * tx + b.vy * ty + R * b.wz;
-  const Jn = (1 + p.eRail) * vn;
-  const Jt = -Math.sign(ut) * Math.min(p.muRail * Jn, Math.abs(ut) / 3.5);
-  b.vx += -Jn * n.x + Jt * tx; b.vy += -Jn * n.y + Jt * ty;
-  b.wz += 2.5 * Jt / R;
+  const R = p.R, ax = n.y, ay = -n.x; // 库边坐标：y 沿 n 指向库边，x 沿库边
+  let vy = b.vx * n.x + b.vy * n.y;
+  if (vy <= 0) return;
+  let vx = b.vx * ax + b.vy * ay;
+  let ox = b.wx * ax + b.wy * ay, oy = b.wx * n.x + b.wy * n.y, oz = b.wz;
+  const sn = Math.max(-1, Math.min(1, p.cushionH / R - 1)), cs = Math.sqrt(1 - sn * sn);
+  const muS = p.muS, muW = p.muRail, f = 5 / (2 * R);
+  const step = dP => {
+    const xI = vx + oy * R * sn - oz * R * cs, yI = -vy * sn + ox * R; // 库边接触点滑动
+    const xC = vx - oy * R, yC = vy + ox * R;                          // 台面接触点滑动
+    const aI = Math.atan2(yI, xI), aC = Math.atan2(yC, xC);
+    const cI = Math.cos(aI), sI = Math.sin(aI), cC = Math.cos(aC), sC = Math.sin(aC);
+    const q = muS * (sn + muW * sI * cs);
+    vx -= (muW * cI + q * cC) * dP;
+    vy -= (cs - muW * sn * sI + q * sC) * dP;
+    ox += -f * (muW * sI + q * sC) * dP;
+    oy += -f * (muW * cI * sn - q * cC) * dP;
+    oz += f * (muW * cI * cs) * dP;
+  };
+  // 压缩：每步冲量 ΔP（质量取 1），直到垂直库边的速度为 0
+  const N = 300, dP = vy / N; let W = 0, guard = 0;
+  while (vy > 0 && guard++ < 20 * N) { W += dP * vy * cs; step(dP); }
+  // 回弹：库边做的功达到 e² × 压缩阶段的功为止
+  const target = p.eRail * p.eRail * W; let Wr = 0; guard = 0;
+  while (Wr < target && guard++ < 20 * N) {
+    const dW = dP * Math.abs(vy) * cs;
+    if (Wr + dW >= target) { if (Math.abs(vy) > 1e-9) step((target - Wr) / (Math.abs(vy) * cs)); break; }
+    step(dP); Wr += dW;
+  }
+  b.vx = vx * ax + vy * n.x; b.vy = vx * ay + vy * n.y;
+  b.wx = ox * ax + oy * n.x; b.wy = ox * ay + oy * n.y; b.wz = oz;
   b.rails++;
 }
-function walls(b, p, pks) {
+// 库边编号：0 = y=0 一侧，1 = x=W 一侧，2 = y=H 一侧，3 = x=0 一侧
+function walls(b, p, pks, t) {
   const R = p.R, d = p.cornerMouth / Math.SQRT2, hs = p.sideMouth / 2;
   const inCornerX = b.x < d || b.x > p.W - d, inCornerY = b.y < d || b.y > p.H - d;
   const inSide = Math.abs(b.x - p.W / 2) < hs;
+  const hit = (rail, n) => { const r0 = b.rails; railHit(b, n, p); if (b.log && b.rails > r0) b.log.push({ rail, x: b.x, y: b.y, t: t || 0 }); };
   if (b.y < R) {
     if (inCornerX || inSide) return pocketIt(b, pks);
-    b.y = 2 * R - b.y; railHit(b, { x: 0, y: -1 }, p);
+    b.y = 2 * R - b.y; hit(0, { x: 0, y: -1 });
   } else if (b.y > p.H - R) {
     if (inCornerX || inSide) return pocketIt(b, pks);
-    b.y = 2 * (p.H - R) - b.y; railHit(b, { x: 0, y: 1 }, p);
+    b.y = 2 * (p.H - R) - b.y; hit(2, { x: 0, y: 1 });
   }
   if (b.x < R) {
     if (inCornerY) return pocketIt(b, pks);
-    b.x = 2 * R - b.x; railHit(b, { x: -1, y: 0 }, p);
+    b.x = 2 * R - b.x; hit(3, { x: -1, y: 0 });
   } else if (b.x > p.W - R) {
     if (inCornerY) return pocketIt(b, pks);
-    b.x = 2 * (p.W - R) - b.x; railHit(b, { x: 1, y: 0 }, p);
+    b.x = 2 * (p.W - R) - b.x; hit(1, { x: 1, y: 0 });
   }
   return false;
 }
@@ -156,46 +186,57 @@ function collide(A, B, p) {
   A.vx -= Jn * nx; A.vy -= Jn * ny; B.vx += Jn * nx; B.vy += Jn * ny;
   return { x: A.x, y: A.y, nx, ny };
 }
-// 核心模拟。opts: {untilImpact, record, tMax}
+// 核心模拟。layout: {cue, obj?, others?:[{x,y}]}；opts: {untilImpact, untilFirstHit, record, tMax, maxRails}
+// impact = 白球第一次碰到 obj；firstHit = 白球第一次碰到的球（1 = obj，2.. = others）
 function simulate(layout, shot, p, opts) {
   opts = opts || {};
   const pks = pockets(p), dt = 0.0005;
-  const cb = ballState(layout.cue.x, layout.cue.y), ob = ballState(layout.obj.x, layout.obj.y);
+  const cb = ballState(layout.cue.x, layout.cue.y), ob = layout.obj ? ballState(layout.obj.x, layout.obj.y) : null;
+  const balls = [cb]; if (ob) balls.push(ob); else balls.push(null);
+  for (const o of (layout.others || [])) balls.push(ballState(o.x, o.y));
+  const rec = opts.record;
+  for (const b of balls) if (b) b.log = rec ? [] : null;
   strike(cb, shot.dir, shot.speed, shot.tip, p);
   const tMax = opts.tMax || (p.muS === 0 ? 3.0 : 25);
-  const cuePath = [{ x: cb.x, y: cb.y }], objPath = [{ x: ob.x, y: ob.y }], frames = [];
-  let t = 0, impact = null, lastRec = 0, lastFrame = -1, rollAt = null;
-  const rec = opts.record;
+  const cuePath = [{ x: cb.x, y: cb.y }], objPath = ob ? [{ x: ob.x, y: ob.y }] : [], otherPaths = balls.slice(2).map(b => [{ x: b.x, y: b.y }]), frames = [];
+  let t = 0, impact = null, firstHit = null, lastRec = 0, lastFrame = -1, rollAt = null;
+  const live = balls.map((b, i) => b ? i : -1).filter(i => i >= 0);
   for (let i = 0; t < tMax; i++) {
     t += dt;
     let moving = false;
-    for (const b of [cb, ob]) {
+    for (const k of live) {
+      const b = balls[k];
       if (!b.on) continue;
       if (hyp(b.vx, b.vy) < 1e-3 && hyp(b.vx - p.R * b.wy, b.vy + p.R * b.wx) < 1e-3) { b.vx = b.vy = 0; b.wx = b.wy = 0; continue; }
       moving = true;
       clothStep(b, p, dt);
       b.x += b.vx * dt; b.y += b.vy * dt;
-      walls(b, p, pks);
+      walls(b, p, pks, t);
     }
-    if (cb.on && ob.on) {
-      const dx = ob.x - cb.x, dy = ob.y - cb.y, d = hyp(dx, dy);
-      if (d < 2 * p.R) {
-        // 退回到刚接触的位置
-        const rvx = cb.vx - ob.vx, rvy = cb.vy - ob.vy;
-        const a = rvx * rvx + rvy * rvy, bq = -2 * (dx * -rvx + dy * -rvy) * -1, c = d * d - 4 * p.R * p.R;
-        // 求 τ≥0 使 |(dx,dy)+τ(rvx,rvy)| = 2R（向后退 τ）
-        const B2 = 2 * (dx * rvx + dy * rvy), disc = B2 * B2 - 4 * a * c;
-        let tau = a > 0 && disc >= 0 ? (-B2 + Math.sqrt(disc)) / (2 * a) : 0;
-        if (!(tau >= 0 && tau < dt * 2)) tau = 0;
-        cb.x -= cb.vx * tau; cb.y -= cb.vy * tau; ob.x -= ob.vx * tau; ob.y -= ob.vy * tau;
-        const hit = collide(cb, ob, p);
-        if (hit && !impact) {
+    for (let ia = 0; ia < live.length; ia++) for (let ib = ia + 1; ib < live.length; ib++) {
+      const A = balls[live[ia]], B = balls[live[ib]];
+      if (!A.on || !B.on) continue;
+      const dx = B.x - A.x, dy = B.y - A.y, d = hyp(dx, dy);
+      if (d >= 2 * p.R) continue;
+      // 退回到刚接触的位置：求 τ≥0 使 |(dx,dy) + τ(rvx,rvy)| = 2R
+      const rvx = A.vx - B.vx, rvy = A.vy - B.vy, a = rvx * rvx + rvy * rvy, c = d * d - 4 * p.R * p.R;
+      const B2 = 2 * (dx * rvx + dy * rvy), disc = B2 * B2 - 4 * a * c;
+      let tau = a > 0 && disc >= 0 ? (-B2 + Math.sqrt(disc)) / (2 * a) : 0;
+      if (!(tau >= 0 && tau < dt * 2)) tau = 0;
+      A.x -= A.vx * tau; A.y -= A.vy * tau; B.x -= B.vx * tau; B.y -= B.vy * tau;
+      const hit = collide(A, B, p);
+      if (hit && A === cb) {
+        if (!firstHit) {
+          firstHit = { ball: live[ib], x: cb.x, y: cb.y, t, rails: cb.rails };
+          if (opts.untilFirstHit) return { firstHit, cueRailHits: cb.log };
+        }
+        if (B === ob && !impact) {
           impact = { x: cb.x, y: cb.y, t, objDir: Math.atan2(ob.vy, ob.vx), obj: { x: ob.x, y: ob.y }, n: { x: hit.nx, y: hit.ny }, cueV: { x: cb.vx, y: cb.vy }, rails: cb.rails };
           if (rec) { cuePath.push({ x: cb.x, y: cb.y, mark: 'impact' }); }
           if (opts.untilImpact) return { impact };
         }
-        cb.x += cb.vx * tau; cb.y += cb.vy * tau; ob.x += ob.vx * tau; ob.y += ob.vy * tau;
       }
+      A.x += A.vx * tau; A.y += A.vy * tau; B.x += B.vx * tau; B.y += B.vy * tau;
     }
     if (rec) {
       if (impact && !rollAt && cb.on) {
@@ -205,19 +246,27 @@ function simulate(layout, shot, p, opts) {
       if (t - lastRec >= 0.004) {
         lastRec = t;
         if (cb.on) cuePath.push({ x: cb.x, y: cb.y });
-        if (ob.on) objPath.push({ x: ob.x, y: ob.y });
+        if (ob && ob.on) objPath.push({ x: ob.x, y: ob.y });
+        for (let k = 2; k < balls.length; k++) if (balls[k].on) otherPaths[k - 2].push({ x: balls[k].x, y: balls[k].y });
       }
       const fi = Math.floor(t * 60);
-      if (fi !== lastFrame) { lastFrame = fi; frames.push([cb.on ? cb.x : NaN, cb.on ? cb.y : NaN, ob.on ? ob.x : NaN, ob.on ? ob.y : NaN]); }
+      if (fi !== lastFrame) { lastFrame = fi; const f = [];
+        for (const b of balls) { if (b && b.on) f.push(b.x, b.y); else f.push(NaN, NaN); }
+        frames.push(f); }
     }
     if (!moving) break;
-    if (opts.untilImpact && t > 6) break;
+    if ((opts.untilImpact || opts.untilFirstHit) && t > 6) break;
+    if (opts.maxRails && cb.rails > opts.maxRails && !firstHit) break;
   }
-  if (rec) { if (cb.on) cuePath.push({ x: cb.x, y: cb.y }); if (ob.on) objPath.push({ x: ob.x, y: ob.y }); }
+  if (opts.untilFirstHit) return { firstHit: null, cueRailHits: cb.log };
+  if (rec) { if (cb.on) cuePath.push({ x: cb.x, y: cb.y }); if (ob && ob.on) objPath.push({ x: ob.x, y: ob.y });
+    for (let k = 2; k < balls.length; k++) if (balls[k].on) otherPaths[k - 2].push({ x: balls[k].x, y: balls[k].y }); }
   return {
-    impact, cuePath, objPath, frames, rollAt,
-    cueEnd: { x: cb.x, y: cb.y }, cueIn: !cb.on, cuePocket: cb.pocket, objIn: !ob.on, objPocket: ob.pocket,
-    cueRails: cb.rails, stopped: t < tMax, time: t
+    impact, firstHit, cuePath, objPath, otherPaths, frames, rollAt,
+    cueEnd: { x: cb.x, y: cb.y }, cueIn: !cb.on, cuePocket: cb.pocket,
+    objIn: ob ? !ob.on : false, objPocket: ob ? ob.pocket : -1, objEnd: ob ? { x: ob.x, y: ob.y } : null,
+    cueRails: cb.rails, objRails: ob ? ob.rails : 0, cueRailHits: cb.log, objRailHits: ob ? ob.log : null,
+    stopped: t < tMax, time: t
   };
 }
 function ghostDir(layout, pocket, p) {
@@ -276,5 +325,5 @@ function shoot(layout, pocket, tip, speed, p) {
   return r;
 }
 function clampTip(h, s, p) { const m = hyp(h, s); return m > p.tipMax ? { h: h * p.tipMax / m, s: s * p.tipMax / m } : { h, s }; }
-root.FenliPhysics = { BASE, makeParams, pockets, tipOffset, mediumSpeed, powerSpeeds, stunTip, SPEED, simulate, ghostDir, cutAngle, solveAim, shoot, clampTip, HEIGHTS, POWERS, SIDES };
+root.FenliPhysics = { BASE, makeParams, pockets, tipOffset, railHit, mediumSpeed, powerSpeeds, stunTip, SPEED, simulate, ghostDir, cutAngle, solveAim, shoot, clampTip, HEIGHTS, POWERS, SIDES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
