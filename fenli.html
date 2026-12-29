@@ -72,7 +72,7 @@ dialog .close{float:right}
   </div>
   <div class="stage"><div class="cvwrap"><canvas id="cv" role="img" aria-label="球台：上下拖动调镜头高度"></canvas><div class="vbtns"><button class="chip hide" id="replayBtn">重放</button></div><canvas id="mb" aria-label="白球击点：红点是击点，蓝圈是定杆点；点一下放大"></canvas></div><div class="pbar" id="pbar" aria-label="力度：中间是中力，往上越大，往下越小"><div class="track"></div><div class="tick" id="tkL">大</div><div class="tick" id="tkM">中</div><div class="tick" id="tkS">小</div><div class="zb" id="zbH"></div><div class="zb" id="zbL"></div><div class="knob" id="knob"></div><div class="val" id="pval" style="top:-2px"></div></div></div>
   <div class="info" id="info"></div>
-  <div class="quizbar hide" id="quizbar"><div class="q" id="qtext"></div><button class="chip" id="qpick">选题</button><button class="chip hide" id="qretry">重打</button><button class="chip" id="qref">参考打法</button><button class="big" id="qnext">下一题</button></div>
+  <div class="quizbar hide" id="quizbar"><div class="q" id="qtext"></div><button class="chip" id="qpick">选题</button><button class="chip hide" id="qretry">重打</button><button class="chip" id="qref">参考打法</button><button class="big" id="qnext">下一题</button><button class="chip hide" id="qrestart">从头再练</button><button class="big hide" id="qundone">只练没做到的</button></div>
   <div class="foot">
     <button class="chip" id="allBtn">全部 9 点</button>
     <button class="chip" id="zeroBtn">台泥摩擦归 0</button>
@@ -392,6 +392,7 @@ bv.addEventListener('click',e=>{
 mb.addEventListener('click',()=>{ if(S.stroke)return; openBall(); });
 $('ballPop').addEventListener('click',e=>{ if(e.target===$('ballPop'))closeBall(); });
 $('popDone').onclick=closeBall;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('ballPop').classList.contains('hide'))closeBall(); });
 // ---------- 出杆：白球视角 → 送杆 → 镜头升到俯视 ----------
 function loop(){ const step=()=>{ if(S.anim){ S.anim.i=Math.floor((performance.now()-S.anim.t0)/1000*60); if(S.anim.i>=S.anim.frames.length&&!S.anim.done){ S.anim.done=true; syncViewBtn(); if(S.mode==='quiz'&&!S.anim.replay)pracJudge(); showInfo(); } }
     draw(); if((S.anim&&!S.anim.done)||S.stroke) requestAnimationFrame(step); else draw(); };
@@ -416,7 +417,7 @@ function showInfo(){
   let t='切角 <b>'+Math.round(cutA)+'°</b> · 到目标球 <b>'+g.dist.toFixed(2)+' m</b>';
   { const st=stunNow(); t+=st.reach?' · 定杆点 <b>'+stunWord(st.h)+'</b>':' · 这个力度<b>定不住</b>'; }
   if(S.results&&!S.dirty){ 
-    if(S.results.sel){ const c=S.results.sel; t+='<br>'+tipName(S.tip)+' '+F.zoneOf(S.results.v)+' '+fmt(S.results.v)+' m/s'+(!(S.anim&&S.anim.done)?'，放开力度条出杆':'：'+(!c.impact?'这个力度白球<b>碰不到目标球</b>':(c.cueIn?'<b style="color:#ff5c5c">白球洗袋</b>':(S.zero?'3 秒内白球吃 <b>'+c.cueRails+'</b> 库':'白球吃 <b>'+c.cueRails+'</b> 库后停下'))+(c.objIn?'':'，目标球没进'))); } }
+    if(S.results.sel){ const c=S.results.sel; t+='<br>'+tipName(S.tip)+' '+F.zoneOf(S.results.v)+' '+fmt(S.results.v)+' m/s'+(!(S.anim&&S.anim.done)?'，放开力度条出杆':'：'+(!c.impact?'这个力度白球<b>碰不到目标球</b>':(c.cueIn?'<b style="color:#ff5c5c">白球洗袋</b>':(S.zero?'3 秒内白球吃 <b>'+c.cueRails+'</b> 库':(c.cueRails?'白球吃 <b>'+c.cueRails+'</b> 库后停下':'白球没碰库就停下')))+(c.objIn?'':'，目标球没进'))); } }
   else if(barDrag){ t+='<br>'+tipName(S.tip)+' '+F.zoneOf(curSpeed())+' '+fmt(curSpeed())+' m/s，放开出杆'; }
   else if(S.dirty&&!drag) t+='<br>计算中…';
   if(S.results&&!S.dirty){ const rs=[S.results.sel,...Object.values(S.results.res||{})].filter(Boolean); if(rs.some(r=>r.maxVn>P.modelVn))t+='<br>这么大力撞库，路线只作参考'; }
@@ -468,16 +469,17 @@ function pracStart(){ const pr=S.prac; pracLoadProgress(); toAim();
    .catch(()=>{ if(S.mode==='quiz') $('qtext').textContent='题目没读到：联网后再点一次“练习”'; });
 }
 function pracOpen(i){ const pr=S.prac; pr.res=null; pr.ref=false; pr.tries=0;
-  if(!pr.list.length){ pr.t=null; $('qtext').innerHTML='题目还在审查，审查通过的题会出现在这里'; $('qref').classList.add('hide'); $('qnext').classList.add('hide'); draw(); showInfo(); return; }
+  if(!pr.list.length){ pr.t=null; $('qtext').innerHTML='题目还在审查，审查通过的题会出现在这里'; for(const b of ['qref','qnext','qretry','qrestart','qundone'])$(b).classList.add('hide'); draw(); showInfo(); return; }
   if(i>=pr.list.length){ pracEnd(); return; }
   pr.idx=i; const t=pr.t=pr.list[i]; pr.curId=t.id; pracSave();
   S.layout={cue:{...t.layout.cue},obj:{...t.layout.obj},others:(t.layout.others||[]).map(o=>({...o}))}; S.pocket=t.pocket; S.tip={h:0,s:0}; S.aimDir=null; S.note='';
-  $('qref').classList.remove('hide'); $('qnext').classList.remove('hide'); $('qretry').classList.add('hide'); $('qnext').textContent='跳过';
+  $('qref').classList.remove('hide'); $('qnext').classList.remove('hide'); $('qretry').classList.add('hide'); $('qrestart').classList.add('hide'); $('qundone').classList.add('hide'); $('qnext').textContent='跳过';
   toAim(); S.dirty=true; recalc(false); pracText(); }
 function pracEnd(){ const pr=S.prac, n=pr.list.length, d=pr.list.filter(t=>pr.done.has(t.id)).length; pr.t=null;
-  S.layout={cue:{x:1.05,y:0.80},obj:{x:1.95,y:0.42}}; S.dirty=true; recalc(false);
+  toAim(); S.tip={h:0,s:0}; S.dirty=true; recalc(false); // 台上留着最后一题的球，不换成别的摆法
   $('qtext').innerHTML='<b>这一批做完了</b>：做到 '+d+'/'+n+' 题 <small>· 第一杆就做到 '+pr.list.filter(t=>pr.first.has(t.id)).length+' 题</small>';
-  $('qref').classList.add('hide'); $('qnext').classList.add('hide'); $('qretry').classList.add('hide'); }
+  $('qref').classList.add('hide'); $('qnext').classList.add('hide'); $('qretry').classList.add('hide');
+  $('qrestart').classList.remove('hide'); $('qundone').classList.toggle('hide',d>=n); }
 function pracText(){ const pr=S.prac, t=pr.t; if(!t)return;
   const tag=t.review.status==='passed'?'':' <small style="color:var(--bad)">待审</small>', nf=pr.list.filter(x=>pr.first.has(x.id)).length;
   let h='<small>'+t.id+tag+' · '+(pr.idx+1)+'/'+pr.list.length+(pr.done.has(t.id)?' · 做到过':'')+'</small><br><b>'+t.title+'</b>';
@@ -497,10 +499,11 @@ $('qnext').onclick=()=>{ if(S.stroke)return; const pr=S.prac; if(!pr.t)return;
 $('qref').onclick=()=>{ const pr=S.prac, t=pr.t; if(!t||!t.ans||S.stroke)return; pr.ref=true; pr.refShot=true; pr.res=null;
   S.tip={...t.ans.tip}; S.u=uOfV(t.ans.v); syncSlider(); S.dirty=true; compute(); pracText(); shot(); };
 $('qpick').onclick=()=>{ const pr=S.prac; if(!pr.loaded)return; const L=$('plist'); L.innerHTML='';
-  pr.list.forEach((t,i)=>{ const b=document.createElement('button'); b.className=i===pr.idx&&pr.t?'cur':''; b.innerHTML='<span class="mk">'+(pr.first.has(t.id)?'★':pr.done.has(t.id)?'✓':'')+'</span>'+t.id+' · '+t.title; b.onclick=()=>{ $('pick').close(); pr.only=null; pracOpen(i); }; L.appendChild(b); });
+  pr.list.forEach((t,i)=>{ const b=document.createElement('button'); b.className=i===pr.idx&&pr.t?'cur':''; b.innerHTML='<span class="mk">'+(pr.first.has(t.id)?'★':pr.done.has(t.id)?'✓':'')+'</span>'+t.id+(t.review.status==='passed'?'':' <small style="color:var(--bad)">待审</small>')+' · '+t.title; b.onclick=()=>{ $('pick').close(); pr.only=null; pracOpen(i); }; L.appendChild(b); });
   $('pickSum').textContent='共 '+pr.list.length+' 题，做到 '+pr.list.filter(t=>pr.done.has(t.id)).length+' 题；★ 是第一杆就做到的，✓ 是后来做到的';
   $('pick').showModal(); };
 $('pickClose').onclick=()=>$('pick').close();
+$('qrestart').onclick=()=>$('pickRestart').onclick(); $('qundone').onclick=()=>$('pickUndone').onclick();
 $('pickRestart').onclick=()=>{ const pr=S.prac; pr.only=null; pr.done.clear(); pr.first.clear(); pracSave(); $('pick').close(); pracOpen(0); };
 $('pickUndone').onclick=()=>{ const pr=S.prac; pr.only=true; $('pick').close(); const i=pr.list.findIndex(t=>!pr.done.has(t.id)); pracOpen(i<0?pr.list.length:i); };
 // 练习时台上画：目标区域（圈、方块、过线）、库边黄圈、下一颗球和它要进的袋

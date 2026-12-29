@@ -270,7 +270,8 @@ function simulate(layout, shot, p, opts) {
     if (opts.maxRails && cb.rails > opts.maxRails && !firstHit) break;
   }
   if (opts.untilFirstHit) return { firstHit: null, cueRailHits: cb.log };
-  if (rec) { if (cb.on) cuePath.push({ x: cb.x, y: cb.y }); if (ob && ob.on) objPath.push({ x: ob.x, y: ob.y });
+  if (rec) { const f = []; for (const b of balls) { if (b && b.on) f.push(b.x, b.y); else f.push(NaN, NaN); } frames.push(f); // 最后一帧：球停下或落袋后的样子
+    if (cb.on) cuePath.push({ x: cb.x, y: cb.y }); if (ob && ob.on) objPath.push({ x: ob.x, y: ob.y });
     for (let k = 2; k < balls.length; k++) if (balls[k].on) otherPaths[k - 2].push({ x: balls[k].x, y: balls[k].y }); }
   return {
     impact, firstHit, cuePath, objPath, otherPaths, frames, rollAt,
