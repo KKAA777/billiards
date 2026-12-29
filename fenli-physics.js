@@ -97,7 +97,7 @@ function strike(b, dir, speed, tip, p) {
 // 这个摆法、这个击点最少要把杆抬多高（度）：杆身要越过白球后面的库边和挡在后面的球。
 // 杆当作一根锥形的棍：皮头附近半径约 6.5 毫米，往后每 1 米粗约 12 毫米（最粗按 15 毫米）。库边胶顶按 40 毫米、木边按 44 毫米。这几个数都是估计值，没有查到出处。
 // 返回 0 表示放平就打得到；超过 maxDeg（默认 15°）返回 Infinity，页面写“这个击点打不到”。
-const CUE = { tipR: 0.0065, taper: 0.012, maxR: 0.015, railTop: 0.044, cushTop: 0.040, len: 1.47 };
+const CUE = { tipR: 0.0065, taper: 0.012, maxR: 0.015, railTop: 0.044, cushTop: 0.040, len: 1.47, pocketBack: 0.06, cornerOpen: BASE.cornerMouth / Math.SQRT2 };
 function minElevation(layout, dir, tip, p, maxDeg) {
   maxDeg = maxDeg == null ? 15 : maxDeg;
   const R = p.R, c0 = layout.cue, back = { x: -dir.x, y: -dir.y };
@@ -115,7 +115,17 @@ function minElevation(layout, dir, tip, p, maxDeg) {
     if (back.y > 1e-9) xr = Math.min(xr, (p.H - P0.y) / back.y); if (back.y < -1e-9) xr = Math.min(xr, (0 - P0.y) / back.y);
     // 杆身从后面的库边上面过：手架放在库边上还是台面上都一样，库边比球心高。库边离皮头超过杆长（约 1.47 米）时杆尾到不了库边，才不用管
     // 库边：鼻子那里按库边胶顶约 40 毫米，往后 5 厘米的木边按 44 毫米
-    if (xr < CUE.len && (lowAt(Math.max(0, xr)) < CUE.cushTop || lowAt(Math.max(0, xr) + 0.05) < CUE.railTop)) return false;
+    // 杆往后正对袋口时，那里没有胶边，杆要越过的是袋洞后面的木边：按离库边线 6 厘米、44 毫米高估算（没有查到出处）。
+    // 不这样算，白球离袋口 20 厘米以内时会多抬 1 度以上（贴着袋口时中杆多约 20 度）
+    const hx = P0.x + back.x * xr, hy = P0.y + back.y * xr, ec = 1e-6;
+    const atPocket = isFinite(xr) && (
+      ((hy < ec || hy > p.H - ec) && Math.abs(hx - p.W / 2) < p.sideMouth / 2) ||
+      ((hx < ec || hx > p.W - ec) && (hy < CUE.cornerOpen || hy > p.H - CUE.cornerOpen)) ||
+      ((hy < ec || hy > p.H - ec) && (hx < CUE.cornerOpen || hx > p.W - CUE.cornerOpen)));
+    if (xr < CUE.len) {
+      if (atPocket) { if (lowAt(Math.max(0, xr) + CUE.pocketBack) < CUE.railTop) return false; }
+      else if (lowAt(Math.max(0, xr)) < CUE.cushTop || lowAt(Math.max(0, xr) + 0.05) < CUE.railTop) return false;
+    }
     // 后面的球：杆的中线离球心的距离要不小于（球半径 + 杆的半径）
     const all = [layout.obj, ...(layout.others || [])].filter(Boolean);
     for (const o of all) {

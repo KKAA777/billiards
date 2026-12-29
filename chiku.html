@@ -27,9 +27,9 @@ canvas{display:block;margin:0 auto;touch-action:none;border-radius:10px}
 .info{min-height:20px;font-size:13px;color:var(--mute);text-align:center}
 .info b{color:var(--text);font-weight:600}
 .foot{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-.quizbar{display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px}
+.quizbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:center;font-size:14px}
 .quizbar .big{background:#2a4a42;border:0;color:var(--text);border-radius:9px;padding:8px 18px;font:inherit;font-weight:600}
-.quizbar .q{flex:1;min-width:0;text-align:left}
+.quizbar .q{flex:0 0 100%;min-width:0;text-align:center} /* 题目单独一行，按钮在下一行，放不下就再换行 */
 .quizbar .q small{color:var(--mute);font-size:12px}
 .quizbar .chip{white-space:nowrap}
 .qres{font-size:14px;text-align:center;min-height:0}
@@ -378,7 +378,7 @@ function play(replay){ if(!S.results||S.dirty)compute(); const c=S.results.sel; 
 function shot(){
   if(!S.results||S.dirty)compute(); if(!S.results.sel)return;
   S.anim=null; S.stroke={t0:performance.now()}; syncViewBtn();
-  const go=()=>{ const t=(performance.now()-S.stroke.t0)/1000; if(t<0.24){ draw(); requestAnimationFrame(go); return; }
+  const go=()=>{ if(!S.stroke)return; const t=(performance.now()-S.stroke.t0)/1000; if(t<0.24){ draw(); requestAnimationFrame(go); return; }
     S.stroke=null; play(); };
   requestAnimationFrame(go);
 }
@@ -423,15 +423,19 @@ function syncSlider(){
   $('pval').textContent=fmt(curSpeed())+' m/s';
   for(const b of $('bigRow').querySelectorAll('button')) b.classList.toggle('on',S.big===+b.dataset.v);
 }
-let barDrag=false;
-function barSet(e){ const rc=$('pbar').getBoundingClientRect(), H=rc.height-28; let u=1-2*(e.clientY-rc.top-14)/H; u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; S.big=null; syncSlider(); S.dirty=true; showInfo(); }
+// 力度条：按在圆点附近（24 像素以内）圆点不跳，按住拖过 6 像素才跟着手指走（按住处到圆点的距离保持不变）；按在别处还是直接跳到那里。松手就出杆
+let barDrag=false, barGrab=null;
+function barU(e){ const rc=$('pbar').getBoundingClientRect(), H=rc.height-28; return {u:1-2*(e.clientY-rc.top-14)/H,H}; }
+function barApply(u){ u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; S.big=null; syncSlider(); S.dirty=true; showInfo(); }
+function barSet(e){ const q=barU(e); if(!barGrab){ barApply(q.u); return; } const d=q.u-barGrab.u0; if(!barGrab.moved&&Math.abs(d)*q.H/2<6)return; barGrab.moved=true; barApply(barGrab.k+d); }
 function canShoot(){ if(S.stroke)return false; if(S.mode==='quiz'){ if(!(S.prac&&S.prac.t))return false; if(S.anim&&!S.anim.done)return false; } return true; }
 function clearResult(){ if(S.mode==='quiz'){ S.prac.res=null; $('qretry').classList.add('hide'); pracText(); } }
 $('pbar').addEventListener('pointerdown',e=>{ if(!canShoot())return; clearResult();
-  barDrag=true; $('pbar').setPointerCapture(e.pointerId); S.anim=null; syncViewBtn(); barSet(e); draw(); });
+  const q=barU(e); barGrab=Math.abs(q.u-S.u)*q.H/2<=24?{u0:q.u,k:S.u,moved:false}:null;
+  barDrag=true; $('pbar').setPointerCapture(e.pointerId); S.anim=null; syncViewBtn(); barSet(e); showInfo(); draw(); });
 $('pbar').addEventListener('pointermove',e=>{ if(barDrag)barSet(e); });
-$('pbar').addEventListener('pointerup',()=>{ if(barDrag){ barDrag=false; compute(); showInfo(); shot(); } });
-$('pbar').addEventListener('pointercancel',()=>{barDrag=false;});
+$('pbar').addEventListener('pointerup',e=>{ if(barDrag){ barDrag=false; if(typeof barSnapU==='function')barSnapU(barU(e).H); barGrab=null; compute(); showInfo(); shot(); } });
+$('pbar').addEventListener('pointercancel',()=>{barDrag=false; barGrab=null;});
 for(const b of $('bigRow').querySelectorAll('button')) b.onclick=()=>{ if(!canShoot()||S.mode!=='free')return; S.big=+b.dataset.v; syncSlider(); S.dirty=true; compute(); showInfo(); shot(); };
 const turn=deg=>{ if(S.stroke)return; if(S.anim){ if(!S.anim.done)return; toAim(); clearResult(); } S.ang+=deg*Math.PI/180; S.dirty=true; draw(); showInfo(); recalc(false); };
 $('aimL').onclick=()=>turn(0.1); $('aimR').onclick=()=>turn(-0.1);
@@ -484,7 +488,7 @@ function pracEnd(){ const pr=S.prac, n=pr.list.length, d=pr.list.filter(t=>pr.do
 function refAimWord(t){ if(!t.ans.aim)return ''; const c=t.layout.cue, d=Math.hypot(t.ans.aim.x-c.x,t.ans.aim.y-c.y), a=T5.aimReading(c,{x:(t.ans.aim.x-c.x)/d,y:(t.ans.aim.y-c.y)/d},P); return a?'，球杆指向 '+RAILW4[a.rail]+' '+f1(a.at)+' 颗星':''; }
 function pracText(){ const pr=S.prac, t=pr.t; if(!t)return;
   const tag=t.review.status==='passed'?'':' <small style="color:var(--bad)">待审</small>', nf=pr.list.filter(x=>pr.first.has(x.id)).length;
-  $('qtext').innerHTML='<small>'+t.id+tag+' · '+(pr.idx+1)+'/'+pr.list.length+(pr.done.has(t.id)?' · 做到过':'')+'</small><br><b>'+t.title+'</b> <small>· 第一杆做到 '+nf+'</small>';
+  $('qtext').innerHTML='<small>'+t.id+tag+' · '+(pr.idx+1)+'/'+pr.list.length+(pr.done.has(t.id)?' · 做到过':'')+'</small><br><b>'+t.title+'</b>';
   let r='';
   if(pr.res) r=(pr.res.ref?'参考打法：':'')+(pr.res.ok?'<b style="color:var(--ok)">做到了</b>，':'<b style="color:var(--bad)">没做到</b>：')+pr.res.msg;
   if(pr.ref&&t.ans) r+=(r?'<br>':'')+'参考打法：'+tipName(t.ans.tip)+' '+F.zoneOf(t.ans.v)+' '+fmt(t.ans.v)+' m/s'+refAimWord(t)+(t.ans.text?'（'+t.ans.text+'）':'')+(t.note?'。提示：'+t.note:'');
@@ -503,7 +507,7 @@ $('qref').onclick=()=>{ const pr=S.prac, t=pr.t; if(!t||!t.ans||S.stroke)return;
   S.tip={...t.ans.tip}; S.u=uOfV(t.ans.v); S.big=null; if(t.ans.aim)aimAt(t.ans.aim); syncSlider(); S.dirty=true; compute(); pracText(); showInfo(); shot(); };
 $('qpick').onclick=()=>{ const pr=S.prac; if(!pr.loaded)return; const L=$('plist'); L.innerHTML='';
   pr.list.forEach((t,i)=>{ const b=document.createElement('button'); b.className=i===pr.idx&&pr.t?'cur':''; b.innerHTML='<span class="mk">'+(pr.first.has(t.id)?'★':pr.done.has(t.id)?'✓':'')+'</span>'+t.id+(t.review.status==='passed'?'':' <small style="color:var(--bad)">待审</small>')+' · '+t.title; b.onclick=()=>{ $('pick').close(); pr.only=null; pracOpen(i); }; L.appendChild(b); });
-  $('pickSum').textContent='共 '+pr.list.length+' 题，做到 '+pr.list.filter(t=>pr.done.has(t.id)).length+' 题；★ 是第一杆就做到的，✓ 是后来做到的';
+  $('pickSum').textContent='共 '+pr.list.length+' 题，做到 '+pr.list.filter(t=>pr.done.has(t.id)).length+' 题，第一杆就做到 '+pr.list.filter(t=>pr.first.has(t.id)).length+' 题；★ 是第一杆就做到的，✓ 是后来做到的';
   $('pick').showModal(); };
 $('pickClose').onclick=()=>$('pick').close();
 $('qrestart').onclick=()=>$('pickRestart').onclick(); $('qundone').onclick=()=>$('pickUndone').onclick();

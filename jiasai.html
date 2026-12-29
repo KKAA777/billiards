@@ -27,9 +27,9 @@ canvas{display:block;margin:0 auto;touch-action:none;border-radius:10px}
 .info{min-height:20px;font-size:13px;color:var(--mute);text-align:center}
 .info b{color:var(--text);font-weight:600}
 .foot{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-.quizbar{display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px}
+.quizbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:center;font-size:14px}
 .quizbar .big{background:#2a4a42;border:0;color:var(--text);border-radius:9px;padding:8px 18px;font:inherit;font-weight:600}
-.quizbar .q{flex:1;min-width:0;text-align:left}
+.quizbar .q{flex:0 0 100%;min-width:0;text-align:center} /* 题目单独一行，按钮在下一行，放不下就再换行 */
 .quizbar .q small{color:var(--mute);font-size:12px}
 .quizbar .chip{white-space:nowrap}
 .qres{font-size:14px;text-align:center;min-height:0}
@@ -415,7 +415,7 @@ function play(replay){ if(!S.results||S.dirty)compute(); const c=S.results.sel; 
 function shot(){
   if(!S.results||S.dirty)compute(); if(!S.results.sel){ showInfo(); return; }
   S.anim=null; S.stroke={t0:performance.now()}; syncViewBtn();
-  const go=()=>{ const t=(performance.now()-S.stroke.t0)/1000; if(t<0.24){ draw(); requestAnimationFrame(go); return; }
+  const go=()=>{ if(!S.stroke)return; const t=(performance.now()-S.stroke.t0)/1000; if(t<0.24){ draw(); requestAnimationFrame(go); return; }
     S.stroke=null; play(); };
   requestAnimationFrame(go);
 }
@@ -453,7 +453,7 @@ function showInfo(){
   const R=S.results;
   if(R&&!S.dirty){ const c=R.sel, E=R.elev, head=tipWordJ(S.tip)+' '+speedWord(R.v)+'，'+elevWord(E);
     if(!c) t+='<br>'+head;
-    else if(!(S.anim&&S.anim.done)) t+='<br>'+head+'，放开力度条出杆';
+    else if(!(S.anim&&S.anim.done)) t+='<br>'+head+(canShoot()?'，放开力度条出杆':'');
     else t+='<br>'+head+'：'+(S.mode==='quiz'?(c.objIn?'目标球进了'+PN[c.objPocket]:'目标球没进')+(c.cueIn?'，白球落袋':''):objWord(c)); }
   else if(barDrag) t+='<br>'+tipWordJ(S.tip)+' '+speedWord(curSpeed())+'，放开出杆';
   else if(S.dirty&&!drag) t+='<br>计算中…';
@@ -471,6 +471,11 @@ $('setBtn').onclick=()=>{ syncSet(); $('setDlg').showModal(); }; $('setClose').o
 $('cueSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b||b.dataset.c===SET.cue)return; SET.cue=b.dataset.c; setChanged(); };
 $('elR').addEventListener('input',()=>{ const v=+$('elR').value; if(!isFinite(v))return; SET.elev=Math.min(15,Math.max(0,v)); setChanged(); });
 $('ghR').addEventListener('change',()=>{ SET.ghost=!!$('ghR').checked; setChanged(); });
+
+// 没进时，从白球后面看目标球走的方向比到袋口的线偏左还是偏右（只说方向，不说要让多少）
+function missSide(r){ if(!r||!r.impact||r.objIn)return ''; const o=r.impact.obj, k=PK[curPocket()]; if(!o||!k)return '';
+  let d=(r.impact.objDir-Math.atan2(k.aim.y-o.y,k.aim.x-o.x))*180/Math.PI; while(d>180)d-=360; while(d<-180)d+=360;
+  return Math.abs(d)<0.05?'':'。从白球后面看，目标球走偏'+(d>0?'左':'右')+'了'; }
 function syncSlider(){
   const bar=$('pbar'), h=view.ch, top=14, H=h-28; bar.style.height=h+'px';
   const y=u=>top+(1-(u+1)/2)*H;
@@ -480,15 +485,19 @@ function syncSlider(){
   $('knob').style.top=y(S.u)+'px'; $('knob').style.opacity=S.big?0.35:1;
   $('pval').textContent=fmt(curSpeed())+' m/s';
 }
-let barDrag=false;
-function barSet(e){ const rc=$('pbar').getBoundingClientRect(), H=rc.height-28; let u=1-2*(e.clientY-rc.top-14)/H; u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; S.big=null; syncSlider(); S.dirty=true; showInfo(); }
+// 力度条：按在圆点附近（24 像素以内）圆点不跳，按住拖过 6 像素才跟着手指走（按住处到圆点的距离保持不变）；按在别处还是直接跳到那里。松手就出杆
+let barDrag=false, barGrab=null;
+function barU(e){ const rc=$('pbar').getBoundingClientRect(), H=rc.height-28; return {u:1-2*(e.clientY-rc.top-14)/H,H}; }
+function barApply(u){ u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; S.big=null; syncSlider(); S.dirty=true; showInfo(); }
+function barSet(e){ const q=barU(e); if(!barGrab){ barApply(q.u); return; } const d=q.u-barGrab.u0; if(!barGrab.moved&&Math.abs(d)*q.H/2<6)return; barGrab.moved=true; barApply(barGrab.k+d); }
 function canShoot(){ if(S.stroke)return false; if(S.mode==='quiz'){ if(!(S.prac&&S.prac.t))return false; if(S.anim&&!S.anim.done)return false; } return true; }
 function clearResult(){ if(S.mode==='quiz'){ S.prac.res=null; $('qretry').classList.add('hide'); pracText(); } }
 $('pbar').addEventListener('pointerdown',e=>{ if(!canShoot())return; clearResult();
-  barDrag=true; $('pbar').setPointerCapture(e.pointerId); S.anim=null; syncViewBtn(); barSet(e); draw(); });
+  const q=barU(e); barGrab=Math.abs(q.u-S.u)*q.H/2<=24?{u0:q.u,k:S.u,moved:false}:null;
+  barDrag=true; $('pbar').setPointerCapture(e.pointerId); S.anim=null; syncViewBtn(); barSet(e); showInfo(); draw(); });
 $('pbar').addEventListener('pointermove',e=>{ if(barDrag)barSet(e); });
-$('pbar').addEventListener('pointerup',()=>{ if(barDrag){ barDrag=false; compute(); showInfo(); shot(); } });
-$('pbar').addEventListener('pointercancel',()=>{barDrag=false;});
+$('pbar').addEventListener('pointerup',e=>{ if(barDrag){ barDrag=false; if(typeof barSnapU==='function')barSnapU(barU(e).H); barGrab=null; compute(); showInfo(); shot(); } });
+$('pbar').addEventListener('pointercancel',()=>{barDrag=false; barGrab=null;});
 const turn=deg=>{ if(S.stroke)return; if(S.anim){ if(!S.anim.done)return; toAim(); clearResult(); } S.ang+=deg*Math.PI/180; S.dirty=true; draw(); showInfo(); recalc(false); };
 // 微调：点一下转 0.05°；按住不放，半秒后每 0.08 秒再转 0.05°
 for(const [id,dg] of [['aimL',0.05],['aimR',-0.05]]){ const el=$(id); let tm=0, iv=0;
@@ -573,6 +582,8 @@ function scanStart(t){ const pr=S.prac, key=winKey(t); if(pr.win&&pr.win.key===k
     job.sensTip=[[dt,0],[-dt,0],[0,dt],[0,-dt]].some(([dh,ds])=>!refOk(t,job.mid,F.clampTip(tp.h+dh,tp.s+ds,P)));
     finish(); };
   setTimeout(tick,0); }
+// 练习里松手时，圆点离题目力度不到 10 像素就吸回题目力度，免得手指偏一点就换了力度
+function barSnapU(H){ const t=S.mode==='quiz'&&S.prac&&S.prac.t; if(!t||!t.ans)return; const tu=uOfV(t.ans.v); if(S.u!==tu&&Math.abs(S.u-tu)*H/2<10){ S.u=tu; syncSlider(); } }
 function pracEnd(){ const pr=S.prac, n=pr.list.length, d=pr.list.filter(t=>pr.done.has(t.id)).length; pr.t=null;
   toAim(); S.dirty=true; recalc(false);
   $('qtext').innerHTML='<b>这一批做完了</b>：做到 '+d+'/'+n+' 题 <small>· 第一杆就做到 '+pr.list.filter(t=>pr.first.has(t.id)).length+' 题</small>'; $('qres').innerHTML='';
@@ -581,25 +592,25 @@ function pracEnd(){ const pr=S.prac, n=pr.list.length, d=pr.list.filter(t=>pr.do
 function pracText(){ const pr=S.prac, t=pr.t; if(!t)return;
   const tag=t.review.status==='passed'?'':' <small style="color:var(--bad)">待审</small>', nf=pr.list.filter(x=>pr.first.has(x.id)).length;
   const w=pr.win&&pr.win.key===winKey(t)&&pr.win.done?pr.win:null;
-  $('qtext').innerHTML='<small>'+t.id+tag+' · '+(pr.idx+1)+'/'+pr.list.length+(pr.done.has(t.id)?' · 做到过':'')+'</small><br><b>'+t.title+'</b> <small>· 抬杆 '+fmtDeg(taskElev(t))+(w&&w.sensElev?' · 对抬杆很敏感':'')+' · 第一杆做到 '+nf+'</small>'
+  $('qtext').innerHTML='<small>'+t.id+tag+' · '+(pr.idx+1)+'/'+pr.list.length+(pr.done.has(t.id)?' · 做到过':'')+'</small><br><b>'+t.title+'</b> <small>· 抬杆 '+fmtDeg(taskElev(t))+(w&&w.sensElev?' · 对抬杆很敏感':'')+'</small>'
     +(w&&w.sensTip?'<br><small>真台上击点差一点就可能不进，击点按题目给的放</small>':'');
   let r='';
   if(pr.res) r=(pr.res.ref?'参考打法：':'')+(pr.res.ok?'<b style="color:var(--ok)">做到了</b>，':'<b style="color:var(--bad)">没做到</b>：')+pr.res.msg;
-  if(pr.ref&&t.ans) r+=(r?'<br>':'')+refText(t,w);
+  if(pr.ref&&t.ans) r+=(r?'<br>':'')+(pr.res&&pr.res.ref?'':'参考打法：')+refText(t,w);
   $('qres').innerHTML=r; }
-// 参考打法的文字：击点、力度、抬杆、球杆；瞄准偏多少毫米和能进的范围；再拆开偏出、弧线、投掷和袋口参考点
-function refText(t,w){ let s='参考打法：'+tipWordJ(t.ans.tip)+' '+F.zoneOf(t.ans.v)+' '+fmt(t.ans.v)+' m/s，抬杆 '+fmtDeg(taskElev(t))+'，'+CUE_NAME[SET.cue];
-  if(!w) return s+'；正在按你的球杆算能进的瞄准…';
-  if(!w.found) return s+(w.scratch?'；按你现在选的球杆，这个击点和力度目标球能进，但这样打白球会落袋':'；按你现在选的球杆，这个击点和力度找不到能进的瞄准');
+// 参考打法的文字（击点、力度、抬杆已经按题目放好，下面一行也写着，这里不重复）：往哪边让几毫米和能进的范围；偏出、弧线、带偏各占多少；提示
+function refText(t,w){
+  if(!w) return '正在按你的球杆算能进的瞄准…';
+  if(!w.found) return w.scratch?'按你现在选的球杆，目标球能进，但这样打白球会落袋':'按你现在选的球杆，这个击点和力度找不到能进的瞄准';
   const a=aimOffMm(w.lo), b=aimOffMm(w.hi), m=aimOffMm(w.mid), lo=Math.min(a,b), hi=Math.max(a,b);
-  s+='；瞄准'+mmWord(m)+'（能进的范围：'+sideMm(lo)+' 到 '+sideMm(hi)+' 毫米）';
+  let s='瞄准'+mmWord(m)+'（能进的范围 '+sideMm(lo)+' 到 '+sideMm(hi)+' 毫米）';
   const bd=S.prac.bd, parts=[];
-  if(bd){ if(Math.abs(bd.sq)>=0.05) parts.push('白球偏出 '+Math.abs(bd.sq).toFixed(1)+'°，往'+(bd.sq>0?'右':'左'));
-    if(bd.sw!=null&&Math.abs(bd.sw)>=0.5) parts.push('弧线让白球碰目标球的位置往'+(bd.sw>0?'左':'右')+'挪了 '+Math.abs(bd.sw).toFixed(0)+' 毫米');
-    if(bd.thr!=null&&Math.abs(bd.thr)>=0.05) parts.push('目标球被带偏 '+Math.abs(bd.thr).toFixed(1)+'°，往'+(bd.thr>0?'左':'右'));
-    if(bd.pk!=null&&Math.abs(bd.pk)<=15) parts.push(Math.abs(bd.pk)<0.5?'换算到袋口几乎不用挪':'相当于把袋口往'+(bd.pk>0?'左':'右')+'挪约 '+Math.abs(bd.pk).toFixed(0)+' 厘米再按中杆瞄（只作参考）'); }
+  if(bd){ if(Math.abs(bd.sq)>=0.05) parts.push('白球偏出 '+Math.abs(bd.sq).toFixed(1)+'° 往'+(bd.sq>0?'右':'左'));
+    if(bd.sw!=null&&Math.abs(bd.sw)>=0.5) parts.push('弧线把碰点往'+(bd.sw>0?'左':'右')+'挪 '+Math.abs(bd.sw).toFixed(0)+' 毫米');
+    if(bd.thr!=null&&Math.abs(bd.thr)>=0.05) parts.push('目标球被带偏 '+Math.abs(bd.thr).toFixed(1)+'° 往'+(bd.thr>0?'左':'右'));
+    if(bd.pk!=null&&Math.abs(bd.pk)<=15) parts.push(Math.abs(bd.pk)<0.5?'换算到袋口几乎不用挪':'约等于袋口往'+(bd.pk>0?'左':'右')+'挪 '+Math.abs(bd.pk).toFixed(0)+' 厘米再按中杆瞄'); }
   if(parts.length) s+='<br>'+parts.join('；');
-  return s+(t.ans.text?'（'+t.ans.text+'）':'')+(t.note?'。提示：'+t.note:''); }
+  return s+(t.note?'<br>提示：'+t.note:''); }
 // 参考打法拆开：偏出（度，正数是往右偏）、弧线让碰点挪了多少毫米（正数往左）、投掷（度，正数往左）、袋口参考点挪了多少厘米（正数往左）
 function breakdown(r,th){ const c=S.layout.cue, o=S.layout.obj, k=PK[curPocket()], d={x:Math.cos(th),y:Math.sin(th)}, L={x:-d.y,y:d.x}, out={};
   out.sq=(r&&r.tip?r.tip.s:S.tip.s)/0.5*F.CUE_SQUIRT[SET.cue];
@@ -613,7 +624,7 @@ function breakdown(r,th){ const c=S.layout.cue, o=S.layout.obj, k=PK[curPocket()
   return out; }
 // 球停下后判断：参考打法打出来的不算做到
 function pracJudge(){ const pr=S.prac, t=pr.t; if(!t||!S.results||!S.results.sel)return;
-  const j=T5.judgeTask(t.task,S.layout,S.results.sel,P), ref=pr.ref&&pr.refShot; pr.res={ok:j.ok,msg:j.msg,ref};
+  const j=T5.judgeTask(t.task,S.layout,S.results.sel,P), ref=pr.ref&&pr.refShot; pr.res={ok:j.ok,msg:j.msg+(j.ok?'':missSide(S.results.sel)),ref};
   // 第一杆：这道题以前从没自己打过，也没看过参考打法；重开同一题不重新算
   if(!ref){ const firstEver=!pr.tried.has(t.id)&&!pr.seen.has(t.id); pr.tries++; pr.tried.add(t.id); if(j.ok){ pr.done.add(t.id); if(firstEver)pr.first.add(t.id); } pracSave(); }
   pr.refShot=false; if(j.ok&&!ref) $('qnext').textContent='下一题'; $('qretry').classList.remove('hide'); pracText(); }
@@ -633,7 +644,7 @@ $('qtip').onclick=()=>{ const t=S.prac.t; if(!t||S.stroke)return; if(S.anim){ if
   S.tip={...t.ans.tip}; S.u=uOfV(t.ans.v); S.big=null; syncSlider(); S.dirty=true; recalc(false); };
 $('qpick').onclick=()=>{ const pr=S.prac; if(!pr.loaded)return; const L=$('plist'); L.innerHTML='';
   pr.list.forEach((t,i)=>{ const b=document.createElement('button'); b.className=i===pr.idx&&pr.t?'cur':''; b.innerHTML='<span class="mk">'+(pr.first.has(t.id)?'★':pr.done.has(t.id)?'✓':'')+'</span>'+t.id+(t.review.status==='passed'?'':' <small style="color:var(--bad)">待审</small>')+' · '+t.title; b.onclick=()=>{ $('pick').close(); pr.only=null; pracOpen(i); }; L.appendChild(b); });
-  $('pickSum').textContent='共 '+pr.list.length+' 题，做到 '+pr.list.filter(t=>pr.done.has(t.id)).length+' 题；★ 是第一杆就做到的，✓ 是后来做到的';
+  $('pickSum').textContent='共 '+pr.list.length+' 题，做到 '+pr.list.filter(t=>pr.done.has(t.id)).length+' 题，第一杆就做到 '+pr.list.filter(t=>pr.first.has(t.id)).length+' 题；★ 是第一杆就做到的，✓ 是后来做到的';
   $('pick').showModal(); };
 $('pickClose').onclick=()=>$('pick').close();
 $('qrestart').onclick=()=>$('pickRestart').onclick(); $('qundone').onclick=()=>$('pickUndone').onclick();
@@ -730,7 +741,7 @@ if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const 
           chk(bd.sw>0,'左塞抬杆的弧线应往左弯回'); S.prac.bd=bd; S.prac.ref=true; pracText();
           chk(/能进的范围/.test($('qres').innerHTML)&&!/undefined|NaN/.test($('qres').innerHTML),'参考打法文字');
           // 换一档球杆，要重算范围
-          const c0=SET.cue; SET.cue='high'; scanStart(t); chk(S.prac.win.key!==w.key,'换球杆没重算'); SET.cue=c0; scanStart(t); }
+          const c0=SET.cue; SET.cue=c0==='high'?'low':'high'; scanStart(t); chk(S.prac.win.key!==w.key,'换球杆没重算'); SET.cue=c0; scanStart(t); }
         S.prac.list=real; S.prac.win=null; S.prac.ref=false; done(); };
       wait(); };
     setMode('quiz'); setTimeout(go,300);

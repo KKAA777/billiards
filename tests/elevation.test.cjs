@@ -57,3 +57,8 @@ console.log('Elevation PASS: swerve formula, speed independence, no curve when l
     const A=F.potWindow(L,id,tip,v,p,c,4,0.02), B=F.scanWindow(F.potOk(L,id,tip,v,p),c,4,0.02,3);
     assert((!A&&!B)||(A&&B&&Math.abs(A.lo-B.lo)<1e-9&&Math.abs(A.hi-B.hi)<1e-9),'快扫法和全扫不一样'); } }
 console.log('scanWindow PASS');
+// 杆往后正对袋口：那里没有胶边，按袋后木边算，比对着库边抬得少；离得远时一样
+{ const p=F.makeParams(false), t0={h:0,s:0}, at=(x,d)=>F.minElevation({cue:{x,y:p.R+d},obj:null,others:[]},{x:0,y:1},t0,p,60);
+  assert.ok(at(p.W/2,0.05)<at(p.W/3,0.05)-2, '中袋口后面应比库边抬得少');
+  assert.equal(at(p.W/2,0.5),at(p.W/3,0.5));
+  console.log('pocket elevation PASS'); }
