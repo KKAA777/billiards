@@ -12,8 +12,8 @@ function layout(p,pk){
 }
 for(const zero of [false,true]){
  const p=F.makeParams(zero),pk=F.pockets(p);let n=0,n2=0,aimFail=0,miss=0;
- for(let i=0;i<20;i++){const {L,pid}=layout(p,pk),sp=F.powerSpeeds(F.ghostDir(L,pk[pid],p).dist,p);
-  for(const h of F.HEIGHTS)for(const pw of F.POWERS)for(const s of F.SIDES){const r=F.shoot(L,pk[pid],F.tipOffset(p,h.k,s.k),sp[pw.k],p);n++;
+ for(let i=0;i<20;i++){const {L,pid}=layout(p,pk),sp={small:.6,medium:F.SPEED.mid,large:4};
+  for(const h of F.HEIGHTS)for(const pw of [{k:'small'},{k:'medium'},{k:'large'}])for(const s of F.SIDES){const r=F.shoot(L,pk[pid],F.tipOffset(p,h.k,s.k),sp[pw.k],p);n++;
    assert(r.cuePath.every(q=>isFinite(q.x)&&isFinite(q.y)),'路线不能有无效数');if(pw.k!=='large')continue;n2++;if(!r.aim.ok)aimFail++;if(!r.objIn)miss++;}}
  assert(aimFail/n2<0.01,(zero?'零摩擦':'真实')+' 自动瞄准失败太多: '+aimFail);
  assert(miss/n2<0.05,(zero?'零摩擦':'真实')+' 目标球没进太多: '+miss);
@@ -32,8 +32,10 @@ for(const zero of [false,true]){
 {const p=F.makeParams(true),pk=F.pockets(p),L={cue:{x:1.05,y:.8},obj:{x:1.95,y:.42}};
  const a=F.shoot(L,pk[2],F.tipOffset(p,1,0),3,p),b=F.shoot(L,pk[2],F.tipOffset(p,-1,0),3,p),ha=a.cueRailHits[0],hb=b.cueRailHits[0];
  assert(ha&&hb&&ha.rail===hb.rail&&Math.hypot(ha.x-hb.x,ha.y-hb.y)<.01,'零摩擦时高低杆第一次吃库的位置应相同');}
-// 中力固定，与距离无关
-{const p=F.makeParams(false);assert.equal(F.powerSpeeds(.3,p).medium,F.powerSpeeds(1.1,p).medium);assert.equal(F.SPEED.medium,1.34);}
+// 力度条：正中 2.0 m/s，两端 0.3 和 6.0，换算可逆，分区 0.9 / 3.2
+{assert.equal(F.speedOfU(0),2);assert(Math.abs(F.speedOfU(1)-6)<1e-9&&Math.abs(F.speedOfU(-1)-.3)<1e-9);
+ for(const v of [.3,.5,.9,2,3.2,6])assert(Math.abs(F.speedOfU(F.uOfSpeed(v))-v)<1e-9);
+ assert.equal(F.zoneOf(.89),'小力');assert.equal(F.zoneOf(1),'中力');assert.equal(F.zoneOf(3.3),'大力');}
 // 定杆点：打在算出的高度上，白球碰完沿 90° 线走（切角 30° 时约 −57°，差的是恢复系数）；越远、越慢，定杆点越低
 {const p=F.makeParams(false),obj={x:2.0,y:.635},c=30*Math.PI/180,g={x:obj.x-Math.cos(c)*2*p.R,y:obj.y-Math.sin(c)*2*p.R};
  for(const [d,v] of [[.2,1.34],[.5,2.55],[1,2.55],[1,4.5]]){const st=F.stunTip(d,v,p);assert(st.reach);
@@ -42,4 +44,20 @@ for(const zero of [false,true]){
   const ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;assert(ang<-55&&ang>-60,'定杆点路线应沿 90° 线，实际 '+ang.toFixed(1));}
  assert(F.stunTip(.3,2,p).h>F.stunTip(.8,2,p).h&&F.stunTip(.5,3,p).h>F.stunTip(.5,2,p).h);
  assert(!F.stunTip(.5,1.34,p).reach&&F.stunTip(.5,1.34,F.makeParams(true)).h===0);}
+
+{ // 库边：加塞颗星（PoolDawg 三颗星法则：重打满塞 1.75–2.25，轻打 2.5–3.5；Dr. Dave 1/3、2/3、满塞约 1、2、3）
+ const p=F.makeParams(false), d=0.3175;
+ const off=(v,s)=>{const r=F.simulate({cue:{x:.8,y:.1}},{dir:{x:0,y:1},speed:v,tip:{h:0,s}},p,{record:true,maxRails:3});const h=r.cueRailHits.find(q=>q.rail===0);return h?(.8-h.x)/d:NaN;};
+ for(const v of [1.5,3]){const a=off(v,.5/3),b=off(v,1/3),c=off(v,.5);assert(a<b&&b<c,'加塞越多颗星越多');assert(c>1.75&&c<3.5,'满塞横台来回应约 2–3 颗星，实际 '+c.toFixed(2));}
+ // Corner-5：T = D − F，D=5（角袋），滚动带顺塞；普通球台约差一颗星偏短（Dr. Dave，BD 2010 年 11 月）
+ const W=p.W,H=p.H,bw=.11,T=[];
+ for(const Fn of [1,2,3,4]){const A={x:W+bw,y:-bw},B={x:Fn*d,y:H+bw},L=Math.hypot(B.x-A.x,B.y-A.y),ux=(B.x-A.x)/L,uy=(B.y-A.y)/L;
+  const r=F.simulate({cue:{x:A.x+ux*.45,y:A.y+uy*.45}},{dir:{x:ux,y:uy},speed:1.5,tip:{h:.2,s:.25}},p,{record:true,maxRails:4});
+  const h=r.cueRailHits; assert(h.length>=3&&h[0].rail===2&&h[1].rail===3&&h[2].rail===0,'Corner-5 路线应是 长库→短库→长库');
+  const t=h[2].x/d; T.push(t); assert(t<=5-Fn+.3&&t>=5-Fn-1.4,'Corner-5 F='+Fn+' 第三库 '+t.toFixed(2)+'，公式 '+(5-Fn));}
+ for(let i=1;i<T.length;i++)assert(T[i]<T[i-1]);
+ // 高速：恢复系数随垂直撞库速度下降，11 m/s 直打长台跑 4–5.5 个台长（论坛说法）
+ const len=v=>{const r=F.simulate({cue:{x:.1,y:.635}},{dir:{x:1,y:0},speed:v,tip:{h:0,s:0}},p,{record:true,maxRails:40,tMax:60});let L=0;for(let i=1;i<r.cuePath.length;i++)L+=Math.hypot(r.cuePath[i].x-r.cuePath[i-1].x,r.cuePath[i].y-r.cuePath[i-1].y);assert(r.stopped);return {n:L/(W-2*p.R),vn:r.maxVn};};
+ const l11=len(11); assert(l11.n>4&&l11.n<5.5,'11 m/s 跑 '+l11.n.toFixed(2)+' 个台长'); assert(l11.vn>2.5&&len(2).vn<2.5);
+}
 console.log('Separation-angle physics PASS');

@@ -12,7 +12,7 @@
 <style>
 :root{--bg:#0e1918;--panel:#16252300;--line:#2c403c;--text:#e9efe9;--mute:#9db0aa;--hi:#ff9f43;--mid:#e6e6e6;--lo:#4aa3ff;--ok:#3ddc84;--bad:#ff5c5c;--zone:#ffd84d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;overscroll-behavior:none}
+html,body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;overscroll-behavior:none}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .wrap{max-width:900px;margin:0 auto;padding:6px 8px 10px;display:flex;flex-direction:column;gap:6px}
 .bar{display:flex;align-items:center;gap:6px}
@@ -39,12 +39,13 @@ dialog td:first-child{white-space:nowrap;color:var(--mute)}
 dialog a{color:#8fc7ff}
 dialog .close{float:right}
 .stage{display:flex;gap:8px;justify-content:center;align-items:stretch}
-.pbar{width:46px;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
-.pbar .track{position:absolute;left:19px;width:8px;top:14px;bottom:14px;border-radius:4px;background:linear-gradient(#ff5c5c,#e6e6e6 50%,#4aa3ff)}
-.pbar .tick{position:absolute;left:0;width:46px;font-size:11px;color:var(--mute);text-align:left;transform:translateY(-50%);pointer-events:none}
-.pbar .tick::before{content:"";position:absolute;left:15px;top:50%;width:16px;border-top:1px solid #9db0aa88}
-.pbar .knob{position:absolute;left:9px;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:#f7f5ee;box-shadow:0 1px 4px #000a;pointer-events:none}
-.pbar .val{position:absolute;left:0;width:46px;text-align:center;font-size:11px;color:var(--text);pointer-events:none}
+.pbar{width:54px;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.pbar .track{position:absolute;left:14px;width:8px;top:14px;bottom:14px;border-radius:4px;background:linear-gradient(#ff5c5c,#e6e6e6 50%,#4aa3ff)}
+.pbar .tick{position:absolute;left:36px;width:18px;font-size:11px;color:var(--mute);text-align:left;transform:translateY(-50%);pointer-events:none}
+.pbar .tick::before{display:none;content:"";position:absolute;left:-6px;top:50%;width:4px;border-top:1px solid #9db0aa88}
+.pbar .zb{position:absolute;left:8px;width:20px;border-top:2px solid #0e1918;pointer-events:none}
+.pbar .knob{position:absolute;left:4px;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:#f7f5ee;box-shadow:0 1px 4px #000a;pointer-events:none}
+.pbar .val{position:absolute;left:0;width:54px;text-align:center;font-size:11px;color:var(--text);pointer-events:none}
 .cvwrap{position:relative}
 .vbtns{position:absolute;top:8px;right:8px;display:flex;gap:6px}
 .vbtns .chip{background:#0b1412cc;color:var(--text)}
@@ -63,7 +64,7 @@ dialog .close{float:right}
     <span class="title">分离角练习 · 中式八球</span>
     <div class="seg" id="modeSeg"><button data-m="free" class="on">摆球看</button><button data-m="quiz">练习</button></div>
   </div>
-  <div class="stage"><div class="cvwrap"><canvas id="cv" role="img" aria-label="球台：上下拖动调镜头高度"></canvas><div class="vbtns"><button class="chip hide" id="replayBtn">重放</button></div><canvas id="mb" aria-label="白球击点：红点是击点，蓝圈是定杆点；点一下放大"></canvas></div><div class="pbar" id="pbar" aria-label="力度：中间是中力，往上越大，往下越小"><div class="track"></div><div class="tick" id="tkL" style="left:30px">大</div><div class="tick" id="tkM" style="left:30px">中</div><div class="tick" id="tkS" style="left:30px">小</div><div class="knob" id="knob"></div><div class="val" id="pval" style="top:-2px"></div></div></div>
+  <div class="stage"><div class="cvwrap"><canvas id="cv" role="img" aria-label="球台：上下拖动调镜头高度"></canvas><div class="vbtns"><button class="chip hide" id="replayBtn">重放</button></div><canvas id="mb" aria-label="白球击点：红点是击点，蓝圈是定杆点；点一下放大"></canvas></div><div class="pbar" id="pbar" aria-label="力度：中间是中力，往上越大，往下越小"><div class="track"></div><div class="tick" id="tkL">大</div><div class="tick" id="tkM">中</div><div class="tick" id="tkS">小</div><div class="zb" id="zbH"></div><div class="zb" id="zbL"></div><div class="knob" id="knob"></div><div class="val" id="pval" style="top:-2px"></div></div></div>
   <div class="info" id="info"></div>
   <div class="quizbar hide" id="quizbar"><span id="qtext"></span><button class="big" id="qbtn">揭晓</button></div>
   <div class="foot">
@@ -78,11 +79,11 @@ dialog .close{float:right}
   <h3>怎么用</h3>
   <p><b>视角：</b>画面始终是第一人称：镜头在白球后面，朝出杆方向看，出杆前、球在滚、球停下以后都不换视角。在台面空白处上下拖动可以调镜头高度：往上拖升高，往下拖降低；最低是趴着瞄准的高度，最高是正上方往下看，但画面仍然是出杆方向朝上、你的左手边在画面左边。默认高度约 62 厘米。镜头放低时左上角有一张俯视小图，已经转到出杆方向朝上。</p>
   <p><b>操作：</b>轻点白球会放大，点白球上的击球位置，就按那一点出杆；红点是当前击点。球台右边的力度条上下拖：正中间是中力，越往上力越大，越往下力越小，连续变化，放开就出杆；点目标球也会出杆。球停下以后路线留在台面上，点右上角“重放”球会从头再跑一遍；点一下台面回到出杆前。按住白球或目标球拖动可以摆位置，点袋口换袋。</p>
-  <p>“全部 9 点”同时画出 9 个标准击点（高、中、低 × 左塞、不加、右塞）在当前力度下的白球路线：橙色是高杆，白色是中杆，蓝色是低杆；实线不加塞，长虚线左塞，点线右塞。黄色虚线是 90° 分离线：从假想球的位置出发，垂直于进球线，画在白球实际分离的那一侧；直球（切角小于 0.5°）没有分离角，不画。白球这一侧的台面被这条线分成两块：往前的暖色一块是高杆拐去的区域，往后的冷色一块是低杆拉回的区域，打在定杆点上的白球基本沿着这条线走。这条线按力度条的颜色分段：哪一段是哪种颜色，就表示用那个力度（照现在选的击点），白球大约在那一段开始离开 90° 线拐弯；线上的三个圆点分别是小力、中力、大力的拐点。没有颜色的黄虚线部分表示所有力度都还沿着线走，或者一直走到库边也没拐。</p>
-  <p><b>力度怎么定：</b>中力固定为白球出杆速度 1.34 m/s，不管球型和距离都一样，就像你在真球台上打惯了的那一档"中等力度"。力度条正中就是这个速度，往上连续加大，最高 4.5 m/s；往下连续减小，最低 0.4 m/s。条上的"小""大"刻度是 0.67 m/s 和 2.55 m/s，练习题只用小、中、大这三档。速度数值取自 Dr. Dave 的常见击球速度表：中等力度 2–4 mph（0.89–1.9 m/s），中力取中间的 3 mph；慢速 1–2 mph，小力取 1.5 mph；快速 4–7 mph，大力取中间；最高 4.5 m/s 是表里"大力击球"的上限。表里没有说明这些速度是怎么测的。</p>
-  <p><b>定杆点：</b>放大的白球和台面左下角的小白球上，蓝圈是"定杆点"：照现在的球型、白球到目标球的距离和力度，打在蓝圈上，白球碰到目标球那一刻正好不转，碰完基本沿 90° 线走。白球滑动时台泥把低杆的回旋一点点磨掉，所以离得越远、力度越小，定杆点越低；离得越近、力度越大，越接近中心。蓝圈变成虚线，说明这个力度在这个距离定不住：防呲杆圈最低处打出去，到目标球时也已经带着前旋，要么加力，要么接受小跟。比如中力 1.34 m/s，最低杆也只能在约 34 厘米以内定住；大力 2.55 m/s 能定到约 1.2 米。这个算法按台泥滑动摩擦 0.20 算，台泥越快（摩擦越小），定杆点越高。</p>
+  <p><p>“全部 9 点”同时画出 9 个标准击点（高、中、低 × 左塞、不加、右塞）在当前力度下的白球路线：橙色是高杆，白色是中杆，蓝色是低杆；实线不加塞，长虚线左塞，点线右塞。黄色虚线是 90° 分离线：从假想球的位置出发，垂直于进球线，画在白球实际分离的那一侧；直球（切角小于 0.5°）没有分离角，不画。白球这一侧的台面被这条线分成两块：往前的暖色一块是高杆拐去的区域，往后的冷色一块是低杆拉回的区域，打在定杆点上的白球基本沿着这条线走。这条线按力度条的颜色分段：哪一段是哪种颜色，就表示用力度条上那个颜色的力度（照现在选的击点），白球大约在那一段开始离开 90° 线拐弯；线上的圆点是你现在拉到的力度的拐点，拖力度条时它会跟着移动。没有颜色的黄虚线部分表示所有力度都还沿着线走，或者一直走到库边也没拐。</p>
+  <p><b>力度怎么定：</b>力度条是连续的，数值是白球被打出去时的速度（球速，不是球杆的速度）。最低 0.3 m/s，正中 2.0 m/s，最高 6.0 m/s。条上分三个区：0.9 m/s 以下是小力，0.9–3.2 m/s 是中力，3.2 m/s 以上是大力；区的分界取自 Dr. Dave 的常见球速表（中等 0.89–1.9、快 1.9–3.2、发力击球 3.2–4.5、大力开球 11–13 m/s），表里没有说明是怎么测的。上限 6.0 m/s 的来历：顶尖选手打低杆时球杆速度约 2.5–4.5 m/s（Kornfeind 等 2015 年的测量，见 Kong 等 2020 年论文引用）；打中杆时球速约是杆速的 1.33 倍（杆约 0.54 kg、球 0.17 kg、杆头和球的恢复系数约 0.75 时的碰撞结果，这是我们自己的估算），4.5 m/s 的杆速约打出 6 m/s 的球速。开球 11–13 m/s 是绝对的天花板，练习用不到。练习题的力度在 0.7–3.2 m/s 之间随机抽取（小力和中力，不出大力题），屏幕上写出数值和所在的区；只出力度差 5% 时答案也不变的题。</p>
+  <p><b>定杆点：</b>放大的白球和台面左下角的小白球上，蓝圈是"定杆点"：照现在的球型、白球到目标球的距离和力度，打在蓝圈上，白球碰到目标球那一刻正好不转，碰完基本沿 90° 线走。白球滑动时台泥把低杆的回旋一点点磨掉，所以离得越远、力度越小，定杆点越低；离得越近、力度越大，越接近中心。蓝圈变成虚线，说明这个力度在这个距离定不住：防呲杆圈最低处打出去，到目标球时也已经带着前旋，要么加力，要么接受小跟。比如 0.9 m/s 最低杆只能在约 15 厘米以内定住，2.0 m/s 约 76 厘米，3.2 m/s 约 2 米。这个算法按台泥滑动摩擦 0.20 算，台泥越快（摩擦越小），定杆点越高。</p>
   <p><b>瞄准：</b>程序会自动补偿加塞偏移和碰撞时带偏目标球的量，让目标球照样进袋，你只练白球走位。</p>
-  <p><b>练习：</b>每题给一个球型、一档力度（力度条上显示）和一个黄圈。点白球放大，把所有能让白球停进黄圈的击点都点上，再点“揭晓”。</p>
+  <p><b>练习：</b>每题给一个球型、一个力度（力度条上显示数值和所在的区）和一个黄圈。点白球放大，把所有能让白球停进黄圈的击点都点上，再点“揭晓”。揭晓后屏幕上写出正确的击点；放大的白球上，绿圈是正确答案，黄点是你选对的，红点是你多选的，只有绿圈没有黄点的是你漏选的。</p>
   <p><b>台泥摩擦归 0：</b>滑动摩擦、滚动阻力、侧旋衰减都设为 0，白球不会停，只画 3 秒。可以看到吃库之前高低杆完全不起作用，白球只沿 90° 线走，说明拐弯全是台泥摩擦造成的；吃库时库边的摩擦还会让旋转改变反弹。</p>
   <h3>参数与出处</h3>
   <table>
@@ -93,13 +94,14 @@ dialog .close{float:right}
     <tr><td>滚动阻力</td><td>0.010（范围 0.005–0.015）</td></tr>
     <tr><td>侧旋衰减</td><td>10 rad/s²（范围 5–15）</td></tr>
     <tr><td>球与球</td><td>恢复系数 0.95（范围 0.92–0.98）；摩擦随滑速变化 μ = 0.00995 + 0.108·e^(−1.088·滑速)（<a href="https://billiards.colostate.edu/technical_proofs/new/TP_A-14.pdf">Alciatore TP A-14</a>）</td></tr>
-    <tr><td>库边</td><td>碰撞按 Mathavan 等 2010 的库边模型算（DOI 10.1243/09544062JMES1964）：同时算库边鼻子和台面两个接触点的摩擦，上下旋、侧旋都会改变反弹。库边鼻子高 36.3 mm，是球直径的 63.5%（<a href="https://drdavepoolinfo.com/FAQ/table/cushion-nose-height/">WPA 标准，Dr. Dave 说明</a>）；库边摩擦 0.14（Mathavan 等的测量值）；恢复系数 0.90（<a href="https://drdavepoolinfo.com/?p=2349">Dr. Dave 范围 0.6–0.9</a>），这样滚动的球直着吃库后保留约 57% 的速度（<a href="https://drdavepoolinfo.com/?p=2480">Dr. Dave：大约损失一半</a>）</td></tr>
+    <tr><td>库边</td><td>碰撞按 Mathavan 等 2010 的库边模型算（DOI 10.1243/09544062JMES1964）：同时算库边鼻子和台面两个接触点的摩擦，上下旋、侧旋都会改变反弹。库边鼻子高 36.3 mm，是球直径的 63.5%（<a href="https://drdavepoolinfo.com/FAQ/table/cushion-nose-height/">WPA 标准，Dr. Dave 说明</a>；中式八球台的库边高度没有查到公开数据，按这个标准算）；库边摩擦 0.25，是按公开的加塞颗星数拟合出来的，不是实测值（Dr. Dave：横台直打 1/3、2/3、满塞约偏 1、2、3 颗星；PoolDawg 三颗星法则：重打满塞约 2 颗星），本页满塞横台来回约偏 2 颗星；恢复系数 0.90（<a href="https://drdavepoolinfo.com/?p=2349">Dr. Dave 范围 0.6–0.9</a>），这样滚动的球直着吃库后保留约 53% 的速度（<a href="https://drdavepoolinfo.com/?p=2480">Dr. Dave：大约损失一半</a>）。垂直撞库速度超过 2.5 m/s 时，恢复系数每多 1 m/s 降 0.02，最低 0.5，这样 11 m/s 直打长台约跑 5 个台长；这是按论坛上职业开球跑 4–5.5 个台长的说法拟合的，不是实测。三库的 Corner-5 颗星算法在本页约差一颗星偏短，和 Dr. Dave 说的普通球台一致</td></tr>
     <tr><td>白球偏移</td><td>打 0.5R 侧塞时约 2.5°（普通杆常见 1–3°）</td></tr>
-    <tr><td>击球速度</td><td>小力 0.67、中力 1.34、大力 2.55 m/s，力度条 0.4–4.5 m/s（<a href="https://drdavepoolinfo.com/faq/speed/typical/">Dr. Dave：常见击球速度</a>）</td></tr>
+    <tr><td>击球速度</td><td>球速 0.3–6.0 m/s，正中 2.0；小力 &lt; 0.9、中力 0.9–3.2、大力 &gt; 3.2（<a href="https://drdavepoolinfo.com/?p=2486">Dr. Dave：常见球速</a>）</td></tr>
+    <tr><td>球杆速度</td><td>顶尖选手打低杆约 2.5–4.5 m/s（Kornfeind 等 2015，见 <a href="https://core.ac.uk/download/327694071.pdf">Kong、Pan、Komar、Chan 2020</a>）；球速约为杆速 × 1.33（自己按碰撞估算）</td></tr>
     <tr><td>杆位</td><td>高、低杆离中心 0.45R，左右塞 0.35R，两者合起来不超过 0.5R（防呲杆）；放大的白球上虚线圈就是 0.5R</td></tr>
   </table>
   <p>摩擦、恢复系数的范围出自 <a href="https://drdavepoolinfo.com/?p=2349">Dr. Dave 的球具物理参数表</a>。</p>
-  <p><b>没有算进去的：</b>球杆抬高造成的弧线（按平杆算）、吃库时球跳起、袋角弹出、台泥方向性；库边反弹的速度高低对恢复系数的影响也没算（按一个固定值）。不同球台的台泥和库边差别很大，路线是参考，真实的远近要在自己常打的台子上体会。</p>
+  <p><b>没有算进去的：</b>球杆抬高造成的弧线（按平杆算）、吃库时球跳起、袋角弹出、台泥方向性；库边反弹的速度高低对恢复系数的影响也没算（按一个固定值）。这个库边模型的作者说明它只适用于垂直撞库速度 2.5 m/s 以内；更快时真实的球撞库会跳起，库边也压得更深，这些都没算。所以只要有一次撞库的垂直速度超过 2.5 m/s，画面上会写“这么大力撞库，路线只作参考”，练习也不出这种题。不同球台的台泥和库边差别很大，路线是参考，真实的远近要在自己常打的台子上体会。</p>
 </dialog>
 <script src="./fenli-physics.js"></script>
 <script>
@@ -119,7 +121,7 @@ const stdTip=k=>{const [h,s]=k.split('_').map(Number);return F.tipOffset(P,h,s);
 // ---------- 布局（俯视图不做镜像：x 向右、y 向上的右手坐标） ----------
 let view={sc:1,ox:0,oy:0,portrait:true,cw:0,ch:0};
 function layout(){
-  const VW=document.documentElement.clientWidth, vh=document.documentElement.clientHeight, vw=Math.min(VW,900)-16-54, portrait=vh>VW;
+  const VW=document.documentElement.clientWidth, vh=document.documentElement.clientHeight, vw=Math.min(VW,900)-16-62, portrait=vh>VW;
   const rail=0.06, TW=P.W+2*rail, TH=P.H+2*rail;
   let sc=portrait?Math.min(vw/TH,(vh-170)/TW):Math.min(vw/TW,(vh-190)/TH); sc=Math.max(sc,90);
   const cw=portrait?TH*sc:TW*sc, ch=portrait?TW*sc:TH*sc, dpr=window.devicePixelRatio||1;
@@ -129,25 +131,21 @@ function layout(){
 function w2s(x,y){ return view.portrait?[view.ox+y*view.sc, view.oy+x*view.sc]:[view.ox+x*view.sc, view.oy+(P.H-y)*view.sc]; }
 function s2w(sx,sy){ return view.portrait?{x:(sy-view.oy)/view.sc,y:(sx-view.ox)/view.sc}:{x:(sx-view.ox)/view.sc,y:P.H-(sy-view.oy)/view.sc}; }
 // ---------- 计算 ----------
-function presets(){ const g=F.ghostDir(S.layout,PK[S.pocket],P); return F.powerSpeeds(g.dist,P); }
-// 力度条：u∈[−1,1]，0 = 中力；速度 = 中力 × 2.5^u
-const SPD=F.SPEED, K=Math.log(SPD.max/SPD.medium), uOf=r=>Math.log(r)/K;
-const U_STD={small:uOf(SPD.small/SPD.medium),medium:0,large:uOf(SPD.large/SPD.medium)};
-const vOfU=u=>Math.min(SPD.max,Math.max(SPD.min,SPD.medium*Math.exp(u*K)));
+// 力度条：u∈[−1,1]，正中 2.0 m/s，顶端 6.0，底端 0.3；换算和分区在公用程序里（F.speedOfU / F.zoneOf）
+const SPD=F.SPEED, vOfU=F.speedOfU, uOfV=F.uOfSpeed;
 // 定杆点：照当前球型、距离和力度算出的中杆线上击球高度
-function stunNow(){ const g=F.ghostDir(S.layout,PK[S.pocket],P); return F.stunTip(g.dist,curSpeed(presets()),P); }
+function stunNow(){ const g=F.ghostDir(S.layout,PK[S.pocket],P); return F.stunTip(g.dist,curSpeed(),P); }
 function stunWord(h){ const mm=Math.round(-h*P.R*1000); return mm<1?'中心':'中心下 '+mm+' 毫米'; }
-function curSpeed(sp){ const u=S.mode==='quiz'&&S.quiz?U_STD[S.quiz.power]:S.u; return vOfU(u); }
+function curSpeed(){ return S.mode==='quiz'&&S.quiz&&S.quiz.v?S.quiz.v:vOfU(S.u); }
 function needAll(){ return S.mode==='quiz'||S.all; }
 function compute(){ S.anim=null; if(typeof syncViewBtn==='function')syncViewBtn();
-  const sp=presets(), v=curSpeed(sp), res={}, all=needAll();
-  const vq=S.mode==='quiz'&&S.quiz?sp[S.quiz.power]:v;
+  const v=curSpeed(), res={}, all=needAll(), vq=v;
   if(all) for(const t of STD) res[t.key]=F.shoot(S.layout,PK[S.pocket],stdTip(t.key),vq,P);
   let sel=null, selKey=null;
   if(S.mode==='free'){ const sk=STD.find(t=>{const o=stdTip(t.key);return Math.abs(o.h-S.tip.h)<1e-9&&Math.abs(o.s-S.tip.s)<1e-9;});
     selKey=sk?sk.key:null; sel=sk&&res[sk.key]?res[sk.key]:F.shoot(S.layout,PK[S.pocket],S.tip,v,P); }
   const ref=sel||res['0_0']; S.aimDir=ref&&ref.aim?ref.aim.dir:null;
-  S.results={sp,v,res,sel,selKey,full:all}; S.turns=S.mode==='free'?turnMarks():null; S.dirty=false;
+  S.results={v,res,sel,selKey,full:all}; S.turns=S.mode==='free'?turnMarks():null; S.dirty=false;
 }
 // ---------- 俯视图（出杆后） ----------
 function draw(){
@@ -202,7 +200,7 @@ function barColor(u,a){ const t=Math.max(-1,Math.min(1,u)), A=t>=0?BAR_MID:BAR_M
 const TURN_US=[-1,-0.75,-0.5,-0.25,0,0.25,0.5,0.75,1];
 function lineEnd(g,p){ let L=9; for(const [o,n,b] of [[g.ghost.x,p.x,P.W],[g.ghost.y,p.y,P.H]]){ if(n>1e-9)L=Math.min(L,(b-P.R-o)/n); else if(n<-1e-9)L=Math.min(L,(P.R-o)/n); } return Math.max(0,L); }
 function turnMarks(){ const g=F.ghostDir(S.layout,PK[S.pocket],P), t9=sepLine(g); if(!t9)return null;
-  const p={x:(t9[1].x-g.ghost.x)/0.7,y:(t9[1].y-g.ghost.y)/0.7}, L=lineEnd(g,p), sp=presets(), out=[];
+  const p={x:(t9[1].x-g.ghost.x)/0.7,y:(t9[1].y-g.ghost.y)/0.7}, L=lineEnd(g,p), out=[];
   for(const u of TURN_US){ const v=vOfU(u);
     const r=F.simulate(S.layout,{dir:g.dir,speed:v,tip:S.tip},P,{record:true,tMax:4}), cp=r.cuePath; let at=L, k0=0, dm=1e9;
     if(!r.impact)continue; // 这个力度白球碰不到目标球
@@ -211,15 +209,17 @@ function turnMarks(){ const g=F.ghostDir(S.layout,PK[S.pocket],P), t9=sepLine(g)
     for(let i=k0;i<cp.length;i++){ const q=cp[i], a=(q.x-g.ghost.x)*p.x+(q.y-g.ghost.y)*p.y, b=(q.x-g.ghost.x)*g.line.x+(q.y-g.ghost.y)*g.line.y;
       if(Math.abs(b)>P.R){ at=Math.min(L,Math.max(0,a)); break; } if(a>=L)break; }
     out.push({u,at}); }
-  return out.length?{p,L,marks:out}:null; }
+  if(!out.length)return null; const ord=out.slice().sort((a,b)=>a.u-b.u); let cur=null;
+  // 当前力度的拐点：在相邻两个取样力度之间按位置插值
+  for(let i=0;i+1<ord.length;i++){ const a=ord[i],b=ord[i+1]; if(S.u>=a.u&&S.u<=b.u){ const t=(S.u-a.u)/((b.u-a.u)||1); cur={at:a.at+(b.at-a.at)*t}; break; } }
+  return {p,L,marks:out,cur}; }
 // 画分好颜色的 90° 线：每种力度在它开始拐的那一段，涂上力度条上的颜色
 function turnLine(C,g,lift){ const T=S.turns, o=g.ghost; if(!T)return false;
   const pt=s=>lift({x:o.x+T.p.x*s,y:o.y+T.p.y*s}), m=T.marks.slice().sort((a,b)=>a.at-b.at);
   line3(C,[pt(0),pt(m[0].at)],'rgba(255,216,77,.55)',1.2,[6,5]);
   for(let i=0;i<m.length;i++){ const s0=m[i].at, s1=i+1<m.length?m[i+1].at:Math.min(T.L,s0+0.04); if(s1-s0<0.004)continue; line3(C,[pt(s0),pt(s1)],barColor(m[i].u,.95),3.2); }
   const last=m[m.length-1].at; if(last+0.04<T.L) line3(C,[pt(Math.min(T.L,last+0.04)),pt(T.L)],'rgba(255,216,77,.35)',1,[6,5]);
-  for(const k of [U_STD.small,0,U_STD.large]){ const q=m.find(x=>Math.abs(x.u-k)<0.13)||m.reduce((a,b)=>Math.abs(b.u-k)<Math.abs(a.u-k)?b:a);
-    if(q.at<T.L-1e-3) poly3(C,circ(o.x+T.p.x*q.at,o.y+T.p.y*q.at,0.0012,0.009,14),barColor(k,1),'rgba(0,0,0,.6)',1); }
+  if(T.cur&&T.cur.at<T.L-1e-3) poly3(C,circ(o.x+T.p.x*T.cur.at,o.y+T.p.y*T.cur.at,0.0012,0.010,14),barColor(S.u,1),'rgba(0,0,0,.7)',1.2);
   return true; }
 function sepLine(g){ const k=g.dir.x*g.line.x+g.dir.y*g.line.y, px=g.dir.x-k*g.line.x, py=g.dir.y-k*g.line.y, m=Math.hypot(px,py);
   if(m<Math.sin(STRAIGHT_DEG*Math.PI/180))return null; return [g.ghost,{x:g.ghost.x+px/m*0.7,y:g.ghost.y+py/m*0.7}]; }
@@ -365,7 +365,7 @@ let BR=0;
 function openBall(){
   const d=Math.min(280,window.innerWidth-60), dpr=window.devicePixelRatio||1; BR=d/2;
   bv.width=d*dpr; bv.height=d*dpr; bv.style.width=d+'px'; bv.style.height=d+'px'; bctx.setTransform(dpr,0,0,dpr,0,0);
-  $('popHint').textContent=S.mode==='quiz'?'点出所有能让白球停进黄圈的击点（'+F.POWERS.find(x=>x.k===S.quiz.power).name+'），再点一下取消；打叉的点这个力度目标球进不了':'点白球上的击球位置；蓝圈是定杆点；虚线圈外容易呲杆';
+  $('popHint').textContent=S.mode==='quiz'&&S.quiz&&S.quiz.revealed?'绿圈是正确答案。黄点是你选对的，红点是你多选的，只有绿圈没有黄点的是你漏选的；打叉的点这个力度目标球进不了':S.mode==='quiz'?'点出所有能让白球停进黄圈的击点（'+F.zoneOf(S.quiz.v)+' '+fmt(S.quiz.v)+' m/s），再点一下取消；打叉的点这个力度目标球进不了':'点白球上的击球位置；蓝圈是定杆点；虚线圈外容易呲杆';
   $('popDone').classList.toggle('hide',S.mode!=='quiz');
   $('ballPop').classList.remove('hide'); drawBall();
 }
@@ -423,9 +423,10 @@ function showInfo(){
   let t='切角 <b>'+Math.round(cutA)+'°</b> · 到目标球 <b>'+g.dist.toFixed(2)+' m</b>';
   { const st=stunNow(); t+=st.reach?' · 定杆点 <b>'+stunWord(st.h)+'</b>':' · 这个力度<b>定不住</b>'; }
   if(S.results&&!S.dirty){ 
-    if(S.mode==='free'&&S.results.sel){ const c=S.results.sel; t+='<br>'+tipName(S.tip)+' '+fmt(S.results.v)+' m/s'+(!(S.anim&&S.anim.done)?'，放开力度条出杆':'：'+(!c.impact?'这个力度白球<b>碰不到目标球</b>':(c.cueIn?'<b style="color:#ff5c5c">白球洗袋</b>':(S.zero?'3 秒内白球吃 <b>'+c.cueRails+'</b> 库':'白球吃 <b>'+c.cueRails+'</b> 库后停下'))+(c.objIn?'':'，目标球没进'))); } }
-  else if(S.mode==='free'&&barDrag){ const sp=presets(); t+='<br>'+tipName(S.tip)+' '+fmt(curSpeed(sp))+' m/s，放开出杆'; }
+    if(S.mode==='free'&&S.results.sel){ const c=S.results.sel; t+='<br>'+tipName(S.tip)+' '+F.zoneOf(S.results.v)+' '+fmt(S.results.v)+' m/s'+(!(S.anim&&S.anim.done)?'，放开力度条出杆':'：'+(!c.impact?'这个力度白球<b>碰不到目标球</b>':(c.cueIn?'<b style="color:#ff5c5c">白球洗袋</b>':(S.zero?'3 秒内白球吃 <b>'+c.cueRails+'</b> 库':'白球吃 <b>'+c.cueRails+'</b> 库后停下'))+(c.objIn?'':'，目标球没进'))); } }
+  else if(S.mode==='free'&&barDrag){ t+='<br>'+tipName(S.tip)+' '+F.zoneOf(curSpeed())+' '+fmt(curSpeed())+' m/s，放开出杆'; }
   else if(S.dirty&&!drag) t+='<br>计算中…';
+  if(S.results&&!S.dirty){ const rs=[S.results.sel,...Object.values(S.results.res||{})].filter(Boolean); if(rs.some(r=>r.maxVn>P.modelVn))t+='<br>这么大力撞库，路线只作参考'; }
   if(S.zero)t+='<br>台泥摩擦为 0：白球不会停，只画 3 秒';
   if(S.note)t+='<br>'+S.note;
   $('info').innerHTML=t;
@@ -433,9 +434,11 @@ function showInfo(){
 function syncSlider(){
   const bar=$('pbar'), h=view.ch, top=14, H=h-28; bar.style.height=h+'px';
   const y=u=>top+(1-(u+1)/2)*H;
-  $('tkL').style.top=y(U_STD.large)+'px'; $('tkM').style.top=y(0)+'px'; $('tkS').style.top=y(U_STD.small)+'px';
-  const u=S.mode==='quiz'&&S.quiz?U_STD[S.quiz.power]:S.u; $('knob').style.top=y(u)+'px';
-  const sp=S.results?S.results.sp:presets(); $('pval').textContent=fmt(curSpeed(sp))+' m/s';
+  const uL=uOfV(SPD.zoneLow), uH=uOfV(SPD.zoneHigh);
+  $('tkL').style.top=y((uH+1)/2)+'px'; $('tkM').style.top=y((uL+uH)/2)+'px'; $('tkS').style.top=y((uL-1)/2)+'px';
+  $('zbH').style.top=y(uH)+'px'; $('zbL').style.top=y(uL)+'px';
+  const u=S.mode==='quiz'&&S.quiz&&S.quiz.v?uOfV(S.quiz.v):S.u; $('knob').style.top=y(u)+'px';
+  $('pval').textContent=fmt(curSpeed())+' m/s';
 }
 let barDrag=false;
 function barSet(e){ const rc=$('pbar').getBoundingClientRect(), H=rc.height-28; let u=1-2*(e.clientY-rc.top-14)/H; u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; syncSlider(); S.dirty=true; showInfo(); }
@@ -460,42 +463,55 @@ function recalc(andPlay){ clearTimeout(recalcTimer); showInfo(); recalcTimer=set
 // ---------- 练习 ----------
 const rnd=(a,b)=>a+Math.random()*(b-a);
 // 力度固定以后，小力打不了太远：按力度限制白球到目标球、目标球到袋口的距离
-const QUIZ_LIM={small:[0.5,0.8],medium:[0.9,1.3],large:[1.2,1.6]};
-function makeQuizLayout(pw){ const [maxD,maxL]=QUIZ_LIM[pw]||QUIZ_LIM.large;
+// 速度越大，白球到目标球、目标球到袋口可以摆得越远；小力（0.9 m/s 以下）摆得更近，0.7 m/s 时约 0.28 m 和 0.35 m
+const quizLim=v=>v<0.9?[Math.max(0.2,0.4*v),Math.max(0.3,0.5*v)]:[Math.min(1.3,0.55*v),Math.min(1.6,0.7*v)];
+// 练习的力度在力度条上连续抽取：0.7–3.2 m/s（小力和中力，不出大力题），按力度条位置均匀。
+// 0.7 以下摆得再近，九个落点也挤在一起，几乎出不了答案稳定的题
+const QUIZ_U=[F.uOfSpeed(0.7),F.uOfSpeed(3.2)];
+function makeQuizLayout(v){ const [maxD,maxL]=quizLim(v||3);
   for(let tries=0;tries<200;tries++){
     const pid=Math.floor(Math.random()*6), pk=PK[pid], obj={x:rnd(0.25,P.W-0.25),y:rnd(0.2,P.H-0.2)};
     const lx=pk.aim.x-obj.x, ly=pk.aim.y-obj.y, ld=Math.hypot(lx,ly);
-    if(ld<0.25||ld>maxL)continue; if(pk.kind==='side'&&Math.abs(ly)/ld<0.6)continue;
-    const ca=rnd(-62,62)*Math.PI/180, dist=rnd(0.25,maxD), ux=lx/ld, uy=ly/ld, gx=obj.x-ux*2*P.R, gy=obj.y-uy*2*P.R;
+    if(ld<0.2||ld>maxL)continue; if(pk.kind==='side'&&Math.abs(ly)/ld<0.6)continue;
+    const ca=rnd(-62,62)*Math.PI/180, dist=rnd(Math.min(0.25,maxD*0.5),maxD), ux=lx/ld, uy=ly/ld, gx=obj.x-ux*2*P.R, gy=obj.y-uy*2*P.R;
     const c=Math.cos(ca), s=Math.sin(ca), cue={x:gx-(ux*c-uy*s)*dist,y:gy-(ux*s+uy*c)*dist};
     if(cue.x<0.08||cue.x>P.W-0.08||cue.y<0.08||cue.y>P.H-0.08)continue;
     return {layout:{cue,obj},pocket:pid};
   }
   return {layout:{cue:{x:1.05,y:0.8},obj:{x:1.95,y:0.42}},pocket:2};
 }
+function stableAt(q,zone,reach,v){
+  for(const t of STD){ const r=F.shoot(q.layout,PK[q.pocket],stdTip(t.key),v,P); if(r.maxVn>P.modelVn)return false;
+    const ok=r.objIn&&!r.cueIn&&Math.hypot(r.cueEnd.x-zone.x,r.cueEnd.y-zone.y)<=zone.r; if(ok!==reach.has(t.key))return false; }
+  return true; }
 function newQuiz(){
   $('qtext').textContent='出题中…'; toAim();
   setTimeout(()=>{
+    const qv=F.speedOfU(rnd(QUIZ_U[0],QUIZ_U[1])); S.quiz=null;
     for(let k=0;k<40;k++){
-      const pw=['small','medium','large'][Math.floor(Math.random()*3)], q=makeQuizLayout(pw); S.layout=q.layout; S.pocket=q.pocket;
-      S.quiz={power:pw}; compute(); const res=S.results.res, keys=Object.keys(res);
+      const q=makeQuizLayout(qv); S.layout=q.layout; S.pocket=q.pocket;
+      S.quiz={v:qv}; compute(); const res=S.results.res, keys=Object.keys(res);
       // 小力打得近；有个别击点目标球进不了也可以出题，那几个点打叉，不算答案
-      if(keys.some(x=>!res[x].impact)||keys.filter(x=>res[x].objIn).length<6)continue;
+      // 撞库太快（超出库边模型范围）的题不出
+      if(keys.some(x=>!res[x].impact||res[x].maxVn>P.modelVn)||keys.filter(x=>res[x].objIn).length<6)continue;
       const cands=keys.filter(x=>res[x].objIn&&!res[x].cueIn); if(cands.length<3)continue;
       const e=res[cands[Math.floor(Math.random()*cands.length)]].cueEnd;
       const zone={x:Math.min(Math.max(e.x+rnd(-.04,.04),0.1),P.W-0.1),y:Math.min(Math.max(e.y+rnd(-.04,.04),0.1),P.H-0.1),r:0.13};
       const reach=new Set(cands.filter(x=>Math.hypot(res[x].cueEnd.x-zone.x,res[x].cueEnd.y-zone.y)<=zone.r));
       if(reach.size<1||reach.size>4)continue;
-      S.quiz={zone,reach,picks:new Set(),revealed:false,t0:performance.now(),power:pw}; break;
+      // 力度差 5% 时答案也不变才出：真实球台上力度不可能完全一样
+      if(!stableAt(q,zone,reach,qv*0.95)||!stableAt(q,zone,reach,qv*1.05))continue;
+      S.quiz={zone,reach,picks:new Set(),revealed:false,t0:performance.now(),v:qv}; break;
     }
     if(!S.quiz||!S.quiz.zone){ newQuiz(); return; }
     $('qbtn').textContent='揭晓'; syncSlider(); updateQuizText(); draw(); showInfo();
   },10);
 }
 function updateQuizText(){
-  const q=S.quiz; if(!q)return; const pn=F.POWERS.find(x=>x.k===q.power).name; let t;
+  const q=S.quiz; if(!q)return; const pn=F.zoneOf(q.v)+' '+fmt(q.v)+' m/s'; let t;
   if(!q.revealed) t='<b>'+pn+'</b> · 点白球选击点，哪些让白球停进黄圈？已选 '+q.picks.size+' 个';
-  else { const ok=setEq(q.picks,q.reach); t=(ok?'<b style="color:#3ddc84">全对</b>':'<b style="color:#ff5c5c">有错</b>，点白球看对错')+' · '+(q.time/1000).toFixed(1)+' 秒 · 累计全对 '+S.stats.perfect+'/'+S.stats.n; }
+  else { const ok=setEq(q.picks,q.reach), names=STD.filter(x=>q.reach.has(x.key)).map(x=>tipName(stdTip(x.key))).join('、');
+    t=(ok?'<b style="color:#3ddc84">全对</b>':'<b style="color:#ff5c5c">有错</b>')+' · 正确：<b>'+names+'</b> · '+(q.time/1000).toFixed(1)+' 秒 · 累计全对 '+S.stats.perfect+'/'+S.stats.n; }
   $('qtext').innerHTML=t;
 }
 const setEq=(a,b)=>a.size===b.size&&[...a].every(x=>b.has(x));
@@ -551,10 +567,10 @@ if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const 
       { const g=F.ghostDir(S.layout,PK[S.pocket],P), t9=sepLine(g), cut=F.cutAngle(S.layout,PK[S.pocket],P); n++;
         if(t9){ const vx=t9[1].x-t9[0].x, vy=t9[1].y-t9[0].y; if(vx*g.dir.x+vy*g.dir.y<=0||Math.abs(vx*g.line.x+vy*g.line.y)>1e-9)bad++; } else if(cut>=STRAIGHT_DEG)bad++; }
       // 定杆点：打在蓝圈上，白球碰完的方向应贴着 90° 线（恢复系数让它差几度；切角很小时差得多，不查）
-      if(!z){ S.u=U_STD.large; const st=stunNow(), g=F.ghostDir(S.layout,PK[S.pocket],P), t9=sepLine(g);
+      if(!z){ S.u=uOfV(4); const st=stunNow(), g=F.ghostDir(S.layout,PK[S.pocket],P), t9=sepLine(g);
         if(st.reach&&t9&&F.cutAngle(S.layout,PK[S.pocket],P)>=20){ S.tip={h:st.h,s:0}; S.dirty=true; compute(); const c=S.results.sel, i=c.cuePath.findIndex(q=>q.mark==='impact'), a=c.cuePath[i], b=c.cuePath.find((q,k)=>k>i&&Math.hypot(q.x-a.x,q.y-a.y)>0.15);
           if(b){ n++; const d1=Math.atan2(b.y-a.y,b.x-a.x), d2=Math.atan2(t9[1].y-t9[0].y,t9[1].x-t9[0].x); let e=Math.abs(d1-d2)*180/Math.PI; if(e>180)e=360-e; if(e>7){bad++; console.warn('stun off',e.toFixed(1));} } } }
-      for(const u of [U_STD.small,0,U_STD.large]){ S.u=u; S.tip={h:0,s:0}; S.dirty=true; compute();
+      for(const u of [uOfV(0.6),0,uOfV(4)]){ S.u=u; S.tip={h:0,s:0}; S.dirty=true; compute();
         for(const t of STD){ const r=S.results.res[t.key]; n++; if(!r.cuePath.length||r.cuePath.some(p=>!isFinite(p.x)||!isFinite(p.y)))bad++; }
         S.tip=F.clampTip(0.3,-0.2,P); S.dirty=true; compute(); n++;
         const s0=S.camS; for(const cs of [0,0.157,0.5,0.8,1]){ S.camS=cs; draw(); const c=S.results.sel; if(c){ S.anim={frames:c.frames,i:c.frames.length,t0:0,done:true}; draw(); S.anim=null; } } S.camS=s0; } } }

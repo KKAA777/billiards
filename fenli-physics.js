@@ -15,8 +15,10 @@ const BASE = {
   eBall: 0.95,               // 球与球恢复系数（范围 0.92–0.98）
   throwA: 9.951e-3, throwB: 0.108, throwC: 1.088, // 球间摩擦 μ = a + b·e^(−c·滑速)
   eRail: 0.90,               // 库边恢复系数（Dr. Dave 范围 0.6–0.9）。取 0.90 时，滚动的球直着吃库，
-                             // 重新滚起来后保留约 57% 的速度（Dr. Dave：损失约一半；AZBilliards 球友实测保留 52%、55%）
-  muRail: 0.14,              // 球与库边摩擦系数（Mathavan 等 2010）
+                             // 重新滚起来后保留约 53% 的速度（Dr. Dave：损失约一半；AZBilliards 球友实测保留 52%、55%）
+  eRailV0: 2.5, eRailDrop: 0.02, eRailMin: 0.5, // 垂直撞库速度超过 2.5 m/s 时，恢复系数每多 1 m/s 降 0.02，最低 0.5：按论坛上职业开球跑 4–5.5 个台长的说法拟合，不是实测
+  modelVn: 2.5,              // Mathavan 模型作者给的适用范围：垂直撞库速度 2.5 m/s 以内
+  muRail: 0.25,               // 库边摩擦：按公开的加塞颗星数拟合（Dr. Dave 横台 1/3、2/3、满塞约 1、2、3 颗星；PoolDawg 三颗星法则），不是实测值
   cushionH: 0.0363,          // 库边鼻子（接触点）离台面高度：球直径的 63.5%（WPA 标准 62.5–64.5%）
   squirtDeg: 2.5,            // 打 0.5R 侧塞时白球偏移角（常见杆 1–3°）
   hHigh: 0.45, hSide: 0.35, tipMax: 0.5, // 杆位：高/低杆 0.45R，左右塞 0.35R，合计不超过 0.5R
@@ -46,11 +48,16 @@ function tipOffset(p, height, side) {
   if (m > p.tipMax) { h *= p.tipMax / m; s *= p.tipMax / m; }
   return { h, s };
 }
-// 力度：中力固定 1.34 m/s（3 mph，Dr. Dave 实测"中等力度"2–4 mph 的中间值），与球型和距离无关；
-// 小力 0.67 m/s（"慢速"1–2 mph 的中间），大力 2.55 m/s（"快速"4–7 mph 的中间）。
-const SPEED = { small: 0.67, medium: 1.34, large: 2.55, min: 0.40, max: 4.5 };
-function mediumSpeed() { return { v: SPEED.medium, capped: false, raw: SPEED.medium }; }
-function powerSpeeds() { return { small: SPEED.small, medium: SPEED.medium, large: SPEED.large, capped: false, raw: SPEED.medium }; }
+// 力度：一根连续的力度条，数值是白球出杆后的速度（球速，不是杆速）。
+// 天花板 6.0 m/s：高手大力杆速约 4.5 m/s（Kornfeind 等 2015，见 Pan 等 2020 引用），打中杆时球速约为杆速的 1.33 倍
+// （杆重约 0.54 kg、球 0.17 kg、杆头恢复系数约 0.75 时 (1+e)·M/(M+m) ≈ 1.33），约 6 m/s；开球 11–13 m/s 是绝对上限，不在练习范围。
+// 分区（Dr. Dave 常见球速表 ?p=2486）：小力 0.9 以下，中力 0.9–3.2，大力 3.2 以上；条的正中是 2.0 m/s，最低 0.3 m/s。
+// 力度条位置 u∈[−1,1] 和速度换算：上半段 2.0×3^u，下半段 2.0×(2.0/0.3)^u（两段各自按比例均匀）。
+const SPEED = { min: 0.30, mid: 2.0, max: 6.0, zoneLow: 0.9, zoneHigh: 3.2 };
+const LN_UP = Math.log(SPEED.max / SPEED.mid), LN_DN = Math.log(SPEED.mid / SPEED.min);
+function speedOfU(u) { u = Math.max(-1, Math.min(1, u)); return SPEED.mid * Math.exp(u * (u >= 0 ? LN_UP : LN_DN)); }
+function uOfSpeed(v) { const r = Math.log(Math.max(SPEED.min, Math.min(SPEED.max, v)) / SPEED.mid); return r / (r >= 0 ? LN_UP : LN_DN); }
+function zoneOf(v) { return v < SPEED.zoneLow ? '小力' : v < SPEED.zoneHigh ? '中力' : '大力'; }
 // 定杆点：中杆线上的击球高度（单位 R，负数是低杆），让白球滑到目标球那一刻正好不转。
 // 滑动阶段只受台泥摩擦：v = v0 − μg·t，Rω = 2.5·v0·h + 2.5·μg·t；ω 归零时走过的距离等于 dist，
 // 解得 h = −1 + √(1 − 2·dist·μ·g / v0²)。reach=false 表示这个力度最低杆也定不住（或超出防呲杆圈）。
@@ -62,7 +69,7 @@ function stunTip(dist, v0, p) {
   const h = -1 + Math.sqrt(1 - q);
   return h < -p.tipMax ? { h: -p.tipMax, reach: false } : { h, reach: true };
 }
-function ballState(x, y) { return { x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true, pocket: -1, rails: 0, log: null }; }
+function ballState(x, y) { return { x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true, pocket: -1, rails: 0, log: null, maxVn: 0 }; }
 
 function strike(b, dir, speed, tip, p) {
   // 侧塞造成白球偏移（squirt）：左塞往右偏
@@ -122,7 +129,9 @@ function railHit(b, n, p) {
   const N = 300, dP = vy / N; let W = 0, guard = 0;
   while (vy > 0 && guard++ < 20 * N) { W += dP * vy * cs; step(dP); }
   // 回弹：库边做的功达到 e² × 压缩阶段的功为止
-  const target = p.eRail * p.eRail * W; let Wr = 0; guard = 0;
+  const vn0 = b.vx * n.x + b.vy * n.y, eEff = vn0 > p.eRailV0 ? Math.max(p.eRailMin, p.eRail - p.eRailDrop * (vn0 - p.eRailV0)) : p.eRail;
+  b.lastVn = vn0; if (vn0 > (b.maxVn || 0)) b.maxVn = vn0;
+  const target = eEff * eEff * W; let Wr = 0; guard = 0;
   while (Wr < target && guard++ < 20 * N) {
     const dW = dP * Math.abs(vy) * cs;
     if (Wr + dW >= target) { if (Math.abs(vy) > 1e-9) step((target - Wr) / (Math.abs(vy) * cs)); break; }
@@ -137,7 +146,7 @@ function walls(b, p, pks, t) {
   const R = p.R, d = p.cornerMouth / Math.SQRT2, hs = p.sideMouth / 2;
   const inCornerX = b.x < d || b.x > p.W - d, inCornerY = b.y < d || b.y > p.H - d;
   const inSide = Math.abs(b.x - p.W / 2) < hs;
-  const hit = (rail, n) => { const r0 = b.rails; railHit(b, n, p); if (b.log && b.rails > r0) b.log.push({ rail, x: b.x, y: b.y, t: t || 0 }); };
+  const hit = (rail, n) => { const r0 = b.rails; railHit(b, n, p); if (b.log && b.rails > r0) b.log.push({ rail, x: b.x, y: b.y, t: t || 0, vn: b.lastVn }); };
   if (b.y < R) {
     if (inCornerX || inSide) return pocketIt(b, pks);
     b.y = 2 * R - b.y; hit(0, { x: 0, y: -1 });
@@ -266,6 +275,7 @@ function simulate(layout, shot, p, opts) {
     cueEnd: { x: cb.x, y: cb.y }, cueIn: !cb.on, cuePocket: cb.pocket,
     objIn: ob ? !ob.on : false, objPocket: ob ? ob.pocket : -1, objEnd: ob ? { x: ob.x, y: ob.y } : null,
     cueRails: cb.rails, objRails: ob ? ob.rails : 0, cueRailHits: cb.log, objRailHits: ob ? ob.log : null,
+    cueMaxVn: cb.maxVn || 0, objMaxVn: ob ? ob.maxVn || 0 : 0, maxVn: Math.max(...balls.filter(Boolean).map(q => q.maxVn || 0)),
     stopped: t < tMax, time: t
   };
 }
@@ -315,7 +325,6 @@ function solveAim(layout, pocket, speed, tip, p) {
   return { dir: { x: Math.cos(th), y: Math.sin(th) }, ok: ef !== null && Math.abs(ef) < 0.002, adjustDeg: (th - base) * 180 / Math.PI };
 }
 const HEIGHTS = [{ k: 1, name: '高杆' }, { k: 0, name: '中杆' }, { k: -1, name: '低杆' }];
-const POWERS = [{ k: 'small', name: '小力' }, { k: 'medium', name: '中力' }, { k: 'large', name: '大力' }];
 const SIDES = [{ k: 1, name: '左塞' }, { k: 0, name: '不加塞' }, { k: -1, name: '右塞' }];
 // tip 可以是 {h, s}（单位 R）或标准杆位编号 height/side
 function shoot(layout, pocket, tip, speed, p) {
@@ -325,5 +334,5 @@ function shoot(layout, pocket, tip, speed, p) {
   return r;
 }
 function clampTip(h, s, p) { const m = hyp(h, s); return m > p.tipMax ? { h: h * p.tipMax / m, s: s * p.tipMax / m } : { h, s }; }
-root.FenliPhysics = { BASE, makeParams, pockets, tipOffset, railHit, mediumSpeed, powerSpeeds, stunTip, SPEED, simulate, ghostDir, cutAngle, solveAim, shoot, clampTip, HEIGHTS, POWERS, SIDES };
+root.FenliPhysics = { BASE, makeParams, pockets, tipOffset, railHit, stunTip, SPEED, speedOfU, uOfSpeed, zoneOf, simulate, ghostDir, cutAngle, solveAim, shoot, clampTip, HEIGHTS, SIDES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
