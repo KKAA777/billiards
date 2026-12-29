@@ -198,7 +198,7 @@ function lookCam(E,T,up,cx,cy){ const Fw=norm(sub(T,E)), Rt=norm(cross(Fw,up)), 
 // 但画面仍然转到出杆方向朝上、你的左手边在画面左边。低处时镜头始终在白球后面的出杆线上。
 function aimCam(){ if(S.frozenCam)return S.frozenCam;
   const c=S.layout.cue, d=shotDir(), s=S.camS, e=ease(s), f=focal();
-  const rho=Math.hypot(P.W/2+FRAME,P.H/2+FRAME), rTop=rho*f/(Math.min(view.cw,view.ch)/2)*1.02;
+  const hw=P.W/2+FRAME, hh=P.H/2+FRAME, exUp=hw*Math.abs(d.x)+hh*Math.abs(d.y), exSide=hw*Math.abs(d.y)+hh*Math.abs(d.x), rTop=Math.max(exSide/(view.cw/2),exUp/(view.ch/2))*f*1.04;
   const w=Math.pow(Math.max(0,(s-0.3)/0.7),2), A=v3(c.x+d.x*CAM.ahead,c.y+d.y*CAM.ahead,0), T=v3(A.x+(P.W/2-A.x)*w, A.y+(P.H/2-A.y)*w, 0);
   const phi=CAM.phi0+(Math.PI/2-CAM.phi0)*s, r=CAM.r0+(rTop-CAM.r0)*e;
   const E=v3(T.x-d.x*r*Math.cos(phi), T.y-d.y*r*Math.cos(phi), r*Math.sin(phi));
