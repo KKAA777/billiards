@@ -378,7 +378,7 @@ function toAim(){ S.anim=null; S.stroke=null; syncViewBtn(); }
 function syncViewBtn(){ $('replayBtn').classList.toggle('hide',!(S.anim&&S.anim.done&&!S.stroke)); }
 // ---------- 文字 ----------
 const fmt=v=>v.toFixed(1);
-function tipName(t){ const h=t.h>0.15?'高杆':t.h<-0.15?'低杆':'中杆', s=t.s>0.1?'左塞':t.s<-0.1?'右塞':''; return h+s; }
+function tipName(t){ const h=t.h>0.15?'高杆':t.h<-0.15?'低杆':t.h>0.05?'中杆略高':t.h<-0.05?'中杆略低':'中杆', s=t.s>0.1?'左塞':t.s<-0.1?'右塞':''; return h+s; }
 const RAILW4=['下长库','右短库','上长库','左短库'];
 function aimWord(){ const a=T5.aimReading(S.layout.cue,shotDir(),P); return a?RAILW4[a.rail]+' '+f1(a.at):'—'; }
 function speedWord(v){ return S.big?fmt(v)+' m/s（仅供参考）':F.zoneOf(v)+' '+fmt(v)+' m/s'; }
