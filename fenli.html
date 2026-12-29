@@ -46,7 +46,8 @@ dialog .close{float:right}
 .pbar .knob{position:absolute;left:9px;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:#f7f5ee;box-shadow:0 1px 4px #000a;pointer-events:none}
 .pbar .val{position:absolute;left:0;width:46px;text-align:center;font-size:11px;color:var(--text);pointer-events:none}
 .cvwrap{position:relative}
-.viewbtn{position:absolute;top:8px;right:8px;background:#0b1412cc;color:var(--text)}
+.vbtns{position:absolute;top:8px;right:8px;display:flex;gap:6px}
+.vbtns .chip{background:#0b1412cc;color:var(--text)}
 .powers{display:flex;gap:6px;justify-content:center;align-items:center}
 #ballPop{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:5}
 #ballPop canvas{border-radius:50%}
@@ -61,7 +62,7 @@ dialog .close{float:right}
     <span class="title">分离角练习 · 中式八球</span>
     <div class="seg" id="modeSeg"><button data-m="free" class="on">摆球看</button><button data-m="quiz">练习</button></div>
   </div>
-  <div class="stage"><div class="cvwrap"><canvas id="cv"></canvas><button class="chip viewbtn" id="viewBtn">俯视</button></div><div class="pbar" id="pbar" aria-label="力度：中间是中力，往上越大，往下越小"><div class="track"></div><div class="tick" id="tkL" style="left:30px">大</div><div class="tick" id="tkM" style="left:30px">中</div><div class="tick" id="tkS" style="left:30px">小</div><div class="knob" id="knob"></div><div class="val" id="pval" style="top:-2px"></div></div></div>
+  <div class="stage"><div class="cvwrap"><canvas id="cv"></canvas><div class="vbtns"><button class="chip hide" id="replayBtn">重放</button><button class="chip" id="viewBtn">俯视</button></div></div><div class="pbar" id="pbar" aria-label="力度：中间是中力，往上越大，往下越小"><div class="track"></div><div class="tick" id="tkL" style="left:30px">大</div><div class="tick" id="tkM" style="left:30px">中</div><div class="tick" id="tkS" style="left:30px">小</div><div class="knob" id="knob"></div><div class="val" id="pval" style="top:-2px"></div></div></div>
   <div class="info" id="info"></div>
   <div class="quizbar hide" id="quizbar"><span id="qtext"></span><button class="big" id="qbtn">揭晓</button></div>
   <div class="foot">
@@ -74,7 +75,7 @@ dialog .close{float:right}
 <dialog id="help">
   <button class="chip close" id="helpClose">关闭</button>
   <h3>怎么用</h3>
-  <p><b>视角：</b>每次出杆前，画面都从白球后面看出去，和你趴在台边瞄准时看到的一样；左上角的小图是俯视的缩略图，已经转到出杆方向朝上。放开力度条（或点目标球）就出杆，镜头升到正上方，看白球的路线。</p>
+  <p><b>视角：</b>每次出杆前，画面都从白球后上方看出去，比趴着瞄准时高一些，只为看清左塞、右塞朝哪边（瞄准由页面自动补偿）；左上角的小图是俯视的缩略图，已经转到出杆方向朝上。放开力度条（或点目标球）就出杆，镜头先留在原处看球滚，两颗球都停下后才升到正上方。俯视时点右上角“重放”，球会从头再跑一遍。</p>
   <p>右上角“俯视”切到俯视图：拖动白球和目标球摆位置，点袋口换袋；“回到白球”回到瞄准视角。轻点白球会放大，点白球上的击球位置，就按那一点出杆；红点是当前击点。球台右边的力度条上下拖：正中间是中力，越往上力越大，越往下力越小，连续变化，放开就出杆。</p>
   <p>“全部 9 点”同时画出 9 个标准击点（高、中、低 × 左塞、不加、右塞）在当前力度下的白球路线：橙色是高杆，白色是中杆，蓝色是低杆；实线不加塞，长虚线左塞，点线右塞。黄色虚线是 90° 分离线（从假想球的位置出发，垂直于进球线）。</p>
   <p><b>力度怎么定：</b>中力按“中杆击球、白球碰到目标球时前旋不超过自然滚动的 20%”算出，这时白球基本沿 90° 线分离。距离越远，中力越大，最多 5 m/s；力度条往上最多到中力的 2.5 倍（不超过 8 m/s），往下最少到 0.4 倍；条上的“小”“大”刻度是中力的 0.5 倍和 1.7 倍，练习题只用小、中、大这三档。</p>
@@ -142,7 +143,7 @@ function compute(){
 }
 // ---------- 俯视图（出杆后） ----------
 function draw(){
-  if(S.fly){ const t=(performance.now()-S.fly.t0)/S.fly.dur; if(t>=1){ S.fly=null; S.view='top'; syncViewBtn(); showInfo(); } else { draw3D(mixCam(S.fly.from,topCam(),ease(t))); return; } }
+  if(S.fly){ const t=Math.max(0,(performance.now()-S.fly.t0)/S.fly.dur); if(t>=1){ S.fly=null; S.view='top'; syncViewBtn(); showInfo(); } else { draw3D(mixCam(S.fly.from,topCam(),ease(t))); return; } }
   if(S.view==='aim'){ draw3D(aimCam()); return; }
   draw2D();
 }
@@ -186,7 +187,7 @@ function path(pts,col,w,al,d){ if(!pts||pts.length<2)return; ctx.globalAlpha=al;
 function endDot(r,col,al){ ctx.globalAlpha=al; if(r.cueIn){ const k=PK[r.cuePocket]; const [x,y]=w2s(k.x,k.y); ctx.strokeStyle='#ff5c5c'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-5,y-5);ctx.lineTo(x+5,y+5);ctx.moveTo(x+5,y-5);ctx.lineTo(x-5,y+5);ctx.stroke(); } else { const [x,y]=w2s(r.cueEnd.x,r.cueEnd.y); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,3.2,0,7); ctx.fill(); } ctx.globalAlpha=1; }
 function ball(p,col){ const [x,y]=w2s(p.x,p.y), r=Math.max(P.R*view.sc,6); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=1; ctx.stroke(); }
 // ---------- 第一人称（打之前，永远从白球后面看） ----------
-const CAM={back:0.42,height:0.26,ahead:1.2,hfov:60};
+const CAM={back:0.55,height:0.62,ahead:1.0,hfov:60};
 const ZC=0.037, ZR=0.045, RAILW=0.05, FRAME=0.17;
 const v3=(x,y,z)=>({x,y,z}), sub=(a,b)=>v3(a.x-b.x,a.y-b.y,a.z-b.z), dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
 const cross=(a,b)=>v3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x), neg=a=>v3(-a.x,-a.y,-a.z);
@@ -196,7 +197,7 @@ function shotDir(){ return S.aimDir||F.ghostDir(S.layout,PK[S.pocket],P).dir; }
 function focal(){ return (view.cw/2)/Math.tan(CAM.hfov*Math.PI/360); }
 function lookCam(E,T,up,cx,cy){ const Fw=norm(sub(T,E)), Rt=norm(cross(Fw,up)), U=cross(Rt,Fw); return {E,Rt,U,F:Fw,f:focal(),cx,cy}; }
 function aimCam(){ const c=S.layout.cue, d=shotDir();
-  return lookCam(v3(c.x-d.x*CAM.back,c.y-d.y*CAM.back,CAM.height), v3(c.x+d.x*CAM.ahead,c.y+d.y*CAM.ahead,0), v3(0,0,1), view.cw/2, view.ch*0.25); }
+  return lookCam(v3(c.x-d.x*CAM.back,c.y-d.y*CAM.back,CAM.height), v3(c.x+d.x*CAM.ahead,c.y+d.y*CAM.ahead,0), v3(0,0,1), view.cw/2, view.ch*0.32); }
 function topCam(){ const f=focal(), [cx,cy]=w2s(P.W/2,P.H/2); return lookCam(v3(P.W/2,P.H/2,f/view.sc), v3(P.W/2,P.H/2,0), view.portrait?v3(-1,0,0):v3(0,1,0), cx, cy); }
 function m2q(r){ const m00=r[0].x,m01=r[0].y,m02=r[0].z,m10=r[1].x,m11=r[1].y,m12=r[1].z,m20=r[2].x,m21=r[2].y,m22=r[2].z, tr=m00+m11+m22; let s;
   if(tr>0){s=Math.sqrt(tr+1)*2; return [s/4,(m21-m12)/s,(m02-m20)/s,(m10-m01)/s];}
@@ -323,22 +324,24 @@ bv.addEventListener('click',e=>{
 $('ballPop').addEventListener('click',e=>{ if(e.target===$('ballPop'))closeBall(); });
 $('popDone').onclick=closeBall;
 // ---------- 出杆：白球视角 → 送杆 → 镜头升到俯视 ----------
-function loop(){ const step=()=>{ if(S.anim){ S.anim.i=Math.floor((performance.now()-S.anim.t0)/1000*60); if(S.anim.i>=S.anim.frames.length)S.anim.done=true; }
+function loop(){ const step=()=>{ if(S.anim){ S.anim.i=Math.floor((performance.now()-S.anim.t0)/1000*60); if(S.anim.i>=S.anim.frames.length)S.anim.done=true; if(S.anim.done&&S.pendingTop){ S.pendingTop=false; S.fly={t0:performance.now()+450,dur:900,from:aimCam()}; S.view='fly'; syncViewBtn(); } }
     draw(); if((S.anim&&!S.anim.done)||S.fly||S.stroke) requestAnimationFrame(step); else { if(S.anim)S.anim=null; draw(); } };
   requestAnimationFrame(step); }
 function play(){ if(!S.results||S.dirty)compute(); const c=S.results.sel; if(!c)return; S.anim={frames:c.frames,i:0,t0:performance.now()}; loop(); }
 function shot(){
   if(!S.results||S.dirty)compute(); if(!S.results.sel)return;
   if(S.view!=='aim'){ toAim(); }
-  S.anim=null; S.fly=null; S.stroke={t0:performance.now()};
+  S.anim=null; S.fly=null; S.stroke={t0:performance.now()}; syncViewBtn();
   const go=()=>{ const t=(performance.now()-S.stroke.t0)/1000; if(t<0.24){ draw(); requestAnimationFrame(go); return; }
-    S.stroke=null; S.fly={t0:performance.now(),dur:900,from:aimCam()}; S.view='fly'; syncViewBtn(); play(); };
+    S.stroke=null; S.pendingTop=true; syncViewBtn(); play(); };
   requestAnimationFrame(go);
 }
+$('replayBtn').onclick=()=>{ if(S.view!=='top'||S.fly||S.stroke)return; if(S.dirty)compute(); play(); };
 function flyTop(){ S.anim=null; S.fly={t0:performance.now(),dur:800,from:aimCam()}; S.view='fly'; syncViewBtn(); loop(); }
-function toAim(){ S.view='aim'; S.anim=null; S.fly=null; S.stroke=null; syncViewBtn(); }
-function syncViewBtn(){ const b=$('viewBtn'); b.textContent=S.view==='top'?'回到白球':'俯视'; b.classList.toggle('hide',S.view==='fly'); }
-$('viewBtn').onclick=()=>{ if(S.fly||S.stroke)return; if(S.view==='top')toAim(); else { S.view='top'; S.anim=null; if(needAll()&&S.results&&!S.results.full)S.dirty=true; if(S.dirty)compute(); syncViewBtn(); } draw(); showInfo(); };
+function toAim(){ S.view='aim'; S.anim=null; S.fly=null; S.stroke=null; S.pendingTop=false; syncViewBtn(); }
+function syncViewBtn(){ const b=$('viewBtn'); b.textContent=S.view==='top'?'回到白球':'俯视'; b.classList.toggle('hide',S.view==='fly'||!!S.stroke);
+  $('replayBtn').classList.toggle('hide',!(S.view==='top'&&S.mode==='free'&&!S.fly)); }
+$('viewBtn').onclick=()=>{ if(S.fly||S.stroke)return; if(S.view==='top')toAim(); else if(S.pendingTop&&S.anim&&!S.anim.done){ S.pendingTop=false; S.view='top'; syncViewBtn(); showInfo(); return; } else { S.view='top'; S.anim=null; if(needAll()&&S.results&&!S.results.full)S.dirty=true; if(S.dirty)compute(); syncViewBtn(); } draw(); showInfo(); };
 const fmt=v=>v.toFixed(1);
 function tipName(t){ const h=t.h>0.15?'高杆':t.h<-0.15?'低杆':'中杆', s=t.s>0.1?'左塞':t.s<-0.1?'右塞':''; return h+s; }
 function showInfo(){
@@ -370,7 +373,7 @@ $('zeroBtn').onclick=()=>{ S.zero=!S.zero; $('zeroBtn').classList.toggle('on',S.
 $('helpBtn').onclick=()=>$('help').showModal(); $('helpClose').onclick=()=>$('help').close();
 $('modeSeg').onclick=e=>{ const b=e.target.closest('button'); if(b&&b.dataset.m!==S.mode)setMode(b.dataset.m); };
 function setMode(m){
-  S.mode=m; S.anim=null; S.fly=null; S.stroke=null; for(const x of $('modeSeg').children)x.classList.toggle('on',x.dataset.m===m);
+  S.mode=m; S.anim=null; S.fly=null; S.stroke=null; S.pendingTop=false; for(const x of $('modeSeg').children)x.classList.toggle('on',x.dataset.m===m);
   $('quizbar').classList.toggle('hide',m!=='quiz'); $('allBtn').classList.toggle('hide',m==='quiz'); $('zeroBtn').classList.toggle('hide',m==='quiz');
   toAim();
   if(m==='quiz'){ if(S.zero){S.zero=false;$('zeroBtn').classList.remove('on');P=F.makeParams(false);PK=F.pockets(P);} S.saved={layout:JSON.parse(JSON.stringify(S.layout)),pocket:S.pocket}; newQuiz(); }
