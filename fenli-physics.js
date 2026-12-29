@@ -18,7 +18,7 @@ const BASE = {
   muRail: 0.14,              // 球与库边摩擦系数
   squirtDeg: 2.5,            // 打 0.5R 侧塞时白球偏移角（常见杆 1–3°）
   hHigh: 0.45, hSide: 0.35, tipMax: 0.5, // 杆位：高/低杆 0.45R，左右塞 0.35R，合计不超过 0.5R
-  stunRoll: 0.20             // 中力定义：中杆击到目标球时前旋不超过自然滚动的 20%
+  stunRoll: 0.20             // 旧定义（已不用）：中杆击到目标球时前旋不超过自然滚动的 20%
 };
 const hyp = Math.hypot;
 function makeParams(zeroCloth) {
@@ -44,16 +44,21 @@ function tipOffset(p, height, side) {
   if (m > p.tipMax) { h *= p.tipMax / m; s *= p.tipMax / m; }
   return { h, s };
 }
-// 中力：中杆打出去，到目标球时前旋 ≤ stunRoll×自然滚动所需速度（解析式，忽略滑动阶段的滚动阻力）
-function mediumSpeed(dist, p) {
-  const k = p.stunRoll, mu = BASE.muS; // 零摩擦对照时仍用真实台泥定义的力度
-  const c = k / (2.5 + k) - (k * k) / (2 * (2.5 + k) * (2.5 + k));
-  const v = Math.sqrt(Math.max(dist, 0.05) * mu * G / c);
-  return { v: Math.min(Math.max(v, 1.0), 5.0), capped: v > 5.0, raw: v };
-}
-function powerSpeeds(dist, p) {
-  const m = mediumSpeed(dist, p);
-  return { small: Math.max(0.5, m.v * 0.5), medium: m.v, large: Math.min(8, m.v * 1.7), capped: m.capped, raw: m.raw };
+// 力度：中力固定 1.34 m/s（3 mph，Dr. Dave 实测"中等力度"2–4 mph 的中间值），与球型和距离无关；
+// 小力 0.67 m/s（"慢速"1–2 mph 的中间），大力 2.55 m/s（"快速"4–7 mph 的中间）。
+const SPEED = { small: 0.67, medium: 1.34, large: 2.55, min: 0.40, max: 4.5 };
+function mediumSpeed() { return { v: SPEED.medium, capped: false, raw: SPEED.medium }; }
+function powerSpeeds() { return { small: SPEED.small, medium: SPEED.medium, large: SPEED.large, capped: false, raw: SPEED.medium }; }
+// 定杆点：中杆线上的击球高度（单位 R，负数是低杆），让白球滑到目标球那一刻正好不转。
+// 滑动阶段只受台泥摩擦：v = v0 − μg·t，Rω = 2.5·v0·h + 2.5·μg·t；ω 归零时走过的距离等于 dist，
+// 解得 h = −1 + √(1 − 2·dist·μ·g / v0²)。reach=false 表示这个力度最低杆也定不住（或超出防呲杆圈）。
+function stunTip(dist, v0, p) {
+  const mu = p.muS;
+  if (mu === 0) return { h: 0, reach: true };
+  const q = 2 * dist * mu * G / (v0 * v0);
+  if (q >= 1) return { h: -p.tipMax, reach: false };
+  const h = -1 + Math.sqrt(1 - q);
+  return h < -p.tipMax ? { h: -p.tipMax, reach: false } : { h, reach: true };
 }
 function ballState(x, y) { return { x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true, pocket: -1, rails: 0 }; }
 
@@ -271,5 +276,5 @@ function shoot(layout, pocket, tip, speed, p) {
   return r;
 }
 function clampTip(h, s, p) { const m = hyp(h, s); return m > p.tipMax ? { h: h * p.tipMax / m, s: s * p.tipMax / m } : { h, s }; }
-root.FenliPhysics = { BASE, makeParams, pockets, tipOffset, mediumSpeed, powerSpeeds, simulate, ghostDir, cutAngle, solveAim, shoot, clampTip, HEIGHTS, POWERS, SIDES };
+root.FenliPhysics = { BASE, makeParams, pockets, tipOffset, mediumSpeed, powerSpeeds, stunTip, SPEED, simulate, ghostDir, cutAngle, solveAim, shoot, clampTip, HEIGHTS, POWERS, SIDES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

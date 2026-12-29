@@ -21,10 +21,11 @@ async function update(){let result,action;listeners.get('message')({data:{type:'
 const page=()=>dispatch('fetch',{url:scope,mode:'navigate',method:'GET'});
 (async()=>{
  await dispatch('install');await dispatch('activate');assert.equal(cacheMap.size,1);
- const count=fetchCount;let app=await page();assert(app.ok);const html=await app.text();assert(html.includes('<title>Billiards</title>')&&html.includes('globalThis.Physics')&&html.includes('release 1'));
+ const count=fetchCount;let app=await page();assert(app.ok);const html=await app.text();assert(html.includes('<title>Billiards</title>')&&html.includes('./fenli.html')&&html.includes('./lab.html?m=spin')&&html.includes('release 1'),'scope root must serve the menu');
  assert.equal(fetchCount,count,'online launch must not fetch app files');
  offline=true;assert((await (await page()).text()).includes('release 1'));
  const fen=await dispatch('fetch',{url:scope+'fenli.html?v=9',mode:'navigate',method:'GET'});assert((await fen.text()).includes('分离角练习'),'separation-angle page must be served offline');
+ const lab=await dispatch('fetch',{url:scope+'lab.html?m=spin',mode:'navigate',method:'GET'});assert((await lab.text()).includes('globalThis.Physics'),'old lab page must be served offline');
  for(const asset of ['fenli-physics.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']){const res=await dispatch('fetch',{url:scope+asset,mode:'no-cors',method:'GET'});assert(res.ok);}
  assert.equal(fetchCount,count,'offline launch reads complete cache without network');
  assert.equal(await update(),false);assert((await (await page()).text()).includes('release 1'));

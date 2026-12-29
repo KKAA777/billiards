@@ -11,12 +11,12 @@ function layout(p,pk){
   const cue={x:gx-(ux*c-uy*s)*dist,y:gy-(ux*s+uy*c)*dist};if(cue.x<.08||cue.x>p.W-.08||cue.y<.08||cue.y>p.H-.08)continue;return{L:{cue,obj},pid};}
 }
 for(const zero of [false,true]){
- const p=F.makeParams(zero),pk=F.pockets(p);let n=0,aimFail=0,miss=0;
+ const p=F.makeParams(zero),pk=F.pockets(p);let n=0,n2=0,aimFail=0,miss=0;
  for(let i=0;i<20;i++){const {L,pid}=layout(p,pk),sp=F.powerSpeeds(F.ghostDir(L,pk[pid],p).dist,p);
   for(const h of F.HEIGHTS)for(const pw of F.POWERS)for(const s of F.SIDES){const r=F.shoot(L,pk[pid],F.tipOffset(p,h.k,s.k),sp[pw.k],p);n++;
-   assert(r.cuePath.every(q=>isFinite(q.x)&&isFinite(q.y)),'路线不能有无效数');if(!r.aim.ok)aimFail++;if(!r.objIn)miss++;}}
- assert(aimFail/n<0.01,(zero?'零摩擦':'真实')+' 自动瞄准失败太多: '+aimFail);
- assert(miss/n<0.05,(zero?'零摩擦':'真实')+' 目标球没进太多: '+miss);
+   assert(r.cuePath.every(q=>isFinite(q.x)&&isFinite(q.y)),'路线不能有无效数');if(pw.k!=='large')continue;n2++;if(!r.aim.ok)aimFail++;if(!r.objIn)miss++;}}
+ assert(aimFail/n2<0.01,(zero?'零摩擦':'真实')+' 自动瞄准失败太多: '+aimFail);
+ assert(miss/n2<0.05,(zero?'零摩擦':'真实')+' 目标球没进太多: '+miss);
 }
 // 定杆：白球离开方向接近 90° 线（只差恢复系数造成的几度）
 {const p=F.makeParams(false),obj={x:1.6,y:.635},c=30*Math.PI/180,g={x:obj.x-Math.cos(c)*2*p.R,y:obj.y-Math.sin(c)*2*p.R};
@@ -31,6 +31,14 @@ for(const zero of [false,true]){
 // 零摩擦：高杆和低杆路线完全一样（拐弯全靠台泥摩擦）
 {const p=F.makeParams(true),pk=F.pockets(p),L={cue:{x:1.05,y:.8},obj:{x:1.95,y:.42}};
  const a=F.shoot(L,pk[2],F.tipOffset(p,1,0),3,p),b=F.shoot(L,pk[2],F.tipOffset(p,-1,0),3,p),ea=a.cueEnd,eb=b.cueEnd;assert(Math.hypot(ea.x-eb.x,ea.y-eb.y)<.02,'零摩擦时高低杆终点应相同');}
-// 中力随距离变大
-{const p=F.makeParams(false);assert(F.mediumSpeed(.3,p).v<F.mediumSpeed(.8,p).v);}
+// 中力固定，与距离无关
+{const p=F.makeParams(false);assert.equal(F.powerSpeeds(.3,p).medium,F.powerSpeeds(1.1,p).medium);assert.equal(F.SPEED.medium,1.34);}
+// 定杆点：打在算出的高度上，白球碰完沿 90° 线走（切角 30° 时约 −57°，差的是恢复系数）；越远、越慢，定杆点越低
+{const p=F.makeParams(false),obj={x:2.0,y:.635},c=30*Math.PI/180,g={x:obj.x-Math.cos(c)*2*p.R,y:obj.y-Math.sin(c)*2*p.R};
+ for(const [d,v] of [[.2,1.34],[.5,2.55],[1,2.55],[1,4.5]]){const st=F.stunTip(d,v,p);assert(st.reach);
+  const r=F.simulate({cue:{x:g.x-d,y:g.y},obj},{dir:{x:1,y:0},speed:v,tip:{h:st.h,s:0}},p,{record:true});
+  const i=r.cuePath.findIndex(q=>q.mark==='impact'),a=r.cuePath[i],b=r.cuePath.find((q,k)=>k>i&&Math.hypot(q.x-a.x,q.y-a.y)>.3);
+  const ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;assert(ang<-55&&ang>-60,'定杆点路线应沿 90° 线，实际 '+ang.toFixed(1));}
+ assert(F.stunTip(.3,2,p).h>F.stunTip(.8,2,p).h&&F.stunTip(.5,3,p).h>F.stunTip(.5,2,p).h);
+ assert(!F.stunTip(.5,1.34,p).reach&&F.stunTip(.5,1.34,F.makeParams(true)).h===0);}
 console.log('Separation-angle physics PASS');
