@@ -242,8 +242,10 @@ function draw3D(C){
   const bg=ctx.createLinearGradient(0,0,0,ch); bg.addColorStop(0,'#070b0a'); bg.addColorStop(1,'#141e1c'); ctx.fillStyle=bg; roundRect(ctx,0,0,cw,ch,10); ctx.fill();
   ctx.save(); roundRect(ctx,0,0,cw,ch,10); ctx.clip();
   poly3(C,rect(-FRAME,-FRAME,W+FRAME,H+FRAME,ZR),'#4a2f1d');
-  for(let i=1;i<8;i++){ if(i===4)continue; for(const y of [-0.11,H+0.11]) poly3(C,circ(W*i/8,y,ZR+0.0005,0.006,8),'#e9e2cf'); }
-  for(let i=1;i<4;i++) for(const x of [-0.11,W+0.11]) poly3(C,circ(x,H*i/4,ZR+0.0005,0.006,8),'#e9e2cf');
+  // 库边点（菱形标记）：离镜头太近的不画，免得在画面边上放成一大块
+  const dia=(x,y)=>{ if(toCam(C,v3(x,y,ZR)).z>0.35) poly3(C,circ(x,y,ZR+0.0005,0.006,8),'#e9e2cf'); };
+  for(let i=1;i<8;i++){ if(i===4)continue; for(const y of [-0.11,H+0.11]) dia(W*i/8,y); }
+  for(let i=1;i<4;i++) for(const x of [-0.11,W+0.11]) dia(x,H*i/4);
   poly3(C,rect(0,0,W,H,0),clothCol());
   for(const k of PK) poly3(C,circ(k.x,k.y,0.0005,(k.kind==='corner'?P.cornerMouth:P.sideMouth)/2+0.008,20),'#030504');
   const pk=PK[S.pocket], g=F.ghostDir(S.layout,pk,P), lift=p=>v3(p.x,p.y,0.001), pre=!S.anim;
