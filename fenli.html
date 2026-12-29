@@ -550,9 +550,9 @@ if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const 
     for(let L=0;L<6;L++){ const q=makeQuizLayout(); S.layout=q.layout; S.pocket=q.pocket; S.aimDir=null;
       { const g=F.ghostDir(S.layout,PK[S.pocket],P), t9=sepLine(g), cut=F.cutAngle(S.layout,PK[S.pocket],P); n++;
         if(t9){ const vx=t9[1].x-t9[0].x, vy=t9[1].y-t9[0].y; if(vx*g.dir.x+vy*g.dir.y<=0||Math.abs(vx*g.line.x+vy*g.line.y)>1e-9)bad++; } else if(cut>=STRAIGHT_DEG)bad++; }
-      // 定杆点：打在蓝圈上，白球碰完的方向应贴着 90° 线（恢复系数让它差几度）
+      // 定杆点：打在蓝圈上，白球碰完的方向应贴着 90° 线（恢复系数让它差几度；切角很小时差得多，不查）
       if(!z){ S.u=U_STD.large; const st=stunNow(), g=F.ghostDir(S.layout,PK[S.pocket],P), t9=sepLine(g);
-        if(st.reach&&t9){ S.tip={h:st.h,s:0}; S.dirty=true; compute(); const c=S.results.sel, i=c.cuePath.findIndex(q=>q.mark==='impact'), a=c.cuePath[i], b=c.cuePath.find((q,k)=>k>i&&Math.hypot(q.x-a.x,q.y-a.y)>0.15);
+        if(st.reach&&t9&&F.cutAngle(S.layout,PK[S.pocket],P)>=20){ S.tip={h:st.h,s:0}; S.dirty=true; compute(); const c=S.results.sel, i=c.cuePath.findIndex(q=>q.mark==='impact'), a=c.cuePath[i], b=c.cuePath.find((q,k)=>k>i&&Math.hypot(q.x-a.x,q.y-a.y)>0.15);
           if(b){ n++; const d1=Math.atan2(b.y-a.y,b.x-a.x), d2=Math.atan2(t9[1].y-t9[0].y,t9[1].x-t9[0].x); let e=Math.abs(d1-d2)*180/Math.PI; if(e>180)e=360-e; if(e>7){bad++; console.warn('stun off',e.toFixed(1));} } } }
       for(const u of [U_STD.small,0,U_STD.large]){ S.u=u; S.tip={h:0,s:0}; S.dirty=true; compute();
         for(const t of STD){ const r=S.results.res[t.key]; n++; if(!r.cuePath.length||r.cuePath.some(p=>!isFinite(p.x)||!isFinite(p.y)))bad++; }
