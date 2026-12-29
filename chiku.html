@@ -542,9 +542,9 @@ if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const 
           for(const q of T5.railReadings(r,P)){ n++; if(!isFinite(q.at)||q.at<-0.06||q.at>(q.rail%2?4.06:8.06))bad++; } }
         for(const cs of [0,0.157,0.5,1]){ S.camS=cs; draw(); const c=S.results.sel; S.anim={frames:c.frames,i:c.frames.length,t0:0,done:true}; draw(); S.anim=null; } } }
     S.big=13; S.dirty=true; compute(); n++; if(S.results.sel.cuePath.some(p=>!isFinite(p.x)))bad++; S.big=null; S.all=false; S.camS=0.157;
-    setMode('quiz'); const go=()=>{ if(!S.prac.loaded){ setTimeout(go,200); return; } let ok=0; const all=S.prac.list.length;
+    let keep=null; try{ keep=localStorage.getItem(PKEY); }catch(e){} setMode('quiz'); const go=()=>{ if(!S.prac.loaded){ setTimeout(go,200); return; } let ok=0; const all=S.prac.list.length;
       for(let i=0;i<all;i++){ pracOpen(i); const t=S.prac.t; S.tip={...t.ans.tip}; S.u=uOfV(t.ans.v); if(t.ans.aim)aimAt(t.ans.aim); S.dirty=true; compute(); n++; if(T5.judgeTask(t.task,S.layout,S.results.sel,P).ok)ok++; else bad++; }
-      S.prac.seen.clear(); pracSave(); setMode('free'); openBall(); drawBall(); closeBall();
+      try{ if(keep===null)localStorage.removeItem(PKEY); else localStorage.setItem(PKEY,keep); }catch(e){} pracLoadProgress(); setMode('free'); openBall(); drawBall(); closeBall();
       S.note='<b style="color:#3ddc84">自检完成</b>：'+n+' 项，有问题 '+bad+' 项；题目参考打法做到 '+ok+'/'+all+'，用时 '+((performance.now()-t0)/1000).toFixed(1)+' 秒'; showInfo(); };
     setTimeout(go,300);
   }catch(err){ S.note='<b style="color:#ff5c5c">自检出错：'+err.message+'</b>'; showInfo(); } },300); }
