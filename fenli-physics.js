@@ -263,12 +263,13 @@ function solveAim(layout, pocket, speed, tip, p) {
 const HEIGHTS = [{ k: 1, name: '高杆' }, { k: 0, name: '中杆' }, { k: -1, name: '低杆' }];
 const POWERS = [{ k: 'small', name: '小力' }, { k: 'medium', name: '中力' }, { k: 'large', name: '大力' }];
 const SIDES = [{ k: 1, name: '左塞' }, { k: 0, name: '不加塞' }, { k: -1, name: '右塞' }];
-function shoot(layout, pocket, height, side, speed, p) {
-  const tip = tipOffset(p, height, side);
+// tip 可以是 {h, s}（单位 R）或标准杆位编号 height/side
+function shoot(layout, pocket, tip, speed, p) {
   const aim = solveAim(layout, pocket, speed, tip, p);
   const r = simulate(layout, { dir: aim.dir, speed, tip }, p, { record: true });
-  r.aim = aim; r.speed = speed; r.tip = tip; r.height = height; r.side = side;
+  r.aim = aim; r.speed = speed; r.tip = tip;
   return r;
 }
-root.FenliPhysics = { BASE, makeParams, pockets, tipOffset, mediumSpeed, powerSpeeds, simulate, ghostDir, cutAngle, solveAim, shoot, HEIGHTS, POWERS, SIDES };
+function clampTip(h, s, p) { const m = hyp(h, s); return m > p.tipMax ? { h: h * p.tipMax / m, s: s * p.tipMax / m } : { h, s }; }
+root.FenliPhysics = { BASE, makeParams, pockets, tipOffset, mediumSpeed, powerSpeeds, simulate, ghostDir, cutAngle, solveAim, shoot, clampTip, HEIGHTS, POWERS, SIDES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

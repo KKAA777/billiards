@@ -13,7 +13,7 @@ function layout(p,pk){
 for(const zero of [false,true]){
  const p=F.makeParams(zero),pk=F.pockets(p);let n=0,aimFail=0,miss=0;
  for(let i=0;i<20;i++){const {L,pid}=layout(p,pk),sp=F.powerSpeeds(F.ghostDir(L,pk[pid],p).dist,p);
-  for(const h of F.HEIGHTS)for(const pw of F.POWERS)for(const s of F.SIDES){const r=F.shoot(L,pk[pid],h.k,s.k,sp[pw.k],p);n++;
+  for(const h of F.HEIGHTS)for(const pw of F.POWERS)for(const s of F.SIDES){const r=F.shoot(L,pk[pid],F.tipOffset(p,h.k,s.k),sp[pw.k],p);n++;
    assert(r.cuePath.every(q=>isFinite(q.x)&&isFinite(q.y)),'路线不能有无效数');if(!r.aim.ok)aimFail++;if(!r.objIn)miss++;}}
  assert(aimFail/n<0.01,(zero?'零摩擦':'真实')+' 自动瞄准失败太多: '+aimFail);
  assert(miss/n<0.05,(zero?'零摩擦':'真实')+' 目标球没进太多: '+miss);
@@ -30,7 +30,7 @@ for(const zero of [false,true]){
  const ang=-Math.atan2(last.y-prev.y,last.x-prev.x)*180/Math.PI;assert(ang>27&&ang<37,'滚球半球应接近 30° 规律，实际 '+ang.toFixed(1));}
 // 零摩擦：高杆和低杆路线完全一样（拐弯全靠台泥摩擦）
 {const p=F.makeParams(true),pk=F.pockets(p),L={cue:{x:1.05,y:.8},obj:{x:1.95,y:.42}};
- const a=F.shoot(L,pk[2],1,0,3,p),b=F.shoot(L,pk[2],-1,0,3,p),ea=a.cueEnd,eb=b.cueEnd;assert(Math.hypot(ea.x-eb.x,ea.y-eb.y)<.02,'零摩擦时高低杆终点应相同');}
+ const a=F.shoot(L,pk[2],F.tipOffset(p,1,0),3,p),b=F.shoot(L,pk[2],F.tipOffset(p,-1,0),3,p),ea=a.cueEnd,eb=b.cueEnd;assert(Math.hypot(ea.x-eb.x,ea.y-eb.y)<.02,'零摩擦时高低杆终点应相同');}
 // 中力随距离变大
 {const p=F.makeParams(false);assert(F.mediumSpeed(.3,p).v<F.mediumSpeed(.8,p).v);}
 console.log('Separation-angle physics PASS');
