@@ -250,15 +250,20 @@ function draw3D(C){
   if(pre){ line3(C,[lift(S.layout.obj),lift(pk.aim)],'rgba(255,255,255,.28)',1,[3,4]); line3(C,sepLine(g).map(lift),'rgba(255,216,77,.7)',1.4,[6,5]); }
   if(S.mode==='quiz'&&S.quiz){ const z=S.quiz.zone; poly3(C,circ(z.x,z.y,0.001,z.r,40),'rgba(255,216,77,.2)','rgba(255,216,77,.9)',1.5); }
   if(S.anim){ const tr=[]; for(let i=0;i<=Math.min(S.anim.i,S.anim.frames.length-1);i+=2){const f=S.anim.frames[i]; if(isNaN(f[0]))break; tr.push(v3(f[0],f[1],0.001));} if(tr.length>1) line3(C,tr,COLORS[hKey(S.tip)],2.5); }
-  const sides=[{p:[v3(0,0,0),v3(W,0,0),v3(W,0,ZC),v3(0,0,ZC)],t:[v3(-RAILW,0,ZC),v3(W+RAILW,0,ZC),v3(W+RAILW,-RAILW,ZR),v3(-RAILW,-RAILW,ZR)],m:v3(W/2,0,0)},
-    {p:[v3(0,H,0),v3(W,H,0),v3(W,H,ZC),v3(0,H,ZC)],t:[v3(-RAILW,H,ZC),v3(W+RAILW,H,ZC),v3(W+RAILW,H+RAILW,ZR),v3(-RAILW,H+RAILW,ZR)],m:v3(W/2,H,0)},
-    {p:[v3(0,0,0),v3(0,H,0),v3(0,H,ZC),v3(0,0,ZC)],t:[v3(0,-RAILW,ZC),v3(0,H+RAILW,ZC),v3(-RAILW,H+RAILW,ZR),v3(-RAILW,-RAILW,ZR)],m:v3(0,H/2,0)},
-    {p:[v3(W,0,0),v3(W,H,0),v3(W,H,ZC),v3(W,0,ZC)],t:[v3(W,-RAILW,ZC),v3(W,H+RAILW,ZC),v3(W+RAILW,H+RAILW,ZR),v3(W+RAILW,-RAILW,ZR)],m:v3(W,H/2,0)}];
-  const dist=m=>Math.hypot(m.x-C.E.x,m.y-C.E.y); sides.sort((a,b)=>dist(b.m)-dist(a.m));
+  // 库边按袋口断开成 6 段；袋口黑洞只画在库外那一侧，和库边一起由远到近画
+  const cg=P.cornerMouth/Math.SQRT2, hs=P.sideMouth/2, items=[];
+  const segX=(a,b,y,o)=>items.push({m:v3((a+b)/2,y,0),seg:{p:[v3(a,y,0),v3(b,y,0),v3(b,y,ZC),v3(a,y,ZC)],t:[v3(a,y,ZC),v3(b,y,ZC),v3(b,y+o*RAILW,ZR),v3(a,y+o*RAILW,ZR)]}});
+  const segY=(a,b,x,o)=>items.push({m:v3(x,(a+b)/2,0),seg:{p:[v3(x,a,0),v3(x,b,0),v3(x,b,ZC),v3(x,a,ZC)],t:[v3(x,a,ZC),v3(x,b,ZC),v3(x+o*RAILW,b,ZR),v3(x+o*RAILW,a,ZR)]}});
+  for(const [y,o] of [[0,-1],[H,1]]){ segX(cg,W/2-hs,y,o); segX(W/2+hs,W-cg,y,o); }
+  for(const [x,o] of [[0,-1],[W,1]]) segY(cg,H-cg,x,o);
+  for(const k of PK){ const corner=k.kind==='corner', r=(corner?P.cornerMouth:P.sideMouth)/2+0.012, span=corner?Math.PI/4:Math.PI/2,
+      c=Math.atan2(k.y>0?-1:1,corner?(k.x>0?-1:1):0), a0=c+span, a1=c+2*Math.PI-span, pts=[v3(k.x,k.y,ZR+0.001)];
+    for(let i=0;i<=18;i++){ const t=a0+(a1-a0)*i/18; pts.push(v3(k.x+r*Math.cos(t),k.y+r*Math.sin(t),ZR+0.001)); }
+    items.push({m:v3(k.x,k.y,0),hole:pts,sel:k.id===S.pocket,k,r}); }
+  const dist=m=>Math.hypot(m.x-C.E.x,m.y-C.E.y); items.sort((a,b)=>dist(b.m)-dist(a.m));
   const face=S.zero?'#173b4c':'#0f4a37', top=S.zero?'#1a4558':'#125540';
-  for(const s of sides){ poly3(C,s.p,face); poly3(C,s.t,top); }
-  for(const k of PK){ const r=(k.kind==='corner'?P.cornerMouth:P.sideMouth)/2+0.012; poly3(C,circ(k.x,k.y,ZR+0.001,r,22),'#030504');
-    if(k.id===S.pocket&&pre) poly3(C,circ(k.x,k.y,ZR+0.0015,r+0.006,22),null,'#ffd84d',2); }
+  for(const it of items){ if(it.seg){ poly3(C,it.seg.p,face); poly3(C,it.seg.t,top); } else { poly3(C,it.hole,'#030504');
+    if(it.sel&&pre) poly3(C,circ(it.k.x,it.k.y,ZR+0.0015,it.r+0.006,22),null,'#ffd84d',2); } }
   if(pre){ const gc=toCam(C,v3(g.ghost.x,g.ghost.y,P.R)); if(gc.z>NEAR+P.R){ const [x,y]=scr(C,gc); ctx.strokeStyle='rgba(255,255,255,.4)'; ctx.setLineDash([2,3]); ctx.lineWidth=1; ctx.beginPath(); ctx.arc(x,y,C.f*P.R/gc.z,0,7); ctx.stroke(); ctx.setLineDash([]); } }
   const {cuePos,objPos}=animPos(), bs=[];
   if(objPos) bs.push({p:objPos,c0:'#ff8a7e',c1:'#9e2219'}); if(cuePos) bs.push({p:cuePos,c0:'#ffffff',c1:'#b9b3a2',cue:true});
