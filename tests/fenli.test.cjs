@@ -73,5 +73,15 @@ for(const zero of [false,true]){
  const far=F.shoot(t.layout,pk,F.clampTip(0.4,0,p),3.0,p), j=T.judgeTask(t.task,t.layout,far,p); assert(!j.ok&&j.msg.length>4,'高杆大力不该算做到');
  // K 球：球没动够一个球径不算
  const k=T.fromBank(bank.find(e=>e.goal.type==='kick'),p), soft=F.shoot(k.layout,F.pockets(p)[k.pocket],k.ans.tip,k.ans.v*0.6,p); assert(!T.judgeTask(k.task,k.layout,soft,p).ok);
+ // 走到位：方块和线也要能判（以前只认圈）
+ const tc=T.fromBank(bank.find(e=>e.goal.type==='touch'),p), tr=F.shoot(tc.layout,F.pockets(p)[tc.pocket],tc.ans.tip,tc.ans.v,p), pts=tr.cuePath, last=pts[pts.length-1];
+ const box={kind:'rect',x0:last.x-0.05,y0:last.y-0.05,x1:last.x+0.05,y1:last.y+0.05}; assert(T.judgeTask({type:'touch',region:box},tc.layout,tr,p).ok,'方块没判到');
+ assert(!T.judgeTask({type:'touch',region:{kind:'rect',x0:0.05,y0:0.05,x1:0.06,y1:0.06}},tc.layout,tr,p).ok,'远处的方块不该算碰到');
+ { const a=pts[pts.length-6], L=Math.hypot(last.x-a.x,last.y-a.y)||1, n={x:(last.x-a.x)/L,y:(last.y-a.y)/L};
+   assert(T.judgeTask({type:'touch',region:{kind:'half',ax:last.x,ay:last.y,nx:n.x,ny:n.y}},tc.layout,tr,p).ok,'线没判到');
+   assert(!T.judgeTask({type:'touch',region:{kind:'half',ax:last.x+n.x*(0.1+Math.max(...pts.map(q=>(q.x-last.x)*n.x+(q.y-last.y)*n.y))),ay:last.y+n.y*(0.1+Math.max(...pts.map(q=>(q.x-last.x)*n.x+(q.y-last.y)*n.y))),nx:n.x,ny:n.y}},tc.layout,tr,p).ok,'没过线也算过了'); }
+ // 下一颗球切角太大（超过 60 度）的停区题不过检查
+ const st=T.fromBank(bank.find(e=>e.next),p), bad=JSON.parse(JSON.stringify(st)); bad.next={x:st.layout.obj.x,y:0.05,pocket:1};
+ if(F.cutAngle({cue:F.shoot(st.layout,F.pockets(p)[st.pocket],st.ans.tip,st.ans.v,p).cueEnd,obj:bad.next},F.pockets(p)[1],p)>60) assert(!T.verifyTask(bad,p).ok,'下一颗切角过大也过了检查');
 }
 console.log('Separation-angle physics PASS');

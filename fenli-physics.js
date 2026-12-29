@@ -384,10 +384,12 @@ function judgeTask(task, layout, r, p) {
     return { ok: false, msg: '白球路线偏了，离区域最近还差约 ' + cm(n.d) + '，区域在路线' + sideWord(t, { x: c.x - pts[n.k].x, y: c.y - pts[n.k].y }) + '边' };
   }
   if (task.type === 'touch') {
-    const g = task.region, n = nearestOnPath(pts, q => hyp(q.x - g.x, q.y - g.y));
-    if (n.d <= g.r) return { ok: true, msg: '白球经过了库边的圈' };
-    const t = travelDir(pts, n.k);
-    return { ok: false, msg: '白球路线离圈最近还差约 ' + cm(n.d - g.r) + '，圈在路线' + sideWord(t, { x: g.x - pts[n.k].x, y: g.y - pts[n.k].y }) + '边' };
+    // 圈、方块、线都可以：路线上有一点进了区域就算
+    const g = task.region, n = nearestOnPath(pts, q => regionOut(g, q)), nm = g.kind === 'circle' ? '圈' : g.kind === 'rect' ? '方块' : '线';
+    if (n.d <= 0) return { ok: true, msg: g.kind === 'half' ? '白球过了线' : '白球经过了' + nm };
+    const c = regionCenter(g, p), t = travelDir(pts, n.k);
+    if (g.kind === 'half') return { ok: false, msg: '白球没过线，离线最近还差约 ' + cm(n.d) };
+    return { ok: false, msg: '白球路线离' + nm + '最近还差约 ' + cm(n.d) + '，' + nm + '在路线' + sideWord(t, { x: c.x - pts[n.k].x, y: c.y - pts[n.k].y }) + '边' };
   }
   const touched = new Set(r.cueTouched || []), all = layout.others || [], roles = task.roles || all.map(() => 'kick');
   if (roles.some((ro, i) => ro === 'block' && touched.has(i + 2))) return { ok: false, msg: '白球碰到了挡路的球' };
@@ -410,6 +412,7 @@ function judgeTask(task, layout, r, p) {
 }
 const K = [0.95, 1, 1.05];
 const TIP_ERR = 0.0014; // 击点误差 1.4 毫米
+const NEXT_CUT = 60;     // 下一颗球能接受的最大切角（度）
 // 入库检查用的几种打法：力度 ±5%，击点上下左右各偏 1.4 毫米
 function variants(tip, v, p) {
   const e = TIP_ERR / p.R, out = K.map(k => ({ tip, v: v * k }));
@@ -441,7 +444,10 @@ function verifyTask(t, p) {
   const pk = pks[t.pocket];
   for (const o of variants(t.ans.tip, t.ans.v, p)) { const r = shoot(L, pk, o.tip, o.v, p), j = judgeTask(t.task, L, r, p);
     if (r.maxVn > p.modelVn) return { ok: false, why: ['撞库太快，超出模型范围'] };
-    if (!j.ok) return { ok: false, why: ['力度 ' + o.v.toFixed(2) + ' m/s、击点 (' + o.tip.h.toFixed(2) + ',' + o.tip.s.toFixed(2) + ') 时没做到：' + j.msg] }; }
+    if (!j.ok) return { ok: false, why: ['力度 ' + o.v.toFixed(2) + ' m/s、击点 (' + o.tip.h.toFixed(2) + ',' + o.tip.s.toFixed(2) + ') 时没做到：' + j.msg] };
+    // 带下一颗球的停区题：白球停下的地方打下一颗进所写的袋，切角不超过 NEXT_CUT 度
+    if (t.next && t.task.type === 'stop' && pks[t.next.pocket]) { const c = cutAngle({ cue: r.cueEnd, obj: t.next }, pks[t.next.pocket], p);
+      if (!(c <= NEXT_CUT)) return { ok: false, why: ['力度 ' + o.v.toFixed(2) + ' m/s、击点 (' + o.tip.h.toFixed(2) + ',' + o.tip.s.toFixed(2) + ') 时白球停的地方，下一颗进 ' + t.next.pocket + ' 号袋要切 ' + Math.round(c) + ' 度'] }; } }
   return { ok: true, why: [] };
 }
 root.FenliTasks = { regionOut, regionPoly, judgeTask, variants, fromBank, verifyTask, DIAMOND };
