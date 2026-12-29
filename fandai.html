@@ -18,8 +18,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 /* 横屏放得下时（手机横放、矮的横屏窗口）文字和按钮放到球台右边，打完出结果、打开参考打法时球台不跟着缩小 */
 .wrap.side{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:0;align-items:start;align-content:start}
 .wrap.side>*{grid-column:2;margin-bottom:6px}
-.wrap.side>.bar{grid-column:1/3}
+.wrap.side>.bar{grid-column:1/3;grid-row:1}
 .wrap.side>.stage{grid-column:1;grid-row:2/span 8;justify-content:flex-start}
+.wrap.side>.quizbar{order:-1} /* 横排时“重打、参考打法、下一题”那一排放在结果和参考文字上面 */
 .wrap.side .info,.wrap.side .qres{text-align:left}
 .wrap.side .quizbar,.wrap.side .foot{justify-content:flex-start}
 .wrap.side .quizbar .q{text-align:left}
@@ -109,7 +110,7 @@ dialog .close{float:right}
   <h3>怎么用</h3>
   <p><b>视角：</b>镜头始终在白球后面，朝球杆指的方向看。在台面上上下拖动调镜头高度，最高是正上方往下看，画面仍然是出杆方向朝上。镜头放低时左上角有一张俯视小图；球滚到画面外时小图会放大。黄圈是目标袋。</p>
   <p><b>瞄准要很细：</b>翻袋的瞄准只容得下约 0.3° 到 0.6° 的误差（中式八球袋口窄），所以这一页的瞄准分得很细，程序不帮你瞄。三种办法可以一起用：点台面上一点或点目标球，球杆就对准那一点；在台面上左右拖动，球杆慢慢转（每移 1 像素转 0.05°）；点下面的“◀ 0.05°”“0.05° ▶”，每点一下转 0.05°，按住不放会连续转。开题时球杆从目标球正中转开约 3 度（不是答案），要打多厚自己转；练习时上面会写球杆从目标球正中往左或往右转了几度，重打时保留。</p>
-  <p><b>出杆：</b>点白球放大，点击球位置；右边的力度条上下拖，放开就出杆；手指往旁边滑开约 60 像素再松手，只调力度、不出杆。球全部停下以后路线留在台面上：红色粗线是目标球，细线是白球；目标球每次碰库的地方按正对的颗星标出来。点右上角“重放”再看一遍，点一下台面回到出杆前。摆球看里按住白球或目标球可以拖动摆位置，“目标袋”换袋。</p>
+  <p><b>出杆：</b>点白球放大，点击球位置；右边的力度条上下拖，放开就出杆；手指往左（球台那边）滑开约 60 像素再松手，只调力度、不出杆。球全部停下以后路线留在台面上：红色粗线是目标球，细线是白球；目标球每次碰库的地方按正对的颗星标出来。点右上角“重放”再看一遍，点一下台面回到出杆前。摆球看里按住白球或目标球可以拖动摆位置，“目标袋”换袋。</p>
   <p><b>没进时说什么：</b>程序会说目标球离目标袋的袋口中心还差多少厘米、偏到了哪一边（中袋说偏向哪一头的角袋，角袋说偏到长库那边还是短库那边），也会说力度不够停在半路、进了别的袋、没吃库就直接进了、碰到袋角没进。目标球还没到袋口就先撞到了别的库时，会说撞在哪条库、离袋口多远（距离只量到下一次碰库为止）。白球又碰到目标球、把它撞偏了，会直接说出来，这时不是瞄准偏，是白球没让开，要换力度或击点。题目里紫色的是挡路的球，白球或目标球碰到它就算没做到，进袋也不算。进袋前最后擦到组成袋口的库（离袋口中心不到 10 厘米）不算吃一库，会写成“进袋前擦到袋口边的库”。差几厘米、每次偏同一边，多半是瞄准差一点；差几十厘米，多半是翻袋的线路想错了。</p>
   <h3>镜像点</h3>
   <p>最常用的翻袋想法：把目标袋“照镜子”翻到库的外面，目标球对着这个镜像点走，碰库以后就朝目标袋去（入射角等于反射角）。注意镜子是球心碰库的那条线，在库边鼻子往里一个球半径的地方。按“镜像点”后，台上画出镜像点、碰库点和线路，旁边写碰库点在第几颗星。</p>
@@ -149,11 +150,17 @@ const stdTip=k=>{const [h,s]=k.split('_').map(Number);return F.tipOffset(P,h,s);
 
 // ---------- 布局（俯视图不做镜像：x 向右、y 向上的右手坐标） ----------
 let view={sc:1,ox:0,oy:0,portrait:true,cw:0,ch:0};
-function layout(){
-  const VW=document.documentElement.clientWidth, vh=document.documentElement.clientHeight, vw=Math.min(VW,1400)-16-62, portrait=vh>VW;
-  // 横屏时比一比：文字放球台下面（给文字留约 300 像素高）和放球台右边（右边栏至少 220 像素宽），哪样球台大就用哪样
-  const rail0=0.06, TW0=P.W+2*rail0, TH0=P.H+2*rail0, panel=Math.max(220,Math.round((Math.min(VW,1400)-16)*0.3)), barH=document.querySelector('.bar').offsetHeight||34;
+// 排版怎么分：CW、CH 是窗口大小，pad 是 body 四边留给刘海和底部横条的空（要先扣掉），barH 是顶上一行的高。
+// 横屏时比一比：文字放球台下面（给文字留约 300 像素高）和放球台右边（右边栏至少 220 像素宽），哪样球台大就用哪样。单独写成函数，自检能拿手机尺寸来算
+function layoutPlan(CW,CH,pad,barH){ const VW=CW-pad.l-pad.r, vh=CH-pad.t-pad.b, vw=Math.min(VW,1400)-16-62, portrait=vh>VW;
+  const TW0=P.W+0.12, TH0=P.H+0.12, panel=Math.max(220,Math.round((Math.min(VW,1400)-16)*0.3));
   const side=!portrait&&Math.min((vw-10-panel)/TW0,(vh-barH-22)/TH0)>=0.98*Math.min(vw/TW0,(vh-300)/TH0);
+  const sideSc=Math.max(90,Math.min((vw-10-panel)/TW0,Math.max(150,vh-barH-22)/TH0));
+  return {VW,vh,vw,portrait,panel,side,barH,textW:side?Math.min(VW,1400)-16-(sideSc*TW0+62+10):Math.min(VW,1400)-16}; }
+function bodyPad(){ const bs=getComputedStyle(document.body); return {l:parseFloat(bs.paddingLeft)||0,r:parseFloat(bs.paddingRight)||0,t:parseFloat(bs.paddingTop)||0,b:parseFloat(bs.paddingBottom)||0}; }
+function layout(){
+  const L=layoutPlan(document.documentElement.clientWidth,document.documentElement.clientHeight,bodyPad(),document.querySelector('.bar').offsetHeight||34);
+  const VW=L.VW, vh=L.vh, vw=L.vw, portrait=L.portrait, panel=L.panel, side=L.side, barH=L.barH;
   document.querySelector('.wrap').classList.toggle('side',side);
   // 台面下面的说明先留够行数（竖屏 3 行、横屏 4 行），打完出结果时文字多一两行，球台不跟着缩小；超过这么多行才缩
   $('info').style.minHeight=side?'0px':Math.ceil((portrait?3:4)*13*1.4)+'px';
@@ -453,12 +460,12 @@ function syncSlider(){
   $('pval').textContent=fmt(curSpeed())+' m/s';
 }
 // 力度条：按在圆点附近（24 像素以内）圆点不跳，按住拖过 6 像素才跟着手指走（按住处到圆点的距离保持不变）；按在别处还是直接跳到那里。松手就出杆；
-// 手指横着滑离力度条 20 像素以上力度就不再跟着变，滑开 60 像素以上再松手只留下力度、不出杆（按住时力度条旁边写着这句话）
-let barDrag=false, barGrab=null, barOffNow=false;
+// 手指横着滑离力度条 20 像素以上力度就不再跟着变，滑开 60 像素以上再松手只留下力度、不出杆（按住时手指上方写着这句话；竖屏右边没地方，所以写往左滑，往右滑开也算）
+let barDrag=false, barGrab=null, barOffNow=false, barLastY=0;
 function barU(e){ const rc=$('pbar').getBoundingClientRect(), H=rc.height-28, x=e.clientX==null?rc.left:e.clientX; return {u:1-2*(e.clientY-rc.top-14)/H,H,dx:x<rc.left?rc.left-x:x>rc.right?x-rc.right:0}; }
-function barHint(){ const h=$('pbhint'); if(!h)return; h.classList.toggle('on',barDrag); h.classList.toggle('off',barOffNow); h.textContent=barOffNow?'松手：只留下力度，不出杆':'往旁边滑开再松手：只调力度，不出杆'; h.style.top=$('knob').style.top; }
+function barHint(){ const h=$('pbhint'); if(!h)return; h.classList.toggle('on',barDrag); h.classList.toggle('off',barOffNow); h.textContent=barOffNow?'松手不出杆':'左滑松手，不出杆'; h.style.top=(barLastY-44)+'px'; } // 提示放在手指上方约 44 像素，不被手指盖住
 function barApply(u){ u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; S.big=null; syncSlider(); S.dirty=true; showInfo(); }
-function barSet(e){ const q=barU(e); barOffNow=q.dx>=60; if(q.dx>20){ barHint(); return; } barSet2(q); barHint(); }
+function barSet(e){ const q=barU(e); barLastY=e.clientY-$('pbar').getBoundingClientRect().top; barOffNow=q.dx>=60; if(q.dx>20){ barHint(); return; } barSet2(q); barHint(); }
 function barSet2(q){ if(!barGrab){ barApply(q.u); return; } const d=q.u-barGrab.u0; if(!barGrab.moved&&Math.abs(d)*q.H/2<6)return; barGrab.moved=true; barApply(barGrab.k+d); }
 function canShoot(){ if(S.stroke)return false; if(S.mode==='quiz'){ if(!(S.prac&&S.prac.t))return false; if(S.anim&&!S.anim.done)return false; } return true; }
 function clearResult(){ if(S.mode==='quiz'){ S.prac.res=null; $('qretry').classList.add('hide'); pracText(); } }
@@ -606,6 +613,7 @@ window.addEventListener('resize',layout); { let lastH=-1, tm=0; const ro=new Res
 if('serviceWorker' in navigator&&location.protocol!=='file:'){ navigator.serviceWorker.getRegistration().then(r=>r||navigator.serviceWorker.register('./sw.js')).catch(()=>{}); }
 // ?selftest：随机摆白球和目标球、随机方向、9 个击点 × 3 种力度，查轨迹、没进时的说法和镜像点；再把每道题的参考打法打一遍
 if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const t0=performance.now(), probs=[];
+  { for(const [w,h,pd] of [[956,440,{l:62,r:62,t:0,b:21}],[844,390,{l:47,r:47,t:0,b:21}],[932,430,{l:59,r:59,t:0,b:21}],[390,844,{l:0,r:0,t:47,b:34}]]){ const L=layoutPlan(w,h,pd,34); n++; if(L.portrait?L.side:!(L.side&&L.textW>=200)){ bad++; probs.push('排版：'+w+'×'+h+' 右边栏只有 '+Math.round(L.textW)+' 像素'); } } } // 手机横放带刘海留空时，右边文字栏要有 200 像素以上
   try{ for(let L=0;L<8;L++){ const cue={x:0.15+Math.random()*(P.W-0.3),y:0.15+Math.random()*(P.H-0.3)}; let obj; do{ obj={x:0.15+Math.random()*(P.W-0.3),y:0.15+Math.random()*(P.H-0.3)}; }while(Math.hypot(obj.x-cue.x,obj.y-cue.y)<0.15);
       S.layout={cue,obj,others:[]}; aimAt(obj); S.ang+=(Math.random()-0.5)*0.3; S.pocket=L%6; S.mirror=true;
       // 中袋的镜像线：进袋方向离袋口正中不超过 65 度

@@ -18,8 +18,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 /* 横屏放得下时（手机横放、矮的横屏窗口）文字和按钮放到球台右边，打完出结果、打开参考打法时球台不跟着缩小 */
 .wrap.side{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:0;align-items:start;align-content:start}
 .wrap.side>*{grid-column:2;margin-bottom:6px}
-.wrap.side>.bar{grid-column:1/3}
+.wrap.side>.bar{grid-column:1/3;grid-row:1}
 .wrap.side>.stage{grid-column:1;grid-row:2/span 8;justify-content:flex-start}
+.wrap.side>.quizbar{order:-1} /* 横排时“重打、参考打法、下一题”那一排放在结果和参考文字上面 */
 .wrap.side .info,.wrap.side .qres{text-align:left}
 .wrap.side .quizbar,.wrap.side .foot{justify-content:flex-start}
 .wrap.side .quizbar .q{text-align:left}
@@ -104,7 +105,7 @@ dialog .close{float:right}
   <button class="chip close" id="helpClose">关闭</button>
   <h3>怎么用</h3>
   <p><b>视角：</b>画面始终是第一人称：镜头在白球后面，朝出杆方向看，出杆前、球在滚、球停下以后都不换视角。在台面空白处上下拖动可以调镜头高度：往上拖升高，往下拖降低；最低是趴着瞄准的高度，最高是正上方往下看，但画面仍然是出杆方向朝上、你的左手边在画面左边。默认高度约 62 厘米。镜头放低时左上角有一张俯视小图，已经转到出杆方向朝上。</p>
-  <p><b>操作：</b>轻点白球会放大，点白球上的击球位置，就按那一点出杆；红点是当前击点。球台右边的力度条上下拖：正中间是中力，越往上力越大，越往下力越小，连续变化，放开就出杆；手指往旁边滑开约 60 像素再松手，只调力度、不出杆；点目标球也会出杆。球停下以后路线留在台面上，点右上角“重放”球会从头再跑一遍；点一下台面回到出杆前。按住白球或目标球拖动可以摆位置，点袋口换袋。</p>
+  <p><b>操作：</b>轻点白球会放大，点白球上的击球位置，就按那一点出杆；红点是当前击点。球台右边的力度条上下拖：正中间是中力，越往上力越大，越往下力越小，连续变化，放开就出杆；手指往左（球台那边）滑开约 60 像素再松手，只调力度、不出杆；点目标球也会出杆。球停下以后路线留在台面上，点右上角“重放”球会从头再跑一遍；点一下台面回到出杆前。按住白球或目标球拖动可以摆位置，点袋口换袋。</p>
   <p><p>“全部 9 点”同时画出 9 个标准击点（高、中、低 × 左塞、不加、右塞）在当前力度下的白球路线：橙色是高杆，白色是中杆，蓝色是低杆；实线不加塞，长虚线左塞，点线右塞。黄色虚线是 90° 分离线：从假想球的位置出发，垂直于进球线，画在白球实际分离的那一侧；直球（切角小于 0.5°）没有分离角，不画。白球这一侧的台面被这条线分成两块：往前的暖色一块是高杆拐去的区域，往后的冷色一块是低杆拉回的区域，打在定杆点上的白球基本沿着这条线走。这条线按力度条的颜色分段：哪一段是哪种颜色，就表示用力度条上那个颜色的力度（照现在选的击点），白球大约在那一段开始离开 90° 线拐弯；线上的圆点是你现在拉到的力度的拐点，拖力度条时它会跟着移动。没有颜色的黄虚线部分表示所有力度都还沿着线走，或者一直走到库边也没拐。</p>
   <p><b>力度怎么定：</b>力度条是连续的，数值是白球被打出去时的速度（球速，不是球杆的速度）。最低 0.3 m/s，正中 2.0 m/s，最高 6.0 m/s。条上分三个区：0.9 m/s 以下是小力，0.9–3.2 m/s 是中力，3.2 m/s 以上是大力；区的分界取自 Dr. Dave 的常见球速表（中等 0.89–1.9、快 1.9–3.2、发力击球 3.2–4.5、大力开球 11–13 m/s），表里没有说明是怎么测的。上限 6.0 m/s 的来历：顶尖选手打低杆时球杆速度约 2.5–4.5 m/s（Kornfeind 等 2015 年的测量，见 Kong 等 2020 年论文引用）；打中杆时球速约是杆速的 1.33 倍（杆约 0.54 kg、球 0.17 kg、杆头和球的恢复系数约 0.75 时的碰撞结果，这是我们自己的估算），4.5 m/s 的杆速约打出 6 m/s 的球速。开球 11–13 m/s 是绝对的天花板，练习用不到。</p>
   <p><b>定杆点：</b>放大的白球和台面左下角的小白球上，蓝圈是"定杆点"：照现在的球型、白球到目标球的距离和力度，打在蓝圈上，白球碰到目标球那一刻正好不转，碰完基本沿 90° 线走。白球滑动时台泥把低杆的回旋一点点磨掉，所以离得越远、力度越小，定杆点越低；离得越近、力度越大，越接近中心。蓝圈变成虚线，说明这个力度在这个距离定不住：防呲杆圈最低处打出去，到目标球时也已经带着前旋，要么加力，要么接受小跟。比如 0.9 m/s 最低杆只能在约 15 厘米以内定住，2.0 m/s 约 76 厘米，3.2 m/s 约 2 米。这个算法按台泥滑动摩擦 0.20 算，台泥越快（摩擦越小），定杆点越高。</p>
@@ -146,11 +147,17 @@ let P=F.makeParams(false), PK=F.pockets(P);
 const stdTip=k=>{const [h,s]=k.split('_').map(Number);return F.tipOffset(P,h,s);};
 // ---------- 布局（俯视图不做镜像：x 向右、y 向上的右手坐标） ----------
 let view={sc:1,ox:0,oy:0,portrait:true,cw:0,ch:0};
-function layout(){
-  const VW=document.documentElement.clientWidth, vh=document.documentElement.clientHeight, vw=Math.min(VW,1400)-16-62, portrait=vh>VW;
-  // 横屏时比一比：文字放球台下面（给文字留约 300 像素高）和放球台右边（右边栏至少 220 像素宽），哪样球台大就用哪样
-  const rail0=0.06, TW0=P.W+2*rail0, TH0=P.H+2*rail0, panel=Math.max(220,Math.round((Math.min(VW,1400)-16)*0.3)), barH=document.querySelector('.bar').offsetHeight||34;
+// 排版怎么分：CW、CH 是窗口大小，pad 是 body 四边留给刘海和底部横条的空（要先扣掉），barH 是顶上一行的高。
+// 横屏时比一比：文字放球台下面（给文字留约 300 像素高）和放球台右边（右边栏至少 220 像素宽），哪样球台大就用哪样。单独写成函数，自检能拿手机尺寸来算
+function layoutPlan(CW,CH,pad,barH){ const VW=CW-pad.l-pad.r, vh=CH-pad.t-pad.b, vw=Math.min(VW,1400)-16-62, portrait=vh>VW;
+  const TW0=P.W+0.12, TH0=P.H+0.12, panel=Math.max(220,Math.round((Math.min(VW,1400)-16)*0.3));
   const side=!portrait&&Math.min((vw-10-panel)/TW0,(vh-barH-22)/TH0)>=0.98*Math.min(vw/TW0,(vh-300)/TH0);
+  const sideSc=Math.max(90,Math.min((vw-10-panel)/TW0,Math.max(150,vh-barH-22)/TH0));
+  return {VW,vh,vw,portrait,panel,side,barH,textW:side?Math.min(VW,1400)-16-(sideSc*TW0+62+10):Math.min(VW,1400)-16}; }
+function bodyPad(){ const bs=getComputedStyle(document.body); return {l:parseFloat(bs.paddingLeft)||0,r:parseFloat(bs.paddingRight)||0,t:parseFloat(bs.paddingTop)||0,b:parseFloat(bs.paddingBottom)||0}; }
+function layout(){
+  const L=layoutPlan(document.documentElement.clientWidth,document.documentElement.clientHeight,bodyPad(),document.querySelector('.bar').offsetHeight||34);
+  const VW=L.VW, vh=L.vh, vw=L.vw, portrait=L.portrait, panel=L.panel, side=L.side, barH=L.barH;
   document.querySelector('.wrap').classList.toggle('side',side);
   // 台面下面的说明先留够行数（竖屏 3 行、横屏 4 行），打完出结果时文字多一两行，球台不跟着缩小；超过这么多行才缩
   $('info').style.minHeight=side?'0px':Math.ceil((portrait?3:4)*13*1.4)+'px';
@@ -477,12 +484,12 @@ function syncSlider(){
   $('pval').textContent=fmt(curSpeed())+' m/s';
 }
 // 力度条：按在圆点附近（24 像素以内）圆点不跳，按住拖过 6 像素才跟着手指走（按住处到圆点的距离保持不变）；按在别处还是直接跳到那里。松手就出杆；
-// 手指横着滑离力度条 20 像素以上力度就不再跟着变，滑开 60 像素以上再松手只留下力度、不出杆（按住时力度条旁边写着这句话）
-let barDrag=false, barGrab=null, barOffNow=false;
+// 手指横着滑离力度条 20 像素以上力度就不再跟着变，滑开 60 像素以上再松手只留下力度、不出杆（按住时手指上方写着这句话；竖屏右边没地方，所以写往左滑，往右滑开也算）
+let barDrag=false, barGrab=null, barOffNow=false, barLastY=0;
 function barU(e){ const rc=$('pbar').getBoundingClientRect(), H=rc.height-28, x=e.clientX==null?rc.left:e.clientX; return {u:1-2*(e.clientY-rc.top-14)/H,H,dx:x<rc.left?rc.left-x:x>rc.right?x-rc.right:0}; }
-function barHint(){ const h=$('pbhint'); if(!h)return; h.classList.toggle('on',barDrag); h.classList.toggle('off',barOffNow); h.textContent=barOffNow?'松手：只留下力度，不出杆':'往旁边滑开再松手：只调力度，不出杆'; h.style.top=$('knob').style.top; }
+function barHint(){ const h=$('pbhint'); if(!h)return; h.classList.toggle('on',barDrag); h.classList.toggle('off',barOffNow); h.textContent=barOffNow?'松手不出杆':'左滑松手，不出杆'; h.style.top=(barLastY-44)+'px'; } // 提示放在手指上方约 44 像素，不被手指盖住
 function barApply(u){ u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; syncSlider(); S.dirty=true; showInfo(); }
-function barSet(e){ const q=barU(e); barOffNow=q.dx>=60; if(q.dx>20){ barHint(); return; } barSet2(q); barHint(); }
+function barSet(e){ const q=barU(e); barLastY=e.clientY-$('pbar').getBoundingClientRect().top; barOffNow=q.dx>=60; if(q.dx>20){ barHint(); return; } barSet2(q); barHint(); }
 function barSet2(q){ if(!barGrab){ barApply(q.u); return; } const d=q.u-barGrab.u0; if(!barGrab.moved&&Math.abs(d)*q.H/2<6)return; barGrab.moved=true; barApply(barGrab.k+d); }
 $('pbar').addEventListener('pointerdown',e=>{ if(S.stroke||(S.mode==='quiz'&&!(S.prac&&S.prac.t)))return;
   if(S.mode==='quiz'){ if(S.anim&&!S.anim.done)return; S.prac.res=null; $('qretry').classList.add('hide'); pracText(); } // 球还在滚时不能出下一杆；上一杆的结果按下时就清掉
@@ -619,6 +626,7 @@ function testLayout(){ const rnd=(a,b)=>a+Math.random()*(b-a);
     if(cue.x<0.08||cue.x>P.W-0.08||cue.y<0.08||cue.y>P.H-0.08)continue; return {layout:{cue,obj},pocket:pid}; }
   return {layout:{cue:{x:1.05,y:0.8},obj:{x:1.95,y:0.42}},pocket:2}; }
 if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const t0=performance.now();
+  { for(const [w,h,pd] of [[956,440,{l:62,r:62,t:0,b:21}],[844,390,{l:47,r:47,t:0,b:21}],[932,430,{l:59,r:59,t:0,b:21}],[390,844,{l:0,r:0,t:47,b:34}]]){ const L=layoutPlan(w,h,pd,34); n++; if(L.portrait?L.side:!(L.side&&L.textW>=200)){ bad++; console.log('排版：'+w+'×'+h+' 右边栏只有 '+Math.round(L.textW)+' 像素'); } } } // 手机横放带刘海留空时，右边文字栏要有 200 像素以上
   try{ S.all=true; for(const z of [false,true]){ S.zero=z; P=F.makeParams(z); PK=F.pockets(P);
     for(let L=0;L<6;L++){ const q=testLayout(); S.layout=q.layout; S.pocket=q.pocket; S.aimDir=null;
       { const g=F.ghostDir(S.layout,PK[S.pocket],P), t9=sepLine(g), cut=F.cutAngle(S.layout,PK[S.pocket],P); n++;
