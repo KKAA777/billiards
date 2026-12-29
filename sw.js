@@ -1,7 +1,7 @@
 // Cache-first app shell. This stable cache changes only during initial installation or explicit refresh.
 const SCOPE=new URL(self.registration.scope);
 const KEY='billiards-offline-v3-'+SCOPE.pathname;
-const ASSETS=['./index.html','./fenli.html','./chiku.html','./lab.html','./fenli-physics.js','./tasks/fenli.json','./tasks/chiku.json','./fandai.html','./tasks/fandai.json','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const ASSETS=['./index.html','./fenli.html','./chiku.html','./lab.html','./fenli-physics.js','./tasks/fenli.json','./tasks/chiku.json','./fandai.html','./tasks/fandai.json','./jiasai.html','./tasks/jiasai.json','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 const absolute=p=>new URL(p,SCOPE).href;
 let refreshing=null;
 function refresh(){

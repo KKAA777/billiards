@@ -29,9 +29,10 @@ assert(Math.abs(formula(8,2.5,{h:0.35,s:0.35})-0.78)<0.02&&Math.abs(formula(8,2.
 assert(Math.abs(finalAng(run(0,2.5,{h:0,s:0.4},1))-finalAng(run(0,2.5,{h:0,s:0.4},5)))<1e-3);
 // 低杆比高杆弯得多
 assert(Math.abs(finalAng(run(8,0,{h:-0.3,s:0.3},2)))>Math.abs(finalAng(run(8,0,{h:0.3,s:0.3},2))));
-// 最少要抬多高：台中间放平就行；贴库打不到；离库 20 厘米、后面 40 厘米有球要抬几度；后面贴着球打不到
+// 最少要抬多高：台中间离后面库边 1 米，中杆约 1.5～2 度；离库超过杆长才放平就行；贴库打不到；离库 20 厘米、后面 40 厘米有球要抬几度；后面贴着球打不到
 { const p=F.makeParams(false), R=p.R, t={h:0,s:0};
-  assert.equal(F.minElevation({cue:{x:1,y:0.6},obj:{x:1.6,y:0.6},others:[]},{x:1,y:0},t,p),0);
+  { const m=F.minElevation({cue:{x:1,y:0.6},obj:{x:1.6,y:0.6},others:[]},{x:1,y:0},t,p); assert(m>=1.5&&m<=2,'离后面库边 1 米：'+m); }
+  assert.equal(F.minElevation({cue:{x:1.6,y:0.6},obj:{x:2.2,y:0.6},others:[]},{x:1,y:0},t,p),0);
   assert.equal(F.minElevation({cue:{x:1,y:R},obj:{x:1,y:0.6},others:[]},{x:0,y:1},t,p),Infinity);
   const a=F.minElevation({cue:{x:1,y:R+0.2},obj:{x:1,y:0.6},others:[]},{x:0,y:1},t,p); assert(a>2&&a<12,'离库 20 厘米：'+a);
   const b=F.minElevation({cue:{x:1,y:0.6},obj:{x:1.6,y:0.6},others:[{x:0.6,y:0.6}]},{x:1,y:0},t,p); assert(b>2&&b<12,'后面 40 厘米有球：'+b);
@@ -49,3 +50,10 @@ console.log('Elevation PASS: swerve formula, speed independence, no curve when l
 { const T=globalThis.FenliTasks, P0=F.makeParams(false), base={id:'jiasai-x',title:'t',cue:{x:2,y:2},object:{x:4,y:2.5},pocket:3,goal:{type:'pot'},reference:{tip:{h:0,s:0.35},speed:2}};
   assert.equal(T.fromBank(Object.assign({elevation:8},base),P0).elevation,8);
   assert.equal(T.fromBank(base,P0).elevation,null); }
+// 快扫法 scanWindow（0.06° 粗扫、能进的点左右补到 0.02°）和 potWindow（每 0.02° 全扫）结果一样
+{ const p0=F.makeParams(false), pk=F.pockets(p0);
+  for(const [L,id,tip,v,el,sq] of [[{cue:{x:0.8,y:0.4},obj:{x:1.6,y:0.4},others:[]},2,{h:0,s:0.35},2,5,2.5],[{cue:{x:0.5,y:0.9},obj:{x:1.4,y:0.7},others:[]},2,{h:-0.2,s:-0.3},3,8,3.5],[{cue:{x:1.9,y:0.3},obj:{x:1.0,y:0.6},others:[]},5,{h:0.2,s:0.4},1.5,3,1.8]]){
+    const p=Object.assign({},p0,{elevDeg:el,squirtDeg:sq}), k=pk[id], g=Math.atan2(k.aim.y-L.obj.y,k.aim.x-L.obj.x), gh={x:L.obj.x-Math.cos(g)*2*p0.R,y:L.obj.y-Math.sin(g)*2*p0.R}, c=Math.atan2(gh.y-L.cue.y,gh.x-L.cue.x);
+    const A=F.potWindow(L,id,tip,v,p,c,4,0.02), B=F.scanWindow(F.potOk(L,id,tip,v,p),c,4,0.02,3);
+    assert((!A&&!B)||(A&&B&&Math.abs(A.lo-B.lo)<1e-9&&Math.abs(A.hi-B.hi)<1e-9),'快扫法和全扫不一样'); } }
+console.log('scanWindow PASS');

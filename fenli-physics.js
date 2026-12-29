@@ -97,7 +97,7 @@ function strike(b, dir, speed, tip, p) {
 // 这个摆法、这个击点最少要把杆抬多高（度）：杆身要越过白球后面的库边和挡在后面的球。
 // 杆当作一根锥形的棍：皮头附近半径约 6.5 毫米，往后每 1 米粗约 12 毫米（最粗按 15 毫米）。库边胶顶按 40 毫米、木边按 44 毫米。这几个数都是估计值，没有查到出处。
 // 返回 0 表示放平就打得到；超过 maxDeg（默认 15°）返回 Infinity，页面写“这个击点打不到”。
-const CUE = { tipR: 0.0065, taper: 0.012, maxR: 0.015, railTop: 0.044, cushTop: 0.040, bridge: 0.30 };
+const CUE = { tipR: 0.0065, taper: 0.012, maxR: 0.015, railTop: 0.044, cushTop: 0.040, len: 1.47 };
 function minElevation(layout, dir, tip, p, maxDeg) {
   maxDeg = maxDeg == null ? 15 : maxDeg;
   const R = p.R, c0 = layout.cue, back = { x: -dir.x, y: -dir.y };
@@ -113,9 +113,9 @@ function minElevation(layout, dir, tip, p, maxDeg) {
     const P0 = { x: c0.x + back.x * off - dir.y * lat, y: c0.y + back.y * off + dir.x * lat }; // 杆的中线从这一点往后
     if (back.x > 1e-9) xr = Math.min(xr, (p.W - P0.x) / back.x); if (back.x < -1e-9) xr = Math.min(xr, (0 - P0.x) / back.x);
     if (back.y > 1e-9) xr = Math.min(xr, (p.H - P0.y) / back.y); if (back.y < -1e-9) xr = Math.min(xr, (0 - P0.y) / back.y);
-    // 白球离库边不到 BRIDGE（约 30 厘米）时手架只能放在库边上，杆要从库边顶上过；更远时手架在台面上，库边挡不到
+    // 杆身从后面的库边上面过：手架放在库边上还是台面上都一样，库边比球心高。库边离皮头超过杆长（约 1.47 米）时杆尾到不了库边，才不用管
     // 库边：鼻子那里按库边胶顶约 40 毫米，往后 5 厘米的木边按 44 毫米
-    if (xr < CUE.bridge && (lowAt(Math.max(0, xr)) < CUE.cushTop || lowAt(Math.max(0, xr) + 0.05) < CUE.railTop)) return false;
+    if (xr < CUE.len && (lowAt(Math.max(0, xr)) < CUE.cushTop || lowAt(Math.max(0, xr) + 0.05) < CUE.railTop)) return false;
     // 后面的球：杆的中线离球心的距离要不小于（球半径 + 杆的半径）
     const all = [layout.obj, ...(layout.others || [])].filter(Boolean);
     for (const o of all) {
@@ -146,6 +146,29 @@ function potWindow(layout, pocketId, tip, speed, p, center, spanDeg, stepDeg) {
   if (cur && (!best || cur.hi - cur.lo > best.hi - best.lo)) best = cur;
   return best ? { lo: best.lo, hi: best.hi, mid: (best.lo + best.hi) / 2, width: best.hi - best.lo + st } : null;
 }
+// 快一点的扫法，结果和每 stepDeg 扫一遍一样（只会漏掉比 coarse×stepDeg 还窄、正好落在两个粗扫点之间的范围）：
+// 先每 coarse 格扫一遍（默认 3 格，即 0.06°）；每个能进的粗扫点，左右各 coarse−1 格逐格补扫，范围的两头和中间就都是逐格算的；
+// 粗扫一个都没有时再逐格扫全部。ok(th) 返回能不能进。做成生成器：每算一杆停一下，页面可以分段算、不挡画面。
+// 返回和 potWindow 一样的 { lo, hi, mid, width } 或 null。
+function* scanWindowGen(ok, center, spanDeg, stepDeg, coarse) {
+  spanDeg = spanDeg || 3; stepDeg = stepDeg || 0.02; coarse = coarse || 3;
+  const st = stepDeg * Math.PI / 180, n = Math.round(spanDeg / stepDeg), res = new Map();
+  const at = i => center + i * st;
+  for (let i = -n; i <= n; i++) if (((i % coarse) + coarse) % coarse === 0) { res.set(i, ok(at(i))); yield; }
+  const hits = [...res.keys()].filter(i => res.get(i));
+  if (hits.length) { for (const c of hits) for (let i = c - coarse + 1; i <= c + coarse - 1; i++) if (i >= -n && i <= n && !res.has(i)) { res.set(i, ok(at(i))); yield; } }
+  else for (let i = -n; i <= n; i++) if (!res.has(i)) { res.set(i, ok(at(i))); yield; }
+  let best = null, cur = null;
+  for (let i = -n; i <= n; i++) { const th = at(i);
+    if (res.get(i) === true) { if (!cur) cur = { lo: th, hi: th }; else cur.hi = th; }
+    else if (cur) { if (!best || cur.hi - cur.lo > best.hi - best.lo || (Math.abs((cur.lo + cur.hi) / 2 - center) < Math.abs((best.lo + best.hi) / 2 - center) && cur.hi - cur.lo >= best.hi - best.lo)) best = cur; cur = null; } }
+  if (cur && (!best || cur.hi - cur.lo > best.hi - best.lo)) best = cur;
+  return best ? { lo: best.lo, hi: best.hi, mid: (best.lo + best.hi) / 2, width: best.hi - best.lo + st } : null;
+}
+function scanWindow(ok, center, spanDeg, stepDeg, coarse) { const g = scanWindowGen(ok, center, spanDeg, stepDeg, coarse); let s; do s = g.next(); while (!s.done); return s.value; }
+// potWindow 判能不能进的条件，单独拿出来给 scanWindow 用
+function potOk(layout, pocketId, tip, speed, p) { return th => { const r = simulate(layout, { dir: { x: Math.cos(th), y: Math.sin(th) }, speed, tip }, p);
+  return !!(r.impact && (!r.firstHit || r.firstHit.ball === 1) && r.objIn && r.objPocket === pocketId && !r.cueIn); }; }
 // 加塞瞄准的球杆三档：打 0.5R 侧塞时白球偏出的角度（度）
 const CUE_SQUIRT = { low: 1.8, normal: 2.5, high: 3.5 };
 function clothStep(b, p, dt) {
@@ -685,5 +708,5 @@ function verifyTask(t, p) {
   return { ok: true, why: [] };
 }
 root.FenliTasks = { regionOut, regionPoly, judgeTask, railAngles, variants, fromBank, verifyTask, DIAMOND, BW, railReadings, aimReading, corner5, judgePot, potRails, potWord, objReadings, POCKET_NAME };
-root.FenliPhysics = { BASE, CUE, CUE_SQUIRT, minElevation, potWindow, makeParams, pockets, tipOffset, railHit, stunTip, SPEED, speedOfU, uOfSpeed, zoneOf, simulate, ghostDir, cutAngle, solveAim, shoot, shootAim, clampTip, HEIGHTS, SIDES };
+root.FenliPhysics = { BASE, CUE, CUE_SQUIRT, minElevation, potWindow, scanWindowGen, scanWindow, potOk, makeParams, pockets, tipOffset, railHit, stunTip, SPEED, speedOfU, uOfSpeed, zoneOf, simulate, ghostDir, cutAngle, solveAim, shoot, shootAim, clampTip, HEIGHTS, SIDES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
