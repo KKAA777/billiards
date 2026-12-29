@@ -108,7 +108,7 @@ dialog .close{float:right}
   <p><b>量：</b>在真台上把球杆架在白球上，杆身就是一把直尺：后端对着这一边的颗星、前端对着对面的颗星，球杆指的线就是这两点的连线。屏幕下方写的“球杆指向”就是这条线延长到颗星线上的读数；白球每吃一次库，球停后也按同样的读法写出来（把来球路线延长到颗星线上读）。</p>
   <p><b>算（Corner-5 三库算法）：</b>白球从这一边长库出发，先吃对面长库，再吃短库，再回到这一边长库。三个数：出发数 C（把球杆往后延长到这一边长库的颗星线上读：角袋是 5，每离开角袋一颗星减 0.5，中袋是 3）；第一库 F（对面长库，从白球要去的那一头的角袋数起）；第三库 T = C − F（回到这一边长库，也从那一头数起）。打法照公式：球杆穿过两边的颗星点，顺塞约一个皮头（0.35R），力度约 2 m/s，击点略高于中心，白球滚着走。按“颗星算法”后，台上画出 C、F 和公式算出的 T，出杆以后再写出实际到了哪里。C 和 F 先各取一位小数再相减，所以屏幕上的三个数正好对得上。</p>
   <p><b>两种数法是同一点：</b>上面“数”的读法是长库一律从左往右数；颗星算法的 F 和 T 是从白球要去的那一头数。白球往右打时，两种数法加起来等于 8，比如颗星算法的第三库 1.2，就是按颗星读的下长库 6.8。屏幕上遇到这种情况会把两个数一起写出来。</p>
-  <p><b>进几度、出几度：</b>摆球看里出杆以后，屏幕上写出第一库的进角和出角，都是和库边垂线的夹角（0° 是正对着撞库）。不加塞时出角比进角小一些（库边吸掉一部分横向的速度）；顺塞让出角变大，反塞让出角变小。练习里不写角度，要自己看。</p>
+  <p><b>进几度、出几度：</b>摆球看里出杆以后，屏幕上写出第一库的进角和出角，都是和库边垂线的夹角（0° 是正对着撞库）。中力以上，不加塞时出角比进角小一些（库边吸掉一部分横向的速度）；力度小或打低杆时，出角可能和进角一样大，甚至更大。顺塞让出角变大，反塞让出角变小。练习里不写角度，要自己看。</p>
   <p><b>这个算法在本页准到什么程度：</b>F = 2、3 时公式和本页的路线相差不到 0.3 颗星，最准；第三库到 4 那一头约偏短半颗星；塞少一些（0.25R）整体约偏短 0.25 颗星，这本身就是可以练的：塞越少，第三库越短。第三库以后的路线只作参考。不同球台的台泥和库边差别很大，真台上要先打几杆，看自己的台子偏长还是偏短。</p>
   <p><b>练习：</b>一题一个摆位，自己瞄准、选击点和力度出杆。题目要求白球先吃库（至少几库写在题目里），再碰到目标球（红球）；紫色的球是挡路的球，白球碰到就算没做到；白球最后落袋也算没做到。没做到时屏幕上说差在哪，可以“重打”（击点、力度、瞄准都保留），也可以看“参考打法”（瞄准点、击点、力度和打法提示都在里面），或者跳过。每道题都经过审查，参考打法在力度差 5%、击点偏 1.4 毫米时也能做到。做过的题和第一杆就做到的题记在这台手机上；“第一杆”是指这道题第一次自己打就做到，先看了参考打法不算。</p>
   <h3>参数与出处</h3>
@@ -390,8 +390,8 @@ function tipName(t){ const h=t.h>0.15?'高杆':t.h<-0.15?'低杆':t.h>0.05?'中�
 const RAILW4=['下长库','右短库','上长库','左短库'];
 function aimWord(){ const a=T5.aimReading(S.layout.cue,shotDir(),P); return a?RAILW4[a.rail]+' '+f1(a.at):'—'; }
 function speedWord(v){ return S.big?fmt(v)+' m/s（仅供参考）':F.zoneOf(v)+' '+fmt(v)+' m/s'; }
-// 颗星算法的 C、F、T 从白球去的那一头数；向右打时和“按颗星读”（从左往右数）是同一点的两种数法
-function c5Same(c5){ return c5.toRight?'（C、F、T 从右边那头数；按颗星读就是'+RAILW4[c5.third]+' '+f1(8-c5.T)+'）':''; }
+// 颗星算法的 F、T 从白球去的那一头数（C 从白球出发的那一头数）；向右打时和“按颗星读”（从左往右数）是同一点的两种数法
+function c5Same(c5){ return c5.toRight?'（F、T 从右边那头数；按颗星读就是'+RAILW4[c5.third]+' '+f1(8-c5.T)+'）':''; }
 function showInfo(){
   drawMini();
   const R=S.results, after=!!(R&&!S.dirty&&R.sel&&S.anim&&S.anim.done);
@@ -444,7 +444,7 @@ function setMode(m){
   $('quizbar').classList.toggle('hide',m!=='quiz'); $('qres').classList.toggle('hide',m!=='quiz');
   for(const id of ['allBtn','c5Btn','bigRow'])$(id).classList.toggle('hide',m==='quiz');
   toAim();
-  if(m==='quiz'){ if(S.all){S.all=false;$('allBtn').classList.remove('on');} S.big=null; S.saved={layout:JSON.parse(JSON.stringify(S.layout)),ang:S.ang,tip:S.tip,u:S.u}; pracStart(); }
+  if(m==='quiz'){ if(S.all){S.all=false;$('allBtn').classList.remove('on');} if(S.camAll!=null){ S.camS=S.camAll; S.camAll=null; } S.big=null; S.saved={layout:JSON.parse(JSON.stringify(S.layout)),ang:S.ang,tip:S.tip,u:S.u}; pracStart(); }
   else { S.prac.t=null; if(S.saved){S.layout=S.saved.layout;S.ang=S.saved.ang;S.tip=S.saved.tip;S.u=S.saved.u;} S.note=''; S.dirty=true; recalc(false); }
   syncSlider();
 }
