@@ -1,0 +1,631 @@
+[
+ {
+  "id": "chiku-101",
+  "page": "chiku",
+  "title": "挡球在正中：吃一库碰到球",
+  "source": {
+   "name": "Aim Geometry：Pool Kick Shots",
+   "url": "https://aimgeometry.com/zh/blog/pool-kick-shots/",
+   "note": "原题怎么讲：一库解球用镜像：把目标球照库边翻到台外，白球对准镜像点；库边线按球心算，往里缩一个球半径；中等偏轻，不加塞最准。 改了什么：摆位是我自己定的，中间放一颗挡球。"
+  },
+  "units": "diamond",
+  "cue": {
+   "x": 2,
+   "y": 1
+  },
+  "object": {
+   "x": 6,
+   "y": 1
+  },
+  "others": [
+   {
+    "x": 4,
+    "y": 1,
+    "role": "block"
+   }
+  ],
+  "goal": {
+   "type": "hit",
+   "railsMin": 1
+  },
+  "reference": {
+   "tip": {
+    "h": 0,
+    "s": 0
+   },
+   "speed": 1.5,
+   "aim": {
+    "x": 3.776,
+    "y": 3.91
+   },
+   "text": "中杆不加塞，中力偏轻，按镜像点瞄"
+  },
+  "level": 1,
+  "note": "白球和目标球离库一样远时，吃库点正好在两球中间。",
+  "review": {
+   "status": "passed",
+   "by": "审查",
+   "date": "2026-12-29",
+   "note": "一库镜像点算法和原文一致，两套计算都做到，力度和击点偏一点仍做到，瞄准容许约正负1度"
+  }
+ },
+ {
+  "id": "chiku-102",
+  "page": "chiku",
+  "title": "两球靠下边：吃一库碰到球",
+  "source": {
+   "name": "Aim Geometry：Pool Kick Shots",
+   "url": "https://aimgeometry.com/zh/blog/pool-kick-shots/",
+   "note": "原题怎么讲：一库解球用镜像：把目标球照库边翻到台外，白球对准镜像点；库边线按球心算，往里缩一个球半径；中等偏轻，不加塞最准。 改了什么：摆位是我自己定的；两球离下边库较近，吃近处的库路更短。"
+  },
+  "units": "diamond",
+  "cue": {
+   "x": 2.5,
+   "y": 1.6
+  },
+  "object": {
+   "x": 5.5,
+   "y": 1.6
+  },
+  "others": [
+   {
+    "x": 4,
+    "y": 1.6,
+    "role": "block"
+   }
+  ],
+  "goal": {
+   "type": "hit",
+   "railsMin": 1
+  },
+  "reference": {
+   "tip": {
+    "h": 0,
+    "s": 0
+   },
+   "speed": 1.2,
+   "aim": {
+    "x": 3.803,
+    "y": 0.09
+   },
+   "text": "中杆不加塞，中力偏轻"
+  },
+  "level": 1,
+  "note": "选离得近的那条库，误差更小。",
+  "review": {
+   "status": "passed",
+   "by": "审查",
+   "date": "2026-12-29",
+   "note": "同101，换近处的长库，方法对，偏一点仍做到，瞄准容许约正负1度"
+  }
+ },
+ {
+  "id": "chiku-103",
+  "page": "chiku",
+  "title": "上下隔开：吃一库碰到球",
+  "source": {
+   "name": "Aim Geometry：Pool Kick Shots",
+   "url": "https://aimgeometry.com/zh/blog/pool-kick-shots/",
+   "note": "原题怎么讲：一库解球用镜像：把目标球照库边翻到台外，白球对准镜像点；库边线按球心算，往里缩一个球半径；中等偏轻，不加塞最准。 改了什么：摆位是我自己定的，改成吃短库。"
+  },
+  "units": "diamond",
+  "cue": {
+   "x": 5,
+   "y": 1
+  },
+  "object": {
+   "x": 5,
+   "y": 3
+  },
+  "others": [
+   {
+    "x": 5,
+    "y": 2,
+    "role": "block"
+   }
+  ],
+  "goal": {
+   "type": "hit",
+   "railsMin": 1
+  },
+  "reference": {
+   "tip": {
+    "h": 0,
+    "s": 0
+   },
+   "speed": 1.5,
+   "aim": {
+    "x": 7.91,
+    "y": 1.901
+   },
+   "text": "中杆不加塞，中力偏轻"
+  },
+  "level": 1,
+  "note": "镜像点在短库外面，和目标球离库一样远。",
+  "review": {
+   "status": "passed",
+   "by": "审查",
+   "date": "2026-12-29",
+   "note": "同101，改吃短库，方法对，偏一点仍做到，瞄准容许约正负1.4度"
+  }
+ },
+ {
+  "id": "chiku-104",
+  "page": "chiku",
+  "title": "隔着挡球：吃一库碰到球",
+  "source": {
+   "name": "Aim Geometry：Pool Kick Shots",
+   "url": "https://aimgeometry.com/zh/blog/pool-kick-shots/",
+   "note": "原题怎么讲：一库解球用镜像：把目标球照库边翻到台外，白球对准镜像点；库边线按球心算，往里缩一个球半径；中等偏轻，不加塞最准。 改了什么：摆位是我自己定的；白球离短库五颗星，路更长。"
+  },
+  "units": "diamond",
+  "cue": {
+   "x": 3,
+   "y": 1
+  },
+  "object": {
+   "x": 3.5,
+   "y": 3
+  },
+  "others": [
+   {
+    "x": 3.3,
+    "y": 2,
+    "role": "block"
+   }
+  ],
+  "goal": {
+   "type": "hit",
+   "railsMin": 1
+  },
+  "reference": {
+   "tip": {
+    "h": 0,
+    "s": 0
+   },
+   "speed": 1.8,
+   "aim": {
+    "x": 7.91,
+    "y": 1.946
+   },
+   "text": "中杆不加塞，中力"
+  },
+  "level": 3,
+  "note": "路长了，角度差一点就碰不到，先把镜像点找准。",
+  "review": {
+   "status": "passed",
+   "by": "审查",
+   "date": "2026-12-29",
+   "note": "同101，路更长，方法对，偏一点仍做到，瞄准容许约正负1度"
+  }
+ },
+ {
+  "id": "chiku-105",
+  "page": "chiku",
+  "title": "隔一张台：吃一库碰到球",
+  "source": {
+   "name": "羊羊说台球：中式八球杆法和分离角怎么练习",
+   "url": "https://news.qq.com/rain/a/20190904A0DIX600",
+   "note": "原题怎么讲：解球练习第一题：几颗花球依次经一库解到白球，两边隔着大半张台。 改了什么：我把打出去的球都写成白球，照片里是花球打白球；目标球离角袋稍远一些，免得只差一点就从短库碰到。"
+  },
+  "units": "diamond",
+  "cue": {
+   "x": 1,
+   "y": 0.6
+  },
+  "object": {
+   "x": 7,
+   "y": 0.7
+  },
+  "others": [
+   {
+    "x": 3,
+    "y": 0.62,
+    "role": "block"
+   }
+  ],
+  "goal": {
+   "type": "hit",
+   "railsMin": 1
+  },
+  "reference": {
+   "tip": {
+    "h": 0,
+    "s": 0
+   },
+   "speed": 1.5,
+   "aim": {
+    "x": 3.758,
+    "y": 3.91
+   },
+   "text": "原文只说一库；这里用中杆不加塞，中力"
+  },
+  "level": 3,
+  "note": "两球离下边库差不多远，吃库点在正中稍偏一点。",
+  "review": {
+   "status": "passed",
+   "by": "审查",
+   "date": "2026-12-29",
+   "note": "球形和原照片相符，两套计算都做到，偏一点仍做到；台子条件换9种有2种要重新瞄"
+  }
+ },
+ {
+  "id": "chiku-106",
+  "page": "chiku",
+  "title": "白球靠短库：吃一库碰到球",
+  "source": {
+   "name": "羊羊说台球：中式八球杆法和分离角怎么练习",
+   "url": "https://news.qq.com/rain/a/20190904A0DIX600",
+   "note": "原题怎么讲：解球练习第三题：母球经过一库后碰到花球。照片里母球靠近短库，旁边有挡球。 改了什么：照片里白球和挡球贴着，我拉开到约 10 厘米；用上边长库。"
+  },
+  "units": "diamond",
+  "cue": {
+   "x": 0.7,
+   "y": 2.8
+  },
+  "object": {
+   "x": 3.1,
+   "y": 2.8
+  },
+  "others": [
+   {
+    "x": 1.2,
+    "y": 2.8,
+    "role": "block"
+   }
+  ],
+  "goal": {
+   "type": "hit",
+   "railsMin": 1
+  },
+  "reference": {
+   "tip": {
+    "h": 0,
+    "s": 0
+   },
+   "speed": 1.2,
+   "aim": {
+    "x": 1.806,
+    "y": 3.91
+   },
+   "text": "原文只说一库；这里用中杆不加塞，中力偏轻"
+  },
+  "level": 1,
+  "note": "离库越近，吃库点越容易看准。",
+  "review": {
+   "status": "passed",
+   "by": "审查",
+   "date": "2026-12-29",
+   "note": "球形和原照片相符，偏一点仍做到，瞄准容许3度以上"
+  }
+ },
+ {
+  "id": "chiku-107",
+  "page": "chiku",
+  "title": "目标球更远：吃一库碰到球",
+  "source": {
+   "name": "羊羊说台球：中式八球杆法和分离角怎么练习",
+   "url": "https://news.qq.com/rain/a/20190904A0DIX600",
+   "note": "原题怎么讲：解球练习第三题：同一个摆位，再解更远的花球。 改了什么：照片里白球和挡球贴着，我拉开到约 10 厘米。"
+  },
+  "units": "diamond",
+  "cue": {
+   "x": 0.7,
+   "y": 2.8
+  },
+  "object": {
+   "x": 4.7,
+   "y": 2.8
+  },
+  "others": [
+   {
+    "x": 1.2,
+    "y": 2.8,
+    "role": "block"
+   }
+  ],
+  "goal": {
+   "type": "hit",
+   "railsMin": 1
+  },
+  "reference": {
+   "tip": {
+    "h": 0,
+    "s": 0
+   },
+   "speed": 1.4,
+   "aim": {
+    "x": 2.429,
+    "y": 3.91
+   },
+   "text": "原文只说一库；这里用中杆不加塞，中力偏轻"
+  },
+  "level": 2,
+  "note": "目标球远了，吃库点也往前移，移动的是一半的距离。",
+  "review": {
+   "status": "passed",
+   "by": "审查",
+   "date": "2026-12-29",
+   "note": "球形和原照片相符，偏一点仍做到，瞄准容许约正负2度"
+  }
+ },
+ {
+  "id": "chiku-108",
+  "page": "chiku",
+  "title": "白球在角上：吃两库碰到球",
+  "source": {
+   "name": "羊羊说台球：中式八球杆法和分离角怎么练习",
+   "url": "https://news.qq.com/rain/a/20190904A0DIX600",
+   "note": "原题怎么讲：解球练习第二题：母球经过两库后碰到花球。照片里母球在角上，旁边有挡球。 改了什么：照片里白球和挡球贴着，我拉开到约 11 厘米；角度重新算过。"
+  },
+  "units": "diamond",
+  "cue": {
+   "x": 0.8,
+   "y": 0.7
+  },
+  "object": {
+   "x": 3.3,
+   "y": 2.8
+  },
+  "others": [
+   {
+    "x": 1.2,
+    "y": 1,
+    "role": "block"
+   }
+  ],
+  "goal": {
+   "type": "hit",
+   "railsMin": 2
+  },
+  "reference": {
+   "tip": {
+    "h": 0,
+    "s": 0
+   },
+   "speed": 2,
+   "aim": {
+    "x": 0.09,
+    "y": 1.602
+   },
+   "text": "原文只说两库；这里用中杆不加塞，中力"
+  },
+  "level": 3,
+  "note": "两库绕过一个角后，出去的方向和进来的方向差不多平行。",
+  "review": {
+   "status": "passed",
+   "by": "审查",
+   "date": "2026-12-29",
+   "note": "球形和原照片相符，两库方向道理对，偏一点仍做到；台子条件换9种有1种要重新瞄"
+  }
+ },
+ {
+  "id": "chiku-109",
+  "page": "chiku",
+  "title": "两球在台中：吃两库碰到球",
+  "source": {
+   "name": "PoolDawg：Two-Rail Kicking Systems",
+   "url": "https://www.pooldawg.com/article/two-rail-kicking-systems/",
+   "note": "原题怎么讲：两库解球用平移法：找两球的中点，从中点指向角袋，再把这条线平移到白球；带顺塞，比平时略多一点。 改了什么：原文按美式台讲，袋口比中式八球台宽；原图没有照抄，摆位是我自己定的，中间放一颗挡球。"
+  },
+  "units": "diamond",
+  "cue": {
+   "x": 4.5,
+   "y": 1
+  },
+  "object": {
+   "x": 4,
+   "y": 2.2
+  },
+  "others": [
+   {
+    "x": 4.3,
+    "y": 1.6,
+    "role": "block"
+   }
+  ],
+  "goal": {
+   "type": "hit",
+   "railsMin": 2
+  },
+  "reference": {
+   "tip": {
+    "h": 0.1,
+    "s": 0.3
+   },
+   "speed": 1.5,
+   "aim": {
+    "x": 7.91,
+    "y": 2.921
+   },
+   "text": "高一点，带顺塞（左塞），中力偏轻"
+  },
+  "level": 3,
+  "note": "先找两球中点到角袋的线，再平移到白球。",
+  "review": {
+   "status": "passed",
+   "by": "审查",
+   "date": "2026-12-29",
+   "note": "中点平移的方法和原文一致，顺塞方向对，偏一点仍做到"
+  }
+ },
+ {
+  "id": "chiku-110",
+  "page": "chiku",
+  "title": "上下隔开：吃两库碰到球",
+  "source": {
+   "name": "PoolDawg：Two-Rail Kicking Systems",
+   "url": "https://www.pooldawg.com/article/two-rail-kicking-systems/",
+   "note": "原题怎么讲：两库解球用平移法：找两球的中点，从中点指向角袋，再把这条线平移到白球；带顺塞，比平时略多一点。 改了什么：原文按美式台讲，袋口比中式八球台宽；原图没有照抄，摆位是我自己定的，用右下角。"
+  },
+  "units": "diamond",
+  "cue": {
+   "x": 5.5,
+   "y": 3
+  },
+  "object": {
+   "x": 5.2,
+   "y": 1
+  },
+  "others": [
+   {
+    "x": 5.4,
+    "y": 2,
+    "role": "block"
+   }
+  ],
+  "goal": {
+   "type": "hit",
+   "railsMin": 2
+  },
+  "reference": {
+   "tip": {
+    "h": 0,
+    "s": -0.25
+   },
+   "speed": 1.5,
+   "aim": {
+    "x": 7.91,
+    "y": 1.476
+   },
+   "text": "中杆带顺塞（右塞），中力偏轻"
+  },
+  "level": 3,
+  "note": "角换了，顺塞也跟着换边。",
+  "review": {
+   "status": "passed",
+   "by": "审查",
+   "date": "2026-12-29",
+   "note": "同109，换角后顺塞方向也对，偏一点仍做到"
+  }
+ },
+ {
+  "id": "chiku-111",
+  "page": "chiku",
+  "title": "白球近角袋：吃两库碰到球",
+  "source": {
+   "name": "Dr. Dave，Billiards Digest 2010年11月（Corner-5 三库算法）",
+   "url": "https://billiards.colostate.edu/bd_articles/2010/nov10.pdf",
+   "note": "原题怎么讲：三库算法：出发点角袋记 5，第一库从远端数起第三颗星记 3，第三库就到 5−3=2。白球滚着走，带顺塞。 改了什么：原文按美式台讲，袋口比中式八球台宽；原文的例子就是 5−3=2。球杆对准两边库上的颗星点；目标球放在第三库 2 的位置，白球到第三库前先碰到它，所以只要求吃两库。"
+  },
+  "units": "diamond",
+  "cue": {
+   "x": 1.05,
+   "y": 0.9
+  },
+  "object": {
+   "x": 6,
+   "y": 0.12
+  },
+  "goal": {
+   "type": "hit",
+   "railsMin": 2
+  },
+  "reference": {
+   "tip": {
+    "h": 0.1,
+    "s": -0.35
+   },
+   "speed": 1.8,
+   "aim": {
+    "x": 5,
+    "y": 4.295
+   },
+   "text": "高一点，顺塞（右塞），中力；从左下角袋对准上边第三颗星"
+  },
+  "level": 2,
+  "note": "第一库的颗星从右上角往左数。",
+  "review": {
+   "status": "passed",
+   "by": "审查",
+   "date": "2026-12-29",
+   "note": "和原文图上5减3等于2的例子一致，两套计算都做到，偏一点仍做到"
+  }
+ },
+ {
+  "id": "chiku-112",
+  "page": "chiku",
+  "title": "白球在长库前：吃两库碰到球",
+  "source": {
+   "name": "Dr. Dave，Billiards Digest 2010年11月（Corner-5 三库算法）",
+   "url": "https://billiards.colostate.edu/bd_articles/2010/nov10.pdf",
+   "note": "原题怎么讲：三库算法：出发点在长库上时，每离开角袋一颗星减半，两颗星处记 4；第一库打 2，第三库就到 4−2=2。白球滚着走，带顺塞。 改了什么：原文按美式台讲，袋口比中式八球台宽；原文给的是算法，这组数字是我按算法选的。球杆对准颗星点；目标球放在第三库 2 的位置，只要求吃两库。"
+  },
+  "units": "diamond",
+  "cue": {
+   "x": 3.13,
+   "y": 1
+  },
+  "object": {
+   "x": 6,
+   "y": 0.12
+  },
+  "goal": {
+   "type": "hit",
+   "railsMin": 2
+  },
+  "reference": {
+   "tip": {
+    "h": 0.1,
+    "s": -0.35
+   },
+   "speed": 1.5,
+   "aim": {
+    "x": 6,
+    "y": 4.295
+   },
+   "text": "高一点，顺塞（右塞），中力；球杆后端对下边第二颗星，前端对上边第二颗星"
+  },
+  "level": 3,
+  "note": "出发数不只看角袋，要看球杆后端压在哪颗星上。",
+  "review": {
+   "status": "passed",
+   "by": "审查",
+   "date": "2026-12-29",
+   "note": "按原文算法选的数字，出发数和第一库数对得上，偏一点仍做到"
+  }
+ },
+ {
+  "id": "chiku-113",
+  "page": "chiku",
+  "title": "球在短库边：吃两库碰到球",
+  "source": {
+   "name": "Dr. Dave，Billiards Digest 2010年8月（Plus 算法）",
+   "url": "https://billiards.colostate.edu/bd_articles/2010/aug10.pdf",
+   "note": "原题怎么讲：先吃短库再吃长库的算法：从长库第三颗星出发，对准短库中间那颗星（记 5），白球带顺塞滚过去，路线往前移五颗星，正好到角袋；用这一杆校准自己的力度和加塞。 改了什么：原文按美式台讲，袋口比中式八球台宽；原文的路线终点是角袋；这题在通向角袋的路上放一颗球，碰到就算。"
+  },
+  "units": "diamond",
+  "cue": {
+   "x": 5,
+   "y": 0.572
+  },
+  "object": {
+   "x": 1.1,
+   "y": 1.2
+  },
+  "goal": {
+   "type": "hit",
+   "railsMin": 2
+  },
+  "reference": {
+   "tip": {
+    "h": 0.1,
+    "s": 0.35
+   },
+   "speed": 1.8,
+   "aim": {
+    "x": 8.295,
+    "y": 2
+   },
+   "text": "高一点，顺塞（左塞），中力，白球滚着走"
+  },
+  "level": 4,
+  "note": "短库中间那颗星和长库第三颗星连成一条线。",
+  "review": {
+   "status": "passed",
+   "by": "审查",
+   "date": "2026-12-29",
+   "note": "路线和原文图一致（短库正中到长库第三颗星再到角袋），偏一点仍做到"
+  }
+ }
+]

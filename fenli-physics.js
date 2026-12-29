@@ -367,8 +367,80 @@ const cm = d => Math.max(1, Math.round(d * 100)) + ' 厘米';
 function sideWord(t, v) { return t.x * v.y - t.y * v.x > 0 ? '左' : '右'; }
 function nearestOnPath(pts, test) { let best = Infinity, k = -1; for (let i = 0; i < pts.length; i++) { const d = test(pts[i]); if (d < best) { best = d; k = i; } } return { d: best, k }; }
 function travelDir(pts, k) { const a = pts[Math.max(0, k - 3)], b = pts[Math.min(pts.length - 1, Math.max(k, 3))]; const L = hyp(b.x - a.x, b.y - a.y) || 1; return { x: (b.x - a.x) / L, y: (b.y - a.y) / L }; }
+// 吃库题：白球先吃库（至少 railsMin 库），再碰到目标球；挡路的球碰不得；白球落袋算没做到
+function judgeHit(task, layout, r, p) {
+  const all = layout.others || [], roles = task.roles || all.map(() => 'free'), need = task.railsMin || 1, o = layout.obj, pts = r.cuePath;
+  if (r.firstHit && r.firstHit.ball >= 2) return { ok: false, msg: roles[r.firstHit.ball - 2] === 'block' ? '白球碰到了挡路的球' : '白球先碰到了别的球' };
+  if (!r.firstHit) {
+    const n = nearestOnPath(pts, q => hyp(q.x - o.x, q.y - o.y)), t = travelDir(pts, n.k);
+    return { ok: false, msg: '白球没碰到目标球，离球最近还差约 ' + cm(n.d - 2 * p.R) + '，球在路线' + sideWord(t, { x: o.x - pts[n.k].x, y: o.y - pts[n.k].y }) + '边' };
+  }
+  const k = r.firstHit.rails;
+  if (k < need) return { ok: false, msg: k === 0 ? '白球没吃库就直接碰到了目标球' : '白球只吃了 ' + k + ' 库就碰到了目标球，要吃 ' + need + ' 库' };
+  const touched = new Set(r.cueTouched || []);
+  if (roles.some((ro, i) => ro === 'block' && touched.has(i + 2))) return { ok: false, msg: '碰到目标球以后，白球又碰到了挡路的球' };
+  if (r.cueIn) return { ok: false, msg: '碰到了目标球，但白球最后落袋了' };
+  return { ok: true, msg: '白球吃 ' + k + ' 库碰到了目标球' };
+}
+// 自己瞄准的一杆：dir 是球杆方向（加塞的偏移照样算）
+function shootAim(layout, dir, tip, speed, p, opts) {
+  const r = simulate(layout, { dir, speed, tip }, p, Object.assign({ record: true }, opts || {}));
+  r.speed = speed; r.tip = tip; r.dir = dir;
+  return r;
+}
+// 颗星线：颗星画在库面上，离库边鼻子约 BW 米（台面外侧）
+const BW = 0.11;
+// 白球每次吃库的位置，照颗星的读法：把来球的路线延长到颗星线上读数（不是读接触点）
+// 返回 [{rail, at}]，rail 0 下长库、1 右短库、2 上长库、3 左短库；at 是从左（长库）或从下（短库）数的颗星数
+function railReadings(r, p) {
+  const pts = r.cuePath, out = [], d = DIAMOND;
+  for (const h of (r.cueRailHits || [])) {
+    let k = 0, bd = Infinity; pts.forEach((q, j) => { const dd = hyp(q.x - h.x, q.y - h.y); if (dd < bd) { bd = dd; k = j; } });
+    const pv = pts.slice(0, k).reverse().find(q => hyp(q.x - h.x, q.y - h.y) > 0.04); if (!pv) continue;
+    const ux = h.x - pv.x, uy = h.y - pv.y;
+    let at;
+    if (h.rail === 0 || h.rail === 2) { const ty = h.rail === 0 ? -BW : p.H + BW; if (Math.abs(uy) < 1e-9) continue; at = (h.x + ux * (ty - h.y) / uy) / d; }
+    else { const tx = h.rail === 3 ? -BW : p.W + BW; if (Math.abs(ux) < 1e-9) continue; at = (h.y + uy * (tx - h.x) / ux) / d; }
+    // 贴着库边很斜地进角：延长线会越过角袋到台外，这时改读碰库点（正对着的颗星），并标出来
+    const Lr = (h.rail === 0 || h.rail === 2 ? p.W : p.H) / d, byContact = !(at >= -0.05 && at <= Lr + 0.05);
+    if (byContact) at = (h.rail === 0 || h.rail === 2 ? h.x : h.y) / d;
+    out.push({ rail: h.rail, at, x: h.x, y: h.y, byContact });
+  }
+  return out;
+}
+// 球杆方向延长到颗星线上的点：{rail, at, x, y}
+function aimReading(from, dir, p) {
+  let best = null;
+  const cand = [[0, null, -BW], [2, null, p.H + BW], [3, -BW, null], [1, p.W + BW, null]];
+  for (const [rail, X, Y] of cand) {
+    let t; if (Y !== null) { if (Math.abs(dir.y) < 1e-12) continue; t = (Y - from.y) / dir.y; } else { if (Math.abs(dir.x) < 1e-12) continue; t = (X - from.x) / dir.x; }
+    if (t <= 0) continue; const x = from.x + dir.x * t, y = from.y + dir.y * t;
+    if (x < -BW - 1e-9 || x > p.W + BW + 1e-9 || y < -BW - 1e-9 || y > p.H + BW + 1e-9) continue;
+    if (!best || t < best.t) best = { rail, t, x, y, at: (rail === 0 || rail === 2 ? x : y) / DIAMOND };
+  }
+  return best;
+}
+// Corner-5 三库算法（长库 → 短库 → 长库）：出发数 C − 第一库 F = 第三库 T
+// C：把球杆线往后延长到这一边长库的颗星线，离“和出杆方向相反的那头”的角每一颗星减 0.5（角上是 5，中袋是 3）
+// F：第一库在对面长库，从出杆方向那头的角数；T：第三库回到这一边长库，也从出杆方向那头的角数
+// 只在 C 在 3–5、F 在 0–5 时给出，别的摆法这个算法不管
+function corner5(cue, dir, p) {
+  const d = DIAMOND, f = aimReading(cue, dir, p);
+  if (!f || Math.abs(dir.x) < 1e-6 || Math.abs(dir.y) < 1e-6 || !(f.rail === 0 || f.rail === 2)) return null;
+  // 往后延长到这一边长库的颗星线（两条颗星线在角上相交，角上的出发点也算）
+  const by = f.rail === 2 ? -BW : p.H + BW, tb = (by - cue.y) / -dir.y, b = { x: cue.x - dir.x * tb, y: by };
+  if (!(tb > 0) || b.x < -BW - 0.04 || b.x > p.W + BW + 0.04) return null;
+  const toRight = dir.x > 0, L = p.W / d;
+  const back = Math.max(0, toRight ? b.x / d : L - b.x / d);      // 出发点离反方向那头的角袋有几颗星（角上算 0）
+  const C = 5 - back / 2, F = toRight ? L - f.x / d : f.x / d, T = C - F;
+  if (C < 3 - 1e-9 || C > 5 + 1e-9 || F < -1e-9 || F > 5 + 1e-9) return null;
+  const third = f.rail === 2 ? 0 : 2, tx = toRight ? (L - T) * d : T * d;
+  return { C, F, T, toRight, first: f.rail, third, from: { x: b.x, y: b.y }, to: { x: f.x, y: f.y },
+    tPt: { x: tx, y: third === 0 ? -BW : p.H + BW }, read: v => toRight ? L - v : v };
+}
 // 判断一杆有没有完成题目；msg 说清差在哪
 function judgeTask(task, layout, r, p) {
+  if (task.type === 'hit') return judgeHit(task, layout, r, p);
   if (!r.impact) return { ok: false, msg: '白球没碰到目标球' };
   if (r.firstHit && r.firstHit.ball !== 1) return { ok: false, msg: '白球先碰到了别的球' };
   if (r.cueIn) return { ok: false, msg: '白球落袋了' };
@@ -437,9 +509,9 @@ function fromBank(e, p) {
   const others = (e.others || []).map(pt), roles = (e.others || []).map(o => o.role || 'free');
   const ref = e.reference;
   return { id: e.id, title: e.title, source: e.source, level: e.level || 3, note: e.note || '', review: e.review || { status: 'pending' },
-    task: { type: g.type, region, roles, text: e.title }, layout: { cue: pt(e.cue), obj: pt(e.object), others },
+    task: { type: g.type, region, roles, text: e.title, railsMin: g.railsMin || 1 }, layout: { cue: pt(e.cue), obj: pt(e.object), others },
     pocket: e.pocket, next: e.next ? { x: e.next.x * u, y: e.next.y * u, pocket: e.next.pocket } : null,
-    ans: ref && ref.tip && ref.speed ? { tip: clampTip(ref.tip.h || 0, ref.tip.s || 0, p), v: ref.speed, text: ref.text || '' } : null };
+    ans: ref && ref.tip && ref.speed ? { tip: clampTip(ref.tip.h || 0, ref.tip.s || 0, p), v: ref.speed, text: ref.text || '', aim: ref.aim ? pt(ref.aim) : null } : null };
 }
 // 检查一道题：参考打法在力度 ±5%、击点偏 1.4 毫米时都要做到，撞库不超过模型范围，球不重叠、不在袋口
 function verifyTask(t, p) {
@@ -449,7 +521,9 @@ function verifyTask(t, p) {
   if (!t.ans) why.push('没有参考打法');
   if (why.length) return { ok: false, why: [...new Set(why)] };
   const pk = pks[t.pocket];
-  for (const o of variants(t.ans.tip, t.ans.v, p)) { const r = shoot(L, pk, o.tip, o.v, p), j = judgeTask(t.task, L, r, p);
+  const aimDir = t.ans.aim ? (() => { const dx = t.ans.aim.x - L.cue.x, dy = t.ans.aim.y - L.cue.y, m = hyp(dx, dy); return { x: dx / m, y: dy / m }; })() : null;
+  if (!aimDir && !pk) return { ok: false, why: ['没有袋，也没有瞄准点'] };
+  for (const o of variants(t.ans.tip, t.ans.v, p)) { const r = aimDir ? shootAim(L, aimDir, o.tip, o.v, p) : shoot(L, pk, o.tip, o.v, p), j = judgeTask(t.task, L, r, p);
     if (r.maxVn > p.modelVn) return { ok: false, why: ['撞库太快，超出模型范围'] };
     if (!j.ok) return { ok: false, why: ['力度 ' + o.v.toFixed(2) + ' m/s、击点 (' + o.tip.h.toFixed(2) + ',' + o.tip.s.toFixed(2) + ') 时没做到：' + j.msg] };
     // 带下一颗球的停区题：白球停下的地方打下一颗进所写的袋，切角不超过 NEXT_CUT 度
@@ -457,6 +531,6 @@ function verifyTask(t, p) {
       if (!(c <= NEXT_CUT)) return { ok: false, why: ['力度 ' + o.v.toFixed(2) + ' m/s、击点 (' + o.tip.h.toFixed(2) + ',' + o.tip.s.toFixed(2) + ') 时白球停的地方，下一颗进 ' + t.next.pocket + ' 号袋要切 ' + Math.round(c) + ' 度'] }; } }
   return { ok: true, why: [] };
 }
-root.FenliTasks = { regionOut, regionPoly, judgeTask, variants, fromBank, verifyTask, DIAMOND };
-root.FenliPhysics = { BASE, makeParams, pockets, tipOffset, railHit, stunTip, SPEED, speedOfU, uOfSpeed, zoneOf, simulate, ghostDir, cutAngle, solveAim, shoot, clampTip, HEIGHTS, SIDES };
+root.FenliTasks = { regionOut, regionPoly, judgeTask, variants, fromBank, verifyTask, DIAMOND, BW, railReadings, aimReading, corner5 };
+root.FenliPhysics = { BASE, makeParams, pockets, tipOffset, railHit, stunTip, SPEED, speedOfU, uOfSpeed, zoneOf, simulate, ghostDir, cutAngle, solveAim, shoot, shootAim, clampTip, HEIGHTS, SIDES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
