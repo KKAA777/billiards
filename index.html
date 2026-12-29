@@ -20,30 +20,26 @@ h1{font-size:22px;margin:0;letter-spacing:.5px}
 .upd{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
 .upd button{background:none;border:1px solid var(--line);color:var(--mute);border-radius:9px;padding:6px 10px;font:inherit;font-size:13px}
 .upd button:disabled{opacity:.5}
-.list{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
-.list a{display:block;text-decoration:none;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 16px}
-.list a:active{background:#1e3631}
-.list a b{display:block;font-size:18px;font-weight:600;margin-bottom:3px}
-.list a span{font-size:13px;color:var(--mute)}
-.list a.main{border-color:#5f8f82}
-.list a.main b{color:var(--mint)}
-.sec{max-width:520px;margin:20px auto 8px;font-size:12px;color:var(--mute)}
+.menu{max-width:420px;margin:6vh auto 0;display:flex;flex-direction:column;gap:14px}
+.menu a{display:block;text-align:center;text-decoration:none;color:var(--text);background:var(--card);border:1px solid #5f8f82;border-radius:18px;padding:22px 16px}
+.menu a:active{background:#1e3631}
+.menu a b{display:block;font-size:26px;font-weight:650;letter-spacing:2px;color:var(--mint);margin-bottom:4px}
+.menu a span{font-size:13px;color:var(--mute)}
+.menu a.off{border-color:var(--line);opacity:.55;pointer-events:none}
+.menu a.off b{color:var(--mute)}
+.old{max-width:420px;margin:28px auto 0;text-align:center;font-size:12px}
+.old a{color:var(--mute);text-decoration:none;border-bottom:1px dotted var(--line)}
 </style>
 </head>
 <body>
 <div class="top"><h1>台球练习</h1><div class="upd"><span id="offlineStatus" aria-live="polite"></span><button id="refreshApp" aria-label="联网更新">↻ 更新</button></div></div>
-<div class="list">
-  <a class="main" href="./fenli.html"><b>分离角练习</b><span>中式八球 · 摆球看白球路线，也能出题练习</span></a>
+<div class="menu">
+  <a class="big" href="./fenli.html"><b>分离角</b><span>打进目标球以后，白球往哪走、停在哪</span></a>
+  <a class="big off" aria-disabled="true"><b>吃库</b><span>正在做</span></a>
+  <a class="big off" aria-disabled="true"><b>翻袋</b><span>正在做</span></a>
+  <a class="big off" aria-disabled="true"><b>加塞瞄准</b><span>正在做</span></a>
 </div>
-<div class="sec">以前做的实验室（功能多，界面还是旧的）</div>
-<div class="list">
-  <a href="./lab.html?m=spin"><b>杆法与旋转</b><span>高、中、低杆和九点击球的旋转与母球路线</span></a>
-  <a href="./lab.html?m=sidespin"><b>加塞与让点</b><span>加塞的偏移、回弯和带偏目标球</span></a>
-  <a href="./lab.html?m=position"><b>碰撞与走位</b><span>厚薄、切线、自然滚动、回拉和指定停球点</span></a>
-  <a href="./lab.html?m=cushion"><b>吃库与反弹</b><span>一库到四库、顺反塞、反弹角和停球点</span></a>
-  <a href="./lab.html?m=bank"><b>翻袋与传球</b><span>单球翻袋、双球传递</span></a>
-  <a href="./lab.html?m=route"><b>实战线路求解</b><span>自由摆球、设停球点，搜索击球方案</span></a>
-</div>
+<div class="old"><a href="./lab.html">以前做的实验室</a></div>
 <script>
 // 离线缓存与"↻ 更新"：和实验室页用同一个服务工作线程，平时打开不联网，点更新才下载新版
 (function(){
