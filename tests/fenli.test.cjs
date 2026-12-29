@@ -1,0 +1,36 @@
+'use strict';
+// 分离角练习页的物理回归测试：随机球型下 27 种打法都能算完、自动瞄准收敛、关键规律成立
+const assert=require('node:assert/strict');
+require('../fenli-physics.js');
+const F=globalThis.FenliPhysics;
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function layout(p,pk){
+ for(;;){const pid=Math.floor(rnd()*6),k=pk[pid],obj={x:.25+rnd()*(p.W-.5),y:.2+rnd()*(p.H-.4)};
+  const lx=k.aim.x-obj.x,ly=k.aim.y-obj.y,ld=Math.hypot(lx,ly);if(ld<.25||ld>1.6)continue;if(k.kind==='side'&&Math.abs(ly)/ld<.6)continue;
+  const cut=(rnd()*124-62)*Math.PI/180,dist=.25+rnd()*.95,ux=lx/ld,uy=ly/ld,gx=obj.x-ux*2*p.R,gy=obj.y-uy*2*p.R,c=Math.cos(cut),s=Math.sin(cut);
+  const cue={x:gx-(ux*c-uy*s)*dist,y:gy-(ux*s+uy*c)*dist};if(cue.x<.08||cue.x>p.W-.08||cue.y<.08||cue.y>p.H-.08)continue;return{L:{cue,obj},pid};}
+}
+for(const zero of [false,true]){
+ const p=F.makeParams(zero),pk=F.pockets(p);let n=0,aimFail=0,miss=0;
+ for(let i=0;i<20;i++){const {L,pid}=layout(p,pk),sp=F.powerSpeeds(F.ghostDir(L,pk[pid],p).dist,p);
+  for(const h of F.HEIGHTS)for(const pw of F.POWERS)for(const s of F.SIDES){const r=F.shoot(L,pk[pid],h.k,s.k,sp[pw.k],p);n++;
+   assert(r.cuePath.every(q=>isFinite(q.x)&&isFinite(q.y)),'路线不能有无效数');if(!r.aim.ok)aimFail++;if(!r.objIn)miss++;}}
+ assert(aimFail/n<0.01,(zero?'零摩擦':'真实')+' 自动瞄准失败太多: '+aimFail);
+ assert(miss/n<0.05,(zero?'零摩擦':'真实')+' 目标球没进太多: '+miss);
+}
+// 定杆：白球离开方向接近 90° 线（只差恢复系数造成的几度）
+{const p=F.makeParams(false),obj={x:1.6,y:.635},c=30*Math.PI/180,g={x:obj.x-Math.cos(c)*2*p.R,y:obj.y-Math.sin(c)*2*p.R};
+ const r=F.simulate({cue:{x:g.x-.01,y:g.y},obj},{dir:{x:1,y:0},speed:2,tip:{h:0,s:0}},p,{record:true});
+ const v=r.impact.cueV,ang=Math.atan2(v.y,v.x)*180/Math.PI;assert(ang<-55&&ang>-62,'定杆分离角应接近 60°（切角 30° 的 90° 线），实际 '+ang.toFixed(1));}
+// 滚球半球：最终偏转约 30°～35°
+{const p=F.makeParams(false),obj={x:1.6,y:.635},c=30*Math.PI/180,g={x:obj.x-Math.cos(c)*2*p.R,y:obj.y-Math.sin(c)*2*p.R};
+ const r=F.simulate({cue:{x:g.x-.5,y:g.y},obj},{dir:{x:1,y:0},speed:1.5,tip:{h:.4,s:0}},p,{record:true});
+ const e=r.cuePath[r.cuePath.length-1],i=r.cuePath.findIndex(q=>q.mark==='impact'),a=r.cuePath[i];
+ const last=r.cuePath.find((q,k)=>k>i&&Math.hypot(q.x-a.x,q.y-a.y)>.9)||e;const prev=r.cuePath[r.cuePath.indexOf(last)-10];
+ const ang=-Math.atan2(last.y-prev.y,last.x-prev.x)*180/Math.PI;assert(ang>27&&ang<37,'滚球半球应接近 30° 规律，实际 '+ang.toFixed(1));}
+// 零摩擦：高杆和低杆路线完全一样（拐弯全靠台泥摩擦）
+{const p=F.makeParams(true),pk=F.pockets(p),L={cue:{x:1.05,y:.8},obj:{x:1.95,y:.42}};
+ const a=F.shoot(L,pk[2],1,0,3,p),b=F.shoot(L,pk[2],-1,0,3,p),ea=a.cueEnd,eb=b.cueEnd;assert(Math.hypot(ea.x-eb.x,ea.y-eb.y)<.02,'零摩擦时高低杆终点应相同');}
+// 中力随距离变大
+{const p=F.makeParams(false);assert(F.mediumSpeed(.3,p).v<F.mediumSpeed(.8,p).v);}
+console.log('Separation-angle physics PASS');
