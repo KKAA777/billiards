@@ -14,7 +14,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;overscroll-behavior:none}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.wrap{max-width:900px;margin:0 auto;padding:6px 8px 10px;display:flex;flex-direction:column;gap:6px}
+.wrap{max-width:1400px;margin:0 auto;padding:6px 8px 10px;display:flex;flex-direction:column;gap:6px}
 .bar{display:flex;align-items:center;gap:6px}
 .bar a{color:var(--mute);text-decoration:none;font-size:14px;padding:4px 2px}
 .bar .title{flex:1;font-weight:600;font-size:15px}
@@ -174,7 +174,9 @@ const stdTip=k=>{const [h,s]=k.split('_').map(Number);return F.tipOffset(P,h,s);
 // ---------- 布局（俯视图不做镜像：x 向右、y 向上的右手坐标） ----------
 let view={sc:1,ox:0,oy:0,portrait:true,cw:0,ch:0};
 function layout(){
-  const VW=document.documentElement.clientWidth, vh=document.documentElement.clientHeight, vw=Math.min(VW,900)-16-62, portrait=vh>VW;
+  const VW=document.documentElement.clientWidth, vh=document.documentElement.clientHeight, vw=Math.min(VW,1400)-16-62, portrait=vh>VW;
+  // 台面下面的说明先留够行数（竖屏 3 行、横屏 4 行），打完出结果时文字多一两行，球台不跟着缩小；超过这么多行才缩
+  $('info').style.minHeight=Math.ceil((portrait?3:4)*13*1.4)+'px';
   const rail=0.06, TW=P.W+2*rail, TH=P.H+2*rail;
   // 台面下面的文字和按钮占多高就让出多高，结果和参考打法多几行时“重打”“下一题”也留在屏幕里
   const wrap=document.querySelector('.wrap'), stg=document.querySelector('.stage'), other=wrap.offsetHeight-stg.offsetHeight+8, avail=Math.max(200,vh-other);
