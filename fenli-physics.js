@@ -209,7 +209,7 @@ function simulate(layout, shot, p, opts) {
   const tMax = opts.tMax || (p.muS === 0 ? 3.0 : 25);
   const cuePath = [{ x: cb.x, y: cb.y }], objPath = ob ? [{ x: ob.x, y: ob.y }] : [], otherPaths = balls.slice(2).map(b => [{ x: b.x, y: b.y }]), frames = [];
   let t = 0, impact = null, firstHit = null, lastRec = 0, lastFrame = -1, rollAt = null;
-  const cueTouched = new Set();
+  const cueTouched = new Set(), objTouched = new Set();
   const live = balls.map((b, i) => b ? i : -1).filter(i => i >= 0);
   for (let i = 0; t < tMax; i++) {
     t += dt;
@@ -236,6 +236,7 @@ function simulate(layout, shot, p, opts) {
       A.x -= A.vx * tau; A.y -= A.vy * tau; B.x -= B.vx * tau; B.y -= B.vy * tau;
       const hit = collide(A, B, p);
       if (hit && A === cb && impact && live[ib] >= 2) cueTouched.add(live[ib]);
+      if (hit && A === ob && live[ib] >= 2) objTouched.add(live[ib]);
       if (hit && A === cb) {
         if (!firstHit) {
           firstHit = { ball: live[ib], x: cb.x, y: cb.y, t, rails: cb.rails };
@@ -278,7 +279,7 @@ function simulate(layout, shot, p, opts) {
     cueEnd: { x: cb.x, y: cb.y }, cueIn: !cb.on, cuePocket: cb.pocket,
     objIn: ob ? !ob.on : false, objPocket: ob ? ob.pocket : -1, objEnd: ob ? { x: ob.x, y: ob.y } : null,
     cueRails: cb.rails, objRails: ob ? ob.rails : 0, cueRailHits: cb.log, objRailHits: ob ? ob.log : null,
-    othersEnd: balls.slice(2).map(b => ({ x: b.x, y: b.y, in: !b.on })), cueTouched: [...cueTouched],
+    othersEnd: balls.slice(2).map(b => ({ x: b.x, y: b.y, in: !b.on })), cueTouched: [...cueTouched], objTouched: [...objTouched],
     cueMaxVn: cb.maxVn || 0, objMaxVn: ob ? ob.maxVn || 0 : 0, maxVn: Math.max(...balls.filter(Boolean).map(q => q.maxVn || 0)),
     stopped: t < tMax, time: t
   };
@@ -372,6 +373,10 @@ function judgeTask(task, layout, r, p) {
   if (r.firstHit && r.firstHit.ball !== 1) return { ok: false, msg: '白球先碰到了别的球' };
   if (r.cueIn) return { ok: false, msg: '白球落袋了' };
   if (!r.objIn) return { ok: false, msg: '目标球没进' };
+  // 挡路的球：白球或目标球碰到就算没做到（所有题型都查）
+  const touched = new Set(r.cueTouched || []), objT = new Set(r.objTouched || []), all = layout.others || [], roles = task.roles || all.map(() => task.type === 'kick' ? 'kick' : 'free');
+  if (roles.some((ro, i) => ro === 'block' && touched.has(i + 2))) return { ok: false, msg: '白球碰到了挡路的球' };
+  if (roles.some((ro, i) => ro === 'block' && objT.has(i + 2))) return { ok: false, msg: '目标球碰到了挡路的球' };
   const pts = afterImpact(r);
   if (task.type === 'stop') {
     const g = task.region, out = regionOut(g, r.cueEnd);
@@ -391,24 +396,21 @@ function judgeTask(task, layout, r, p) {
     if (g.kind === 'half') return { ok: false, msg: '白球没过线，离线最近还差约 ' + cm(n.d) };
     return { ok: false, msg: '白球路线离' + nm + '最近还差约 ' + cm(n.d) + '，' + nm + '在路线' + sideWord(t, { x: c.x - pts[n.k].x, y: c.y - pts[n.k].y }) + '边' };
   }
-  const touched = new Set(r.cueTouched || []), all = layout.others || [], roles = task.roles || all.map(() => 'kick');
-  if (roles.some((ro, i) => ro === 'block' && touched.has(i + 2))) return { ok: false, msg: '白球碰到了挡路的球' };
   if (task.type === 'pot') return { ok: true, msg: '目标球进了' };
-  // K 球：每个要 K 的球都要被白球碰到，并离开原位一个球径以上（落袋也算）
+  // K 球：每个要 K 的球都离开原位一个球径以上（落袋也算），并且白球至少亲自碰到其中一颗；其余的被别的球撞开也算
   const idx = roles.map((ro, i) => ro === 'kick' ? i : -1).filter(i => i >= 0), others = idx.map(i => all[i]);
-  r = Object.assign({}, r, { othersEnd: idx.map(i => r.othersEnd[i]), cueTouched: [...touched].filter(k => idx.includes(k - 2)).map(k => idx.indexOf(k - 2) + 2) });
-  const tk = new Set(r.cueTouched);
-  const moved = others.map((o, i) => { const e = r.othersEnd[i]; return e.in ? Infinity : hyp(e.x - o.x, e.y - o.y); });
-  const good = others.map((o, i) => tk.has(i + 2) && moved[i] > 2 * p.R);
-  if (good.every(Boolean)) return { ok: true, msg: others.length > 1 ? '两个球都 K 开了' : '球 K 开了' };
-  if (!others.some((o, i) => tk.has(i + 2))) {
+  const tk = idx.map(i => touched.has(i + 2));
+  const moved = idx.map((k, i) => { const e = r.othersEnd[k]; return e.in ? Infinity : hyp(e.x - others[i].x, e.y - others[i].y); });
+  const away = moved.map(m => m > 2 * p.R), many = others.length > 1;
+  if (!tk.some(Boolean)) {
     let best = { d: Infinity, k: 0, o: others[0] }; for (const o of others) { const n = nearestOnPath(pts, q => hyp(q.x - o.x, q.y - o.y)); if (n.d < best.d) best = { d: n.d, k: n.k, o }; }
     const t = travelDir(pts, best.k);
     return { ok: false, msg: '白球没碰到库边的球，离球最近还差约 ' + cm(best.d - 2 * p.R) + '，球在路线' + sideWord(t, { x: best.o.x - pts[best.k].x, y: best.o.y - pts[best.k].y }) + '边' };
   }
-  const i = good.findIndex(x => !x);
-  if (!tk.has(i + 2)) return { ok: false, msg: '只 K 开了一个球，另一个白球没碰到' };
-  return { ok: false, msg: 'K 到了，但球只动了约 ' + cm(moved[i]) + '，要离开原位一个球径以上才算 K 开' };
+  if (away.every(Boolean)) return { ok: true, msg: many ? '球都 K 开了' : '球 K 开了' };
+  const i = away.findIndex(x => !x);
+  if (!many) return { ok: false, msg: 'K 到了，但球只动了约 ' + cm(moved[i]) + '，要离开原位一个球径以上才算 K 开' };
+  return { ok: false, msg: '有一颗球只动了约 ' + cm(moved[i]) + '，每颗都要离开原位一个球径以上才算 K 开' };
 }
 const K = [0.95, 1, 1.05];
 const TIP_ERR = 0.0014; // 击点误差 1.4 毫米

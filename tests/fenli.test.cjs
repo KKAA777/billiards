@@ -80,6 +80,20 @@ for(const zero of [false,true]){
  { const a=pts[pts.length-6], L=Math.hypot(last.x-a.x,last.y-a.y)||1, n={x:(last.x-a.x)/L,y:(last.y-a.y)/L};
    assert(T.judgeTask({type:'touch',region:{kind:'half',ax:last.x,ay:last.y,nx:n.x,ny:n.y}},tc.layout,tr,p).ok,'线没判到');
    assert(!T.judgeTask({type:'touch',region:{kind:'half',ax:last.x+n.x*(0.1+Math.max(...pts.map(q=>(q.x-last.x)*n.x+(q.y-last.y)*n.y))),ay:last.y+n.y*(0.1+Math.max(...pts.map(q=>(q.x-last.x)*n.x+(q.y-last.y)*n.y))),nx:n.x,ny:n.y}},tc.layout,tr,p).ok,'没过线也算过了'); }
+ // K 两颗球：白球碰到一颗、另一颗被球撞开也算；白球一颗都没碰到不算；有一颗没动够不算
+ { const L={cue:{x:1,y:0.6},obj:{x:1.5,y:0.6},others:[{x:2,y:0.05},{x:2.07,y:0.05}]}, kt={type:'kick',roles:['kick','kick']};
+   const fake=(touched,ends)=>({impact:true,objIn:true,cueIn:false,cuePath:[{x:1.4,y:0.6,mark:'impact'},{x:1.8,y:0.2},{x:1.95,y:0.08}],cueTouched:touched,othersEnd:ends});
+   const far=[{x:2.2,y:0.3,in:false},{x:2.4,y:0.4,in:false}];
+   assert(T.judgeTask(kt,L,fake([2],far),p).ok,'白球碰一颗、另一颗被撞开应算');
+   assert(!T.judgeTask(kt,L,fake([],far),p).ok,'白球一颗都没碰到不该算');
+   assert(!T.judgeTask(kt,L,fake([2,3],[far[0],{x:2.08,y:0.05,in:false}]),p).ok,'有一颗没动够不该算'); }
+ // 挡路的球：停区、碰圈、只打进的题都要判；白球或目标球碰到都算没做到
+ { const L={cue:{x:1,y:0.6},obj:{x:1.5,y:0.6},others:[{x:2,y:1.0}]}, rg={kind:'circle',x:1.2,y:0.4,r:0.3};
+   const fk=(ct,ot)=>({impact:true,objIn:true,cueIn:false,cuePath:[{x:1.4,y:0.6,mark:'impact'},{x:1.2,y:0.4}],cueEnd:{x:1.2,y:0.4},cueTouched:ct,objTouched:ot,othersEnd:[{x:2,y:1,in:false}]});
+   for(const type of ['stop','touch','pot']){ const tk={type,region:rg,roles:['block']};
+     assert(T.judgeTask(tk,L,fk([],[]),p).ok,type+' 没碰挡路球应算做到');
+     assert(!T.judgeTask(tk,L,fk([2],[]),p).ok,type+' 白球碰挡路球不该算');
+     assert(!T.judgeTask(tk,L,fk([],[2]),p).ok,type+' 目标球碰挡路球不该算'); } }
  // 下一颗球切角太大（超过 60 度）的停区题不过检查
  const st=T.fromBank(bank.find(e=>e.next),p), bad=JSON.parse(JSON.stringify(st)); bad.next={x:st.layout.obj.x,y:0.05,pocket:1};
  if(F.cutAngle({cue:F.shoot(st.layout,F.pockets(p)[st.pocket],st.ans.tip,st.ans.v,p).cueEnd,obj:bad.next},F.pockets(p)[1],p)>60) assert(!T.verifyTask(bad,p).ok,'下一颗切角过大也过了检查');

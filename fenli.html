@@ -32,6 +32,8 @@ canvas{display:block;margin:0 auto;touch-action:none;border-radius:10px}
 .quizbar .q{flex:1;min-width:0;text-align:left}
 .quizbar .q small{color:var(--mute);font-size:12px}
 .quizbar .chip{white-space:nowrap}
+.qres{font-size:14px;text-align:center;min-height:0}
+.qres:empty{display:none}
 .plist button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--text);font:inherit;padding:7px 4px}
 .plist button.cur{background:#1e3631}
 .plist .mk{display:inline-block;width:22px;color:var(--ok)}
@@ -72,6 +74,7 @@ dialog .close{float:right}
   </div>
   <div class="stage"><div class="cvwrap"><canvas id="cv" role="img" aria-label="球台：上下拖动调镜头高度"></canvas><div class="vbtns"><button class="chip hide" id="replayBtn">重放</button></div><canvas id="mb" aria-label="白球击点：红点是击点，蓝圈是定杆点；点一下放大"></canvas></div><div class="pbar" id="pbar" aria-label="力度：中间是中力，往上越大，往下越小"><div class="track"></div><div class="tick" id="tkL">大</div><div class="tick" id="tkM">中</div><div class="tick" id="tkS">小</div><div class="zb" id="zbH"></div><div class="zb" id="zbL"></div><div class="knob" id="knob"></div><div class="val" id="pval" style="top:-2px"></div></div></div>
   <div class="info" id="info"></div>
+  <div class="qres hide" id="qres"></div>
   <div class="quizbar hide" id="quizbar"><div class="q" id="qtext"></div><button class="chip" id="qpick">选题</button><button class="chip hide" id="qretry">重打</button><button class="chip" id="qref">参考打法</button><button class="big" id="qnext">下一题</button><button class="chip hide" id="qrestart">从头再练</button><button class="big hide" id="qundone">只练没做到的</button></div>
   <div class="foot">
     <button class="chip" id="allBtn">全部 9 点</button>
@@ -93,10 +96,10 @@ dialog .close{float:right}
   <p><b>视角：</b>画面始终是第一人称：镜头在白球后面，朝出杆方向看，出杆前、球在滚、球停下以后都不换视角。在台面空白处上下拖动可以调镜头高度：往上拖升高，往下拖降低；最低是趴着瞄准的高度，最高是正上方往下看，但画面仍然是出杆方向朝上、你的左手边在画面左边。默认高度约 62 厘米。镜头放低时左上角有一张俯视小图，已经转到出杆方向朝上。</p>
   <p><b>操作：</b>轻点白球会放大，点白球上的击球位置，就按那一点出杆；红点是当前击点。球台右边的力度条上下拖：正中间是中力，越往上力越大，越往下力越小，连续变化，放开就出杆；点目标球也会出杆。球停下以后路线留在台面上，点右上角“重放”球会从头再跑一遍；点一下台面回到出杆前。按住白球或目标球拖动可以摆位置，点袋口换袋。</p>
   <p><p>“全部 9 点”同时画出 9 个标准击点（高、中、低 × 左塞、不加、右塞）在当前力度下的白球路线：橙色是高杆，白色是中杆，蓝色是低杆；实线不加塞，长虚线左塞，点线右塞。黄色虚线是 90° 分离线：从假想球的位置出发，垂直于进球线，画在白球实际分离的那一侧；直球（切角小于 0.5°）没有分离角，不画。白球这一侧的台面被这条线分成两块：往前的暖色一块是高杆拐去的区域，往后的冷色一块是低杆拉回的区域，打在定杆点上的白球基本沿着这条线走。这条线按力度条的颜色分段：哪一段是哪种颜色，就表示用力度条上那个颜色的力度（照现在选的击点），白球大约在那一段开始离开 90° 线拐弯；线上的圆点是你现在拉到的力度的拐点，拖力度条时它会跟着移动。没有颜色的黄虚线部分表示所有力度都还沿着线走，或者一直走到库边也没拐。</p>
-  <p><b>力度怎么定：</b>力度条是连续的，数值是白球被打出去时的速度（球速，不是球杆的速度）。最低 0.3 m/s，正中 2.0 m/s，最高 6.0 m/s。条上分三个区：0.9 m/s 以下是小力，0.9–3.2 m/s 是中力，3.2 m/s 以上是大力；区的分界取自 Dr. Dave 的常见球速表（中等 0.89–1.9、快 1.9–3.2、发力击球 3.2–4.5、大力开球 11–13 m/s），表里没有说明是怎么测的。上限 6.0 m/s 的来历：顶尖选手打低杆时球杆速度约 2.5–4.5 m/s（Kornfeind 等 2015 年的测量，见 Kong 等 2020 年论文引用）；打中杆时球速约是杆速的 1.33 倍（杆约 0.54 kg、球 0.17 kg、杆头和球的恢复系数约 0.75 时的碰撞结果，这是我们自己的估算），4.5 m/s 的杆速约打出 6 m/s 的球速。开球 11–13 m/s 是绝对的天花板，练习用不到。练习题的力度在 0.7–3.2 m/s 之间随机抽取（小力和中力，不出大力题），屏幕上写出数值和所在的区；只出力度差 5% 时答案也不变的题。</p>
+  <p><b>力度怎么定：</b>力度条是连续的，数值是白球被打出去时的速度（球速，不是球杆的速度）。最低 0.3 m/s，正中 2.0 m/s，最高 6.0 m/s。条上分三个区：0.9 m/s 以下是小力，0.9–3.2 m/s 是中力，3.2 m/s 以上是大力；区的分界取自 Dr. Dave 的常见球速表（中等 0.89–1.9、快 1.9–3.2、发力击球 3.2–4.5、大力开球 11–13 m/s），表里没有说明是怎么测的。上限 6.0 m/s 的来历：顶尖选手打低杆时球杆速度约 2.5–4.5 m/s（Kornfeind 等 2015 年的测量，见 Kong 等 2020 年论文引用）；打中杆时球速约是杆速的 1.33 倍（杆约 0.54 kg、球 0.17 kg、杆头和球的恢复系数约 0.75 时的碰撞结果，这是我们自己的估算），4.5 m/s 的杆速约打出 6 m/s 的球速。开球 11–13 m/s 是绝对的天花板，练习用不到。</p>
   <p><b>定杆点：</b>放大的白球和台面左下角的小白球上，蓝圈是"定杆点"：照现在的球型、白球到目标球的距离和力度，打在蓝圈上，白球碰到目标球那一刻正好不转，碰完基本沿 90° 线走。白球滑动时台泥把低杆的回旋一点点磨掉，所以离得越远、力度越小，定杆点越低；离得越近、力度越大，越接近中心。蓝圈变成虚线，说明这个力度在这个距离定不住：防呲杆圈最低处打出去，到目标球时也已经带着前旋，要么加力，要么接受小跟。比如 0.9 m/s 最低杆只能在约 15 厘米以内定住，2.0 m/s 约 76 厘米，3.2 m/s 约 2 米。这个算法按台泥滑动摩擦 0.20 算，台泥越快（摩擦越小），定杆点越高。</p>
   <p><b>瞄准：</b>程序会自动补偿加塞偏移和碰撞时带偏目标球的量，让目标球照样进袋，你只练白球走位。</p>
-  <p><b>练习：</b>一题一个球型，自己选击点和力度出杆，程序照打进目标球的方向瞄准。先要打进目标球，白球不能落袋；再看题目：白球停进黄色区域（圈、方块，或停过黄线、停在有颜色的一边），或者白球碰完目标球后经过库边的黄圈（碰到就算），或者把库边的黄球 K 开（每个都被白球碰到，并离开原位一个球径以上）。做到了就点“下一题”；没做到，屏幕上会说差在哪，可以点“重打”（或点一下台面）把球摆回原位再打，击点和力度保留上一杆的设置，也可以看“参考打法”或直接跳过。台上淡蓝色的球是下一颗球，只是告诉你为什么要停在那里，不用打。题目上方的编号是题号，在真球台上试过以后可以按题号说哪题不对。每道题都经过审查，参考打法在力度差 5%、击点偏 1.4 毫米时也能做到。做过的题和第一杆就做到的题记在这台手机上。</p>
+  <p><b>练习：</b>一题一个球型，自己选击点和力度出杆，程序照打进目标球的方向瞄准。先要打进目标球，白球不能落袋；再看题目：白球停进黄色区域（圈、方块，或停过黄线、停在有颜色的一边），或者白球碰完目标球后经过库边的黄圈（碰到就算），或者把库边的黄球 K 开（每个都被白球碰到，并离开原位一个球径以上）。做到了就点“下一题”；没做到，屏幕上会说差在哪，可以点“重打”（或点一下台面）把球摆回原位再打，击点和力度保留上一杆的设置，也可以看“参考打法”（打法提示也在里面）或直接跳过。白球滚到画面外，或者区域不在画面里时，左上角的小图会放大，镜头仍在白球后面。球还在滚时不能出下一杆。台上淡蓝色的球是下一颗球，只是告诉你为什么要停在那里，不用打。题目上方的编号是题号，在真球台上试过以后可以按题号说哪题不对。每道题都经过审查，参考打法在力度差 5%、击点偏 1.4 毫米时也能做到。做过的题和第一杆就做到的题记在这台手机上；“第一杆”是指这道题第一次自己打就做到，重开同一题不重新算，先看了参考打法也不算。</p>
   <p><b>台泥摩擦归 0：</b>滑动摩擦、滚动阻力、侧旋衰减都设为 0，白球不会停，只画 3 秒。可以看到吃库之前高低杆完全不起作用，白球只沿 90° 线走，说明拐弯全是台泥摩擦造成的；吃库时库边的摩擦还会让旋转改变反弹。</p>
   <h3>参数与出处</h3>
   <table>
@@ -318,7 +321,7 @@ function draw3D(C){
     if(S.stroke){ const t=(performance.now()-S.stroke.t0)/1000; gap=t<0.13?0.012+0.07*t/0.13:Math.max(0,0.082*(1-(t-0.13)/0.11)); }
     { const sp=toCam(C,strikeGeom(0).spot); if(sp.z>NEAR){ const [x,y]=scr(C,sp); ctx.fillStyle='#e2483d'; ctx.beginPath(); ctx.arc(x,y,Math.max(2,C.f*P.R*0.2/sp.z),0,7); ctx.fill(); } }
     cue3(C,gap); }
-  if(S.camS<0.6) inset();
+  if(S.camS<0.6) inset(C);
   if(S.camDrag){ const t='镜头高 '+Math.round(C.E.z*100)+' cm'; ctx.font='600 14px system-ui,sans-serif'; const w=ctx.measureText(t).width+20;
     ctx.fillStyle='rgba(11,20,18,.8)'; roundRect(ctx,view.cw/2-w/2,view.ch-44,w,28,8); ctx.fill(); ctx.fillStyle='#e8efe9'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(t,view.cw/2,view.ch-30); ctx.textAlign='start'; ctx.textBaseline='alphabetic'; }
   ctx.restore();
@@ -339,8 +342,14 @@ function paths3(C){
     if(cu.length>1) line3(C,cu,COLORS[hKey(S.tip)],2.8); }
 }
 // 小地图：俯视缩略图，转到出杆方向朝上，和眼前的画面对得上
-function inset(){
-  const box=Math.round(Math.min(124,view.cw*0.32)), pad=8, d=shotDir(), s=box/2.95;
+// 台面上一点在 3D 画面里看不看得到（留一点边）
+function offView(C,q){ const c=toCam(C,v3(q.x,q.y,P.R)); if(c.z<NEAR+P.R)return true; const [x,y]=scr(C,c), m=6; return x<m||x>view.cw-m||y<m||y>view.ch-m; }
+// 白球（滚动中或停下的位置）或题目区域跑到画面外时，小图放大，镜头不动
+function insetBig(C){ const {cuePos}=animPos(); if(S.anim&&cuePos&&offView(C,cuePos))return true;
+  const t=S.mode==='quiz'&&S.prac&&S.prac.t, g=t&&t.task.region; if(!g||g.kind==='half')return false;
+  const c=g.kind==='circle'?{x:g.x,y:g.y}:{x:(g.x0+g.x1)/2,y:(g.y0+g.y1)/2}; return offView(C,c); }
+function inset(C){
+  const big=C&&insetBig(C), box=Math.round(big?Math.min(230,view.cw*0.58,view.ch*0.5):Math.min(124,view.cw*0.32)), pad=8, d=shotDir(), s=box/2.95;
   ctx.save(); ctx.fillStyle='rgba(6,11,10,.78)'; roundRect(ctx,pad,pad,box,box,8); ctx.fill();
   ctx.translate(pad+box/2,pad+box/2); ctx.rotate(-Math.PI/2-Math.atan2(-d.y,d.x)); ctx.scale(s,-s); ctx.translate(-P.W/2,-P.H/2);
   const lw=1/s; ctx.fillStyle='#4a2f1d'; ctx.fillRect(-0.07,-0.07,P.W+0.14,P.H+0.14); ctx.fillStyle=clothCol(); ctx.fillRect(0,0,P.W,P.H);
@@ -436,7 +445,9 @@ function syncSlider(){
 }
 let barDrag=false;
 function barSet(e){ const rc=$('pbar').getBoundingClientRect(), H=rc.height-28; let u=1-2*(e.clientY-rc.top-14)/H; u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; syncSlider(); S.dirty=true; showInfo(); }
-$('pbar').addEventListener('pointerdown',e=>{ if(S.stroke||(S.mode==='quiz'&&!(S.prac&&S.prac.t)))return; barDrag=true; $('pbar').setPointerCapture(e.pointerId); S.anim=null; syncViewBtn(); barSet(e); draw(); });
+$('pbar').addEventListener('pointerdown',e=>{ if(S.stroke||(S.mode==='quiz'&&!(S.prac&&S.prac.t)))return;
+  if(S.mode==='quiz'){ if(S.anim&&!S.anim.done)return; S.prac.res=null; $('qretry').classList.add('hide'); pracText(); } // 球还在滚时不能出下一杆；上一杆的结果按下时就清掉
+  barDrag=true; $('pbar').setPointerCapture(e.pointerId); S.anim=null; syncViewBtn(); barSet(e); draw(); });
 $('pbar').addEventListener('pointermove',e=>{ if(barDrag)barSet(e); });
 $('pbar').addEventListener('pointerup',()=>{ if(barDrag){ barDrag=false; compute(); showInfo(); shot(); } });
 $('pbar').addEventListener('pointercancel',()=>{barDrag=false;});
@@ -446,7 +457,7 @@ $('helpBtn').onclick=()=>$('help').showModal(); $('helpClose').onclick=()=>$('he
 $('modeSeg').onclick=e=>{ const b=e.target.closest('button'); if(b&&b.dataset.m!==S.mode)setMode(b.dataset.m); };
 function setMode(m){
   S.mode=m; S.anim=null; S.stroke=null; for(const x of $('modeSeg').children)x.classList.toggle('on',x.dataset.m===m);
-  $('quizbar').classList.toggle('hide',m!=='quiz'); $('allBtn').classList.toggle('hide',m==='quiz'); $('zeroBtn').classList.toggle('hide',m==='quiz');
+  $('quizbar').classList.toggle('hide',m!=='quiz'); $('qres').classList.toggle('hide',m!=='quiz'); $('allBtn').classList.toggle('hide',m==='quiz'); $('zeroBtn').classList.toggle('hide',m==='quiz');
   toAim();
   if(m==='quiz'){ if(S.zero){S.zero=false;$('zeroBtn').classList.remove('on');P=F.makeParams(false);PK=F.pockets(P);} if(S.all){S.all=false;$('allBtn').classList.remove('on');} S.saved={layout:JSON.parse(JSON.stringify(S.layout)),pocket:S.pocket,tip:S.tip,u:S.u}; pracStart(); }
   else { S.prac.t=null; if(S.saved){S.layout=S.saved.layout;S.pocket=S.saved.pocket;S.tip=S.saved.tip;S.u=S.saved.u;} S.note=''; S.dirty=true; recalc(false); }
@@ -457,9 +468,9 @@ function recalc(andPlay){ clearTimeout(recalcTimer); showInfo(); recalcTimer=set
 // ---------- 练习 ----------
 // 题目来自题库（tasks/fenli.json，格式见 题库/格式.md）；只出审查通过的题。地址后加 ?review 时也出待审的题，给审查方用
 const F2=globalThis.FenliTasks, REVIEW=/[?&]review/.test(location.search), PKEY='billiards.fenli.practice';
-S.prac={list:[],idx:0,t:null,tries:0,ref:false,res:null,loaded:false,done:new Set(),first:new Set(),only:null};
-function pracLoadProgress(){ try{ const o=JSON.parse(localStorage.getItem(PKEY)||'{}'); S.prac.done=new Set(o.done||[]); S.prac.first=new Set(o.first||[]); S.prac.curId=o.cur||null; }catch(e){} }
-function pracSave(){ try{ localStorage.setItem(PKEY,JSON.stringify({cur:S.prac.t?S.prac.t.id:S.prac.curId,done:[...S.prac.done],first:[...S.prac.first]})); }catch(e){} }
+S.prac={list:[],idx:0,t:null,tries:0,ref:false,res:null,loaded:false,done:new Set(),first:new Set(),tried:new Set(),only:null};
+function pracLoadProgress(){ try{ const o=JSON.parse(localStorage.getItem(PKEY)||'{}'); S.prac.done=new Set(o.done||[]); S.prac.first=new Set(o.first||[]); S.prac.tried=new Set(o.tried||[]); S.prac.curId=o.cur||null; }catch(e){} }
+function pracSave(){ try{ localStorage.setItem(PKEY,JSON.stringify({cur:S.prac.t?S.prac.t.id:S.prac.curId,done:[...S.prac.done],first:[...S.prac.first],tried:[...S.prac.tried]})); }catch(e){} }
 function pracStart(){ const pr=S.prac; pracLoadProgress(); toAim();
   if(pr.loaded){ pracOpen(Math.max(0,pr.list.findIndex(t=>t.id===pr.curId))); return; }
   $('qtext').textContent='读取题目…';
@@ -483,14 +494,17 @@ function pracEnd(){ const pr=S.prac, n=pr.list.length, d=pr.list.filter(t=>pr.do
 function pracText(){ const pr=S.prac, t=pr.t; if(!t)return;
   const tag=t.review.status==='passed'?'':' <small style="color:var(--bad)">待审</small>', nf=pr.list.filter(x=>pr.first.has(x.id)).length;
   let h='<small>'+t.id+tag+' · '+(pr.idx+1)+'/'+pr.list.length+(pr.done.has(t.id)?' · 做到过':'')+'</small><br><b>'+t.title+'</b>';
-  if(pr.res) h+='<br>'+(pr.res.ref?'参考打法：':'')+(pr.res.ok?'<b style="color:var(--ok)">做到了</b>，':'<b style="color:var(--bad)">没做到</b>：')+pr.res.msg;
-  else if(pr.ref&&t.ans) h+='<br>参考打法：'+tipName(t.ans.tip)+' '+F.zoneOf(t.ans.v)+' '+fmt(t.ans.v)+' m/s'+(t.ans.text?'（'+t.ans.text+'）':'');
   h+=' <small>· 第一杆做到 '+nf+'</small>';
-  $('qtext').innerHTML=h; }
+  // 结果和参考打法单独一行，放在按钮上面，窄屏也看得全
+  let r='';
+  if(pr.res) r=(pr.res.ref?'参考打法：':'')+(pr.res.ok?'<b style="color:var(--ok)">做到了</b>，':'<b style="color:var(--bad)">没做到</b>：')+pr.res.msg;
+  if(pr.ref&&t.ans) r+=(r?'<br>':'')+'参考打法：'+tipName(t.ans.tip)+' '+F.zoneOf(t.ans.v)+' '+fmt(t.ans.v)+' m/s'+(t.ans.text?'（'+t.ans.text+'）':'')+(t.note?'。提示：'+t.note:'');
+  $('qtext').innerHTML=h; $('qres').innerHTML=r; }
 // 球停下后判断：参考打法打出来的不算做到
 function pracJudge(){ const pr=S.prac, t=pr.t; if(!t||!S.results||!S.results.sel)return;
-  const j=F2.judgeTask(t.task,S.layout,S.results.sel,P), ref=pr.ref&&pr.refShot; pr.res={ok:j.ok,msg:j.msg+(j.ok||!t.note?'':'。'+t.note),ref};
-  if(!ref){ pr.tries++; if(j.ok){ pr.done.add(t.id); if(pr.tries===1&&!pr.ref)pr.first.add(t.id); pracSave(); } }
+  const j=F2.judgeTask(t.task,S.layout,S.results.sel,P), ref=pr.ref&&pr.refShot; pr.res={ok:j.ok,msg:j.msg,ref};
+  // 第一杆：这道题以前从没自己打过（看过参考打法也不算第一杆），重开同一题不重新算
+  if(!ref){ const firstEver=!pr.tried.has(t.id)&&!pr.ref; pr.tries++; pr.tried.add(t.id); if(j.ok){ pr.done.add(t.id); if(firstEver)pr.first.add(t.id); } pracSave(); }
   pr.refShot=false; if(j.ok&&!ref) $('qnext').textContent='下一题'; $('qretry').classList.remove('hide'); pracText(); }
 // 重打：球摆回原位，击点和力度保持上一杆的设置
 $('qretry').onclick=()=>{ if(S.stroke)return; toAim(); $('qretry').classList.add('hide'); S.prac.res=null; draw(); pracText(); showInfo(); };
@@ -504,7 +518,7 @@ $('qpick').onclick=()=>{ const pr=S.prac; if(!pr.loaded)return; const L=$('plist
   $('pick').showModal(); };
 $('pickClose').onclick=()=>$('pick').close();
 $('qrestart').onclick=()=>$('pickRestart').onclick(); $('qundone').onclick=()=>$('pickUndone').onclick();
-$('pickRestart').onclick=()=>{ const pr=S.prac; pr.only=null; pr.done.clear(); pr.first.clear(); pracSave(); $('pick').close(); pracOpen(0); };
+$('pickRestart').onclick=()=>{ const pr=S.prac; pr.only=null; pr.done.clear(); pr.first.clear(); pr.tried.clear(); pracSave(); $('pick').close(); pracOpen(0); };
 $('pickUndone').onclick=()=>{ const pr=S.prac; pr.only=true; $('pick').close(); const i=pr.list.findIndex(t=>!pr.done.has(t.id)); pracOpen(i<0?pr.list.length:i); };
 // 练习时台上画：目标区域（圈、方块、过线）、库边黄圈、下一颗球和它要进的袋
 function pracDraw3D(C,pre){ const t=S.prac.t, g=t.task.region;
