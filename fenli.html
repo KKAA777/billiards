@@ -177,7 +177,7 @@ const hKey=t=>t.h>0.15?'1':t.h<-0.15?'-1':'0';
 function clothCol(){ return S.zero?'#1f4d63':'#176a4f'; }
 // 90° 分离线：从假想球球心出发，画在白球实际离开的一侧（白球来向里垂直于进球线的那一半）；
 // 切角小于 STRAIGHT_DEG 当直球，不画
-const STRAIGHT_DEG=3;
+const STRAIGHT_DEG=0.5;
 function sepLine(g){ const k=g.dir.x*g.line.x+g.dir.y*g.line.y, px=g.dir.x-k*g.line.x, py=g.dir.y-k*g.line.y, m=Math.hypot(px,py);
   if(m<Math.sin(STRAIGHT_DEG*Math.PI/180))return null; return [g.ghost,{x:g.ghost.x+px/m*0.7,y:g.ghost.y+py/m*0.7}]; }
 function animPos(){ let cuePos=S.layout.cue,objPos=S.layout.obj;
