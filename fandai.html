@@ -230,8 +230,10 @@ function cue3(C,gap){ const {d,L,tip}=strikeGeom(gap), el=Math.tan(4*Math.PI/180
   const seg=(s0,s1,w0,w1,col)=>{ const a=at(s0),b=at(s1); poly3(C,[v3(a.x+L.x*w0,a.y+L.y*w0,a.z),v3(b.x+L.x*w1,b.y+L.y*w1,b.z),v3(b.x-L.x*w1,b.y-L.y*w1,b.z),v3(a.x-L.x*w0,a.y-L.y*w0,a.z)],col); };
   seg(0.03,1.45,0.0064,0.0145,'#d8b47e'); seg(0.008,0.03,0.0063,0.0064,'#f1ede2'); seg(0,0.008,0.0062,0.0063,'#3d6fd6'); }
 // 3D 里写字（颗星数字、算法读数）：离镜头太近或在镜头后面就不写
-function text3(C,p,t,col,size){ const c=toCam(C,p); if(c.z<0.3)return; const [x,y]=scr(C,c), fs=Math.max(9,Math.min(size||14,C.f*0.035/c.z));
+function text3(C,p,t,col,size){ const c=toCam(C,p); if(c.z<0.3)return; let [x,y]=scr(C,c); const fs=Math.max(9,Math.min(size||14,C.f*0.035/c.z));
   ctx.font='600 '+fs.toFixed(0)+'px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  // 字的位置在画面里、但字太长伸出边上时，往里挪到画面内
+  { const w=ctx.measureText(t).width; if(x>0&&x<view.cw) x=Math.max(w/2+3,Math.min(view.cw-w/2-3,x)); }
   ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.65)'; ctx.strokeText(t,x,y); ctx.fillStyle=col; ctx.fillText(t,x,y); ctx.textAlign='start'; ctx.textBaseline='alphabetic'; }
 const railName=r=>r===0||r===2?'长库':'短库';
 const f1=v=>(Math.round(v*10)/10).toFixed(1);
