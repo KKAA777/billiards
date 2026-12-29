@@ -307,7 +307,7 @@ function simulate(layout, shot, p, opts) {
   for (const b of balls) if (b) b.log = rec ? [] : null;
   strike(cb, shot.dir, shot.speed, shot.tip, p);
   const tMax = opts.tMax || (p.muS === 0 ? 3.0 : 25);
-  const cuePath = [{ x: cb.x, y: cb.y }], objPath = ob ? [{ x: ob.x, y: ob.y }] : [], otherPaths = balls.slice(2).map(b => [{ x: b.x, y: b.y }]), frames = [];
+  const cuePath = [{ x: cb.x, y: cb.y }], objPath = ob ? [{ x: ob.x, y: ob.y }] : [], otherPaths = balls.slice(2).map(b => [{ x: b.x, y: b.y }]), frames = [], frameLen = []; // frameLen[i]：第 i 帧时每条路线已有几个点，画出杆后的实线用
   let t = 0, impact = null, recontact = null, firstHit = null, lastRec = 0, lastFrame = -1, rollAt = null;
   const cueTouched = new Set(), objTouched = new Set();
   const live = balls.map((b, i) => b ? i : -1).filter(i => i >= 0);
@@ -366,7 +366,7 @@ function simulate(layout, shot, p, opts) {
       const fi = Math.floor(t * 60);
       if (fi !== lastFrame) { lastFrame = fi; const f = [];
         for (const b of balls) { if (b && b.on) f.push(b.x, b.y); else f.push(NaN, NaN); }
-        frames.push(f); }
+        frames.push(f); frameLen.push([cuePath.length, objPath.length, ...otherPaths.map(a => a.length)]); }
     }
     if (!moving) break;
     if ((opts.untilImpact || opts.untilFirstHit) && t > 6) break;
@@ -375,9 +375,10 @@ function simulate(layout, shot, p, opts) {
   if (opts.untilFirstHit) return { firstHit: null, cueRailHits: cb.log };
   if (rec) { const f = []; for (const b of balls) { if (b && b.on) f.push(b.x, b.y); else f.push(NaN, NaN); } frames.push(f); // 最后一帧：球停下或落袋后的样子
     if (cb.on) cuePath.push({ x: cb.x, y: cb.y }); if (ob && ob.on) objPath.push({ x: ob.x, y: ob.y });
-    for (let k = 2; k < balls.length; k++) if (balls[k].on) otherPaths[k - 2].push({ x: balls[k].x, y: balls[k].y }); }
+    for (let k = 2; k < balls.length; k++) if (balls[k].on) otherPaths[k - 2].push({ x: balls[k].x, y: balls[k].y });
+    frameLen.push([cuePath.length, objPath.length, ...otherPaths.map(a => a.length)]); }
   return {
-    impact, recontact, firstHit, cuePath, objPath, otherPaths, frames, rollAt,
+    impact, recontact, firstHit, cuePath, objPath, otherPaths, frames, frameLen, rollAt,
     cueEnd: { x: cb.x, y: cb.y }, cueIn: !cb.on, cuePocket: cb.pocket,
     objIn: ob ? !ob.on : false, objPocket: ob ? ob.pocket : -1, objEnd: ob ? { x: ob.x, y: ob.y } : null,
     cueRails: cb.rails, objRails: ob ? ob.rails : 0, cueRailHits: cb.log, objRailHits: ob ? ob.log : null,
