@@ -94,6 +94,7 @@ dialog .close{float:right}
     <button class="chip" id="aimR" aria-label="球杆往右转 0.05 度，按住连续转">0.05° ▶</button>
     <button class="chip" id="pkBtn">目标袋</button>
     <button class="chip" id="mirBtn">镜像点</button>
+    <button class="chip" id="routeBtn">显示路线</button>
     <button class="chip" id="helpBtn">说明与出处</button>
   </div>
 </div>
@@ -111,6 +112,7 @@ dialog .close{float:right}
   <p><b>视角：</b>镜头始终在白球后面，朝球杆指的方向看。在台面上上下拖动调镜头高度，最高是正上方往下看，画面仍然是出杆方向朝上。镜头放低时左上角有一张俯视小图；球滚到画面外时小图会放大。黄圈是目标袋。</p>
   <p><b>瞄准要很细：</b>翻袋的瞄准只容得下约 0.3° 到 0.6° 的误差（中式八球袋口窄），所以这一页的瞄准分得很细，程序不帮你瞄。三种办法可以一起用：点台面上一点或点目标球，球杆就对准那一点；在台面上左右拖动，球杆慢慢转（每移 1 像素转 0.05°）；点下面的“◀ 0.05°”“0.05° ▶”，每点一下转 0.05°，按住不放会连续转。开题时球杆从目标球正中转开约 3 度（不是答案），要打多厚自己转；练习时上面会写球杆从目标球正中往左或往右转了几度，重打时保留。</p>
   <p><b>出杆：</b>点白球放大，点击球位置；右边的力度条上下拖，放开就出杆；手指往左（球台那边）滑开约 60 像素再松手，只调力度、不出杆。球全部停下以后路线留在台面上：红色粗线是目标球，细线是白球；目标球每次碰库的地方按正对的颗星标出来。点右上角“重放”再看一遍，点一下台面回到出杆前。摆球看里按住白球或目标球可以拖动摆位置，“目标袋”换袋。</p>
+  <p><b>显示路线：</b>打开后，出杆前就按现在的瞄准、击点、加塞和力度，把白球和目标球的完整路线画成虚线（白球按击点高低着色，目标球红色），一直画到球停下，空心圆是停下的位置。改任何一样，路线马上跟着变，用来看左塞换右塞、加力减力时路线怎么变；进不进都照实画。出杆后球就沿这条线走。镜像点照旧，是进袋的那条线；显示路线是这一杆实际会怎么走。摆球看和练习里都能用，默认关。</p>
   <p><b>没进时说什么：</b>程序会说目标球离目标袋的袋口中心还差多少厘米、偏到了哪一边（中袋说偏向哪一头的角袋，角袋说偏到长库那边还是短库那边），也会说力度不够停在半路、进了别的袋、没吃库就直接进了、碰到袋角没进。目标球还没到袋口就先撞到了别的库时，会说撞在哪条库、离袋口多远（距离只量到下一次碰库为止）。白球又碰到目标球、把它撞偏了，会直接说出来，这时不是瞄准偏，是白球没让开，要换力度或击点。题目里紫色的是挡路的球，白球或目标球碰到它就算没做到，进袋也不算。进袋前最后擦到组成袋口的库（离袋口中心不到 10 厘米）不算吃一库，会写成“进袋前擦到袋口边的库”。差几厘米、每次偏同一边，多半是瞄准差一点；差几十厘米，多半是翻袋的线路想错了。</p>
   <h3>镜像点</h3>
   <p>最常用的翻袋想法：把目标袋“照镜子”翻到库的外面，目标球对着这个镜像点走，碰库以后就朝目标袋去（入射角等于反射角）。注意镜子是球心碰库的那条线，在库边鼻子往里一个球半径的地方。按“镜像点”后，台上画出镜像点、碰库点和线路，旁边写碰库点在第几颗星。</p>
@@ -325,10 +327,17 @@ function draw3D(C){
   ctx.restore();
 }
 function paths3(C){
+  if(S.route&&S.dirty&&!S.anim&&!S.stroke)compute(); // 开着显示路线时，改了什么就马上重算
   const R=S.results; if(!R||S.dirty)return; const L=pts=>pts.map(p=>v3(p.x,p.y,0.001));
   if(S.mode==='free'&&S.all&&R.full) for(const t of STD){ const r=R.res[t.key];
     ctx.globalAlpha=R.selKey===t.key?.85:.4; line3(C,L(r.cuePath),COLORS[t.h],2,DASH[t.s]);
     if(!r.cueIn){ const e=r.cueEnd; poly3(C,circ(e.x,e.y,0.002,0.012,10),COLORS[t.h]); } ctx.globalAlpha=1; }
+  // 显示路线：出杆前按现在的瞄准、击点、加塞和力度，画出白球和目标球（以及被碰到的球）的完整路线，一直画到球停下；和出杆时用的是同一次计算
+  if(S.route&&R.sel){ const r=R.sel, ca=S.anim?0.45:0.95;
+    ctx.globalAlpha=ca; for(const op of r.otherPaths||[]) if(op.length>1&&Math.hypot(op[op.length-1].x-op[0].x,op[op.length-1].y-op[0].y)>0.002) line3(C,L(op),'#ffd84d',1.6,[5,4]);
+    if(r.objPath&&r.objPath.length>1){ line3(C,L(r.objPath),'#ff8a7a',2,[7,4]); if(!r.objIn&&r.objEnd) poly3(C,circ(r.objEnd.x,r.objEnd.y,0.002,P.R,18),null,'#ff8a7a',1.4); }
+    line3(C,L(r.cuePath),COLORS[hKey(S.tip)],2.2,[7,4]); if(!r.cueIn) poly3(C,circ(r.cueEnd.x,r.cueEnd.y,0.002,P.R,18),null,'#ffffff',1.6);
+    ctx.globalAlpha=1; }
   if(S.anim){ const n=Math.min(S.anim.i,S.anim.frames.length-1), cu=[], ob=[], ot=(S.layout.others||[]).map(()=>[]);
     for(let i=0;i<=n;i+=2){ const f=S.anim.frames[i]; if(!isNaN(f[0]))cu.push(v3(f[0],f[1],0.001)); if(S.layout.obj&&!isNaN(f[2]))ob.push(v3(f[2],f[3],0.001));
       ot.forEach((a,k)=>{ if(!isNaN(f[4+2*k]))a.push(v3(f[4+2*k],f[5+2*k],0.001)); }); }
@@ -464,7 +473,7 @@ function syncSlider(){
 let barDrag=false, barGrab=null, barOffNow=false, barLastY=0;
 function barU(e){ const rc=$('pbar').getBoundingClientRect(), H=rc.height-28, x=e.clientX==null?rc.left:e.clientX; return {u:1-2*(e.clientY-rc.top-14)/H,H,dx:x<rc.left?rc.left-x:x>rc.right?x-rc.right:0}; }
 function barHint(){ const h=$('pbhint'); if(!h)return; h.classList.toggle('on',barDrag); h.classList.toggle('off',barOffNow); h.textContent=barOffNow?'松手不出杆':'左滑松手，不出杆'; h.style.top=(barLastY-44)+'px'; } // 提示放在手指上方约 44 像素，不被手指盖住
-function barApply(u){ u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; S.big=null; syncSlider(); S.dirty=true; showInfo(); }
+function barApply(u){ u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; S.big=null; syncSlider(); S.dirty=true; showInfo(); if(S.route)draw(); }
 function barSet(e){ const q=barU(e); barLastY=e.clientY-$('pbar').getBoundingClientRect().top; barOffNow=q.dx>=60; if(q.dx>20){ barHint(); return; } barSet2(q); barHint(); }
 function barSet2(q){ if(!barGrab){ barApply(q.u); return; } const d=q.u-barGrab.u0; if(!barGrab.moved&&Math.abs(d)*q.H/2<6)return; barGrab.moved=true; barApply(barGrab.k+d); }
 function canShoot(){ if(S.stroke)return false; if(S.mode==='quiz'){ if(!(S.prac&&S.prac.t))return false; if(S.anim&&!S.anim.done)return false; } return true; }
@@ -484,6 +493,7 @@ for(const [id,dg] of [['aimL',0.05],['aimR',-0.05]]){ const el=$(id); let tm=0, 
   el.addEventListener('click',e=>{ if(e.detail===0)turn(dg); }); }
 $('pkBtn').onclick=()=>{ if(S.mode!=='free')return; S.pocket=(S.pocket+1)%6; syncPk(); if(S.anim&&S.anim.done){} draw(); showInfo(); };
 function syncPk(){ $('pkBtn').textContent='目标袋：'+PN[S.pocket]; }
+$('routeBtn').onclick=()=>{ S.route=!S.route; $('routeBtn').classList.toggle('on',S.route); if(S.route&&!S.anim&&!S.stroke){ S.dirty=true; compute(); } draw(); };
 $('mirBtn').onclick=()=>{ S.mirror=!S.mirror; $('mirBtn').classList.toggle('on',S.mirror); draw(); showInfo(); };
 $('helpBtn').onclick=()=>$('help').showModal(); $('helpClose').onclick=()=>$('help').close();
 $('modeSeg').onclick=e=>{ const b=e.target.closest('button'); if(b&&b.dataset.m!==S.mode)setMode(b.dataset.m); };
@@ -623,6 +633,16 @@ if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const 
           if(!r.cuePath.length||r.cuePath.some(p=>!isFinite(p.x)||!isFinite(p.y))||(r.objPath||[]).some(p=>!isFinite(p.x)||!isFinite(p.y))){bad++;probs.push('轨迹');}
           n++; const w=objWord(r); if(!w||/undefined|NaN/.test(w)){bad++;probs.push('说法：'+w);} } }
       for(const cs of [0,0.157,0.5,1]){ S.camS=cs; draw(); const c=S.results.sel; S.anim={frames:c.frames,i:c.frames.length,t0:0,done:true}; draw(); S.anim=null; } }
+  // 显示路线：画出来的路线就是出杆时球走的路线（同一次计算；再独立算一遍也完全一样，动画最后一帧停在路线终点）
+  { const keepR=S.route; S.route=true; const same=(a,b)=>a.length===b.length&&a.every((q,i)=>q.x===b[i].x&&q.y===b[i].y);
+    for(let L=0;L<6;L++){ { const cue={x:0.2+Math.random()*(P.W-0.4),y:0.2+Math.random()*(P.H-0.4)}; let obj; do{ obj={x:0.2+Math.random()*(P.W-0.4),y:0.2+Math.random()*(P.H-0.4)}; }while(Math.hypot(obj.x-cue.x,obj.y-cue.y)<0.15); S.layout={cue,obj,others:[]}; aimAt(obj); S.ang+=(Math.random()-0.5)*0.2; }; for(const tp of [{h:0,s:0},{h:0.3,s:-0.3},{h:-0.3,s:0.3}]) for(const u of [uOfV(0.8),0,0.8]){
+      S.tip=tp; S.u=u; S.big=null; S.dirty=true; draw(); const r=S.results; n++;
+      if(!r||S.dirty||r.sel.tip.h!==tp.h||r.sel.tip.s!==tp.s){ bad++; probs.push('路线没有随击点重画'); continue; }
+      const c=r.sel, z=F.shootAim(S.layout,shotDir(),S.tip,curSpeed(),P), f=c.frames[c.frames.length-1];
+      n++; if(!same(c.cuePath,z.cuePath)||!same(c.objPath||[],z.objPath||[])){ bad++; probs.push('路线和出杆不一样'); }
+      n++; if(!c.cueIn&&(Math.abs(f[0]-c.cueEnd.x)>1e-9||Math.abs(f[1]-c.cueEnd.y)>1e-9)){ bad++; probs.push('动画终点不在路线终点'); }
+      S.anim={frames:c.frames,i:c.frames.length,t0:0,done:true}; draw(); S.anim=null; } }
+    S.route=keepR; S.tip={h:0,s:0}; S.u=0; S.dirty=true; compute(); }
     S.mirror=false; S.camS=0.157; S.tip={h:0,s:0}; S.u=0;
     let keep=null; try{ keep=localStorage.getItem(PKEY); }catch(e){} setMode('quiz'); const go=()=>{ if(!S.prac.loaded){ setTimeout(go,200); return; } let ok=0; const all=S.prac.list.length;
       for(let i=0;i<all;i++){ pracOpen(i); const t=S.prac.t;

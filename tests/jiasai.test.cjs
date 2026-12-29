@@ -21,3 +21,16 @@ console.log('jiasai PASS: '+js.length+' 题');
   assert.ok(s.includes('id="pbhint"')&&s.includes('barOffNow'), f+' 少了力度条滑开不出杆');
   assert.ok(s.includes('.wrap.side')&&s.includes("classList.toggle('side'"), f+' 少了矮屏横排'); }
   console.log('shared controls PASS'); }
+// 吃库、翻袋的“显示路线”：开关在、改了就重算、画的就是出杆用的那次计算；加塞瞄准没有这个开关
+{ const fs=require('node:fs');
+  for(const f of ['chiku','fandai']){ const s=fs.readFileSync(__dirname+'/../'+f+'.html','utf8');
+    assert.ok(s.includes('id="routeBtn"')&&s.includes('if(S.route&&S.dirty&&!S.anim&&!S.stroke)compute();')&&s.includes('if(S.route&&R.sel)'), f+' 少了显示路线');
+    assert.ok(/function play\(replay\)\{ if\(!S\.results\|\|S\.dirty\)compute\(\); const c=S\.results\.sel;/.test(s), f+' 出杆不是用画路线的那次计算'); }
+  assert.ok(!fs.readFileSync(__dirname+'/../jiasai.html','utf8').includes('id="routeBtn"'),'加塞瞄准不加显示路线');
+  require('../fenli-physics.js'); const F=globalThis.FenliPhysics, p=F.makeParams(false);
+  const L={cue:{x:0.6,y:0.4},obj:{x:1.6,y:0.9},others:[]}, same=(a,b)=>a.length===b.length&&a.every((q,i)=>q.x===b[i].x&&q.y===b[i].y);
+  for(const [a,tip,v] of [[0.4,{h:0,s:0},2],[0.45,{h:0.3,s:-0.3},3],[1.2,{h:-0.3,s:0.3},1.2],[2.5,{h:0.2,s:0.2},4]]){ const d={x:Math.cos(a),y:Math.sin(a)};
+    const r1=F.shootAim(L,d,tip,v,p), r2=F.shootAim(L,d,tip,v,p), f=r1.frames[r1.frames.length-1];
+    assert.ok(same(r1.cuePath,r2.cuePath)&&same(r1.objPath,r2.objPath),'同一杆算两次路线不一样');
+    if(!r1.cueIn) assert.ok(Math.abs(f[0]-r1.cueEnd.x)<1e-9&&Math.abs(f[1]-r1.cueEnd.y)<1e-9,'动画终点不在路线终点'); }
+  console.log('route toggle PASS'); }

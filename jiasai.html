@@ -349,10 +349,17 @@ function draw3D(C){
   ctx.restore();
 }
 function paths3(C){
+  if(S.route&&S.dirty&&!S.anim&&!S.stroke)compute(); // 开着显示路线时，改了什么就马上重算
   const R=S.results; if(!R||S.dirty)return; const L=pts=>pts.map(p=>v3(p.x,p.y,0.001));
   if(S.mode==='free'&&S.all&&R.full) for(const t of STD){ const r=R.res[t.key];
     ctx.globalAlpha=R.selKey===t.key?.85:.4; line3(C,L(r.cuePath),COLORS[t.h],2,DASH[t.s]);
     if(!r.cueIn){ const e=r.cueEnd; poly3(C,circ(e.x,e.y,0.002,0.012,10),COLORS[t.h]); } ctx.globalAlpha=1; }
+  // 显示路线：出杆前按现在的瞄准、击点、加塞和力度，画出白球和目标球（以及被碰到的球）的完整路线，一直画到球停下；和出杆时用的是同一次计算
+  if(S.route&&R.sel){ const r=R.sel, ca=S.anim?0.45:0.95;
+    ctx.globalAlpha=ca; for(const op of r.otherPaths||[]) if(op.length>1&&Math.hypot(op[op.length-1].x-op[0].x,op[op.length-1].y-op[0].y)>0.002) line3(C,L(op),'#ffd84d',1.6,[5,4]);
+    if(r.objPath&&r.objPath.length>1){ line3(C,L(r.objPath),'#ff8a7a',2,[7,4]); if(!r.objIn&&r.objEnd) poly3(C,circ(r.objEnd.x,r.objEnd.y,0.002,P.R,18),null,'#ff8a7a',1.4); }
+    line3(C,L(r.cuePath),COLORS[hKey(S.tip)],2.2,[7,4]); if(!r.cueIn) poly3(C,circ(r.cueEnd.x,r.cueEnd.y,0.002,P.R,18),null,'#ffffff',1.6);
+    ctx.globalAlpha=1; }
   if(S.anim){ const n=Math.min(S.anim.i,S.anim.frames.length-1), cu=[], ob=[], ot=(S.layout.others||[]).map(()=>[]);
     for(let i=0;i<=n;i+=2){ const f=S.anim.frames[i]; if(!isNaN(f[0]))cu.push(v3(f[0],f[1],0.001)); if(S.layout.obj&&!isNaN(f[2]))ob.push(v3(f[2],f[3],0.001));
       ot.forEach((a,k)=>{ if(!isNaN(f[4+2*k]))a.push(v3(f[4+2*k],f[5+2*k],0.001)); }); }
@@ -512,7 +519,7 @@ function syncSlider(){
 let barDrag=false, barGrab=null, barOffNow=false, barLastY=0;
 function barU(e){ const rc=$('pbar').getBoundingClientRect(), H=rc.height-28, x=e.clientX==null?rc.left:e.clientX; return {u:1-2*(e.clientY-rc.top-14)/H,H,dx:x<rc.left?rc.left-x:x>rc.right?x-rc.right:0}; }
 function barHint(){ const h=$('pbhint'); if(!h)return; h.classList.toggle('on',barDrag); h.classList.toggle('off',barOffNow); h.textContent=barOffNow?'松手不出杆':'左滑松手，不出杆'; h.style.top=(barLastY-44)+'px'; } // 提示放在手指上方约 44 像素，不被手指盖住
-function barApply(u){ u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; S.big=null; syncSlider(); S.dirty=true; showInfo(); }
+function barApply(u){ u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; S.big=null; syncSlider(); S.dirty=true; showInfo(); if(S.route)draw(); }
 function barSet(e){ const q=barU(e); barLastY=e.clientY-$('pbar').getBoundingClientRect().top; barOffNow=q.dx>=60; if(q.dx>20){ barHint(); return; } barSet2(q); barHint(); }
 function barSet2(q){ if(!barGrab){ barApply(q.u); return; } const d=q.u-barGrab.u0; if(!barGrab.moved&&Math.abs(d)*q.H/2<6)return; barGrab.moved=true; barApply(barGrab.k+d); }
 function canShoot(){ if(S.stroke)return false; if(S.mode==='quiz'){ if(!(S.prac&&S.prac.t))return false; if(S.anim&&!S.anim.done)return false; } return true; }

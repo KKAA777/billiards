@@ -93,6 +93,7 @@ dialog .close{float:right}
     <button class="chip" id="aimL" aria-label="球杆往左转 0.1 度">◀ 0.1°</button>
     <button class="chip" id="aimR" aria-label="球杆往右转 0.1 度">0.1° ▶</button>
     <button class="chip" id="allBtn">全部 9 点</button>
+    <button class="chip" id="routeBtn">显示路线</button>
     <button class="chip" id="c5Btn">颗星算法</button>
     <button class="chip" id="helpBtn">说明与出处</button>
   </div>
@@ -112,6 +113,7 @@ dialog .close{float:right}
   <p><b>视角：</b>镜头始终在白球后面，朝球杆指的方向看。在台面上上下拖动调镜头高度，最高是正上方往下看，画面仍然是出杆方向朝上。镜头放低时左上角有一张俯视小图；白球滚到画面外时小图会放大。</p>
   <p><b>瞄准：</b>瞄准由你自己定，程序不帮你瞄。三种办法可以一起用：点台面上一点或库边上一颗星，球杆就对准那一点；在台面上左右拖动，球杆慢慢转（每移 1 像素转 0.05°）；点下面的“◀ 0.1°”“0.1° ▶”微调。屏幕下方写着球杆现在指向哪条库的第几颗星，这就是在真台上顺着球杆看过去的那一点。</p>
   <p><b>出杆：</b>点白球放大，点击球位置；右边的力度条上下拖，放开就出杆；手指往左（球台那边）滑开约 60 像素再松手，只调力度、不出杆。球全部停下以后路线留在台面上，点右上角“重放”再看一遍，点一下台面回到出杆前。摆球看里按住白球可以拖动摆位置。</p>
+  <p><b>显示路线：</b>打开后，出杆前就按现在的瞄准、击点、加塞和力度，把白球（虚线）和被它碰到的球（红、黄虚线）的完整路线画出来，一直画到球停下，空心圆是停下的位置。改任何一样，路线马上跟着变，用来看左塞换右塞、加力减力时路线怎么变；不管能不能做到题目都照实画。出杆后球就沿这条线走。摆球看和练习里都能用，默认关。</p>
   <p><b>全部 9 点：</b>同一个瞄准方向、同一个力度，同时画出 9 个标准击点（高、中、低 × 左塞、不加、右塞）的白球路线，用来看加塞怎样改变吃库后的反弹角：橙色高杆、白色中杆、蓝色低杆；实线不加塞，长虚线左塞，点线右塞。</p>
   <p><b>更大力：</b>力度条最大 6 m/s。下面的 7、9、11、13 m/s 只在摆球看里有，用来看很大力时白球能跑多远；这么大力撞库，球会跳、库边压得更深，本程序都没算，路线只作参考，练习也不用。</p>
   <h3>颗星怎么数、怎么算、怎么量</h3>
@@ -317,10 +319,17 @@ function draw3D(C){
   ctx.restore();
 }
 function paths3(C){
+  if(S.route&&S.dirty&&!S.anim&&!S.stroke)compute(); // 开着显示路线时，改了什么就马上重算
   const R=S.results; if(!R||S.dirty)return; const L=pts=>pts.map(p=>v3(p.x,p.y,0.001));
   if(S.mode==='free'&&S.all&&R.full) for(const t of STD){ const r=R.res[t.key];
     ctx.globalAlpha=R.selKey===t.key?.85:.4; line3(C,L(r.cuePath),COLORS[t.h],2,DASH[t.s]);
     if(!r.cueIn){ const e=r.cueEnd; poly3(C,circ(e.x,e.y,0.002,0.012,10),COLORS[t.h]); } ctx.globalAlpha=1; }
+  // 显示路线：出杆前按现在的瞄准、击点、加塞和力度，画出白球和目标球（以及被碰到的球）的完整路线，一直画到球停下；和出杆时用的是同一次计算
+  if(S.route&&R.sel){ const r=R.sel, ca=S.anim?0.45:0.95;
+    ctx.globalAlpha=ca; for(const op of r.otherPaths||[]) if(op.length>1&&Math.hypot(op[op.length-1].x-op[0].x,op[op.length-1].y-op[0].y)>0.002) line3(C,L(op),'#ffd84d',1.6,[5,4]);
+    if(r.objPath&&r.objPath.length>1){ line3(C,L(r.objPath),'#ff8a7a',2,[7,4]); if(!r.objIn&&r.objEnd) poly3(C,circ(r.objEnd.x,r.objEnd.y,0.002,P.R,18),null,'#ff8a7a',1.4); }
+    line3(C,L(r.cuePath),COLORS[hKey(S.tip)],2.2,[7,4]); if(!r.cueIn) poly3(C,circ(r.cueEnd.x,r.cueEnd.y,0.002,P.R,18),null,'#ffffff',1.6);
+    ctx.globalAlpha=1; }
   if(S.anim){ const n=Math.min(S.anim.i,S.anim.frames.length-1), cu=[], ob=[], ot=(S.layout.others||[]).map(()=>[]);
     for(let i=0;i<=n;i+=2){ const f=S.anim.frames[i]; if(!isNaN(f[0]))cu.push(v3(f[0],f[1],0.001)); if(S.layout.obj&&!isNaN(f[2]))ob.push(v3(f[2],f[3],0.001));
       ot.forEach((a,k)=>{ if(!isNaN(f[4+2*k]))a.push(v3(f[4+2*k],f[5+2*k],0.001)); }); }
@@ -451,7 +460,7 @@ function syncSlider(){
 let barDrag=false, barGrab=null, barOffNow=false, barLastY=0;
 function barU(e){ const rc=$('pbar').getBoundingClientRect(), H=rc.height-28, x=e.clientX==null?rc.left:e.clientX; return {u:1-2*(e.clientY-rc.top-14)/H,H,dx:x<rc.left?rc.left-x:x>rc.right?x-rc.right:0}; }
 function barHint(){ const h=$('pbhint'); if(!h)return; h.classList.toggle('on',barDrag); h.classList.toggle('off',barOffNow); h.textContent=barOffNow?'松手不出杆':'左滑松手，不出杆'; h.style.top=(barLastY-44)+'px'; } // 提示放在手指上方约 44 像素，不被手指盖住
-function barApply(u){ u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; S.big=null; syncSlider(); S.dirty=true; showInfo(); }
+function barApply(u){ u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; S.big=null; syncSlider(); S.dirty=true; showInfo(); if(S.route)draw(); }
 function barSet(e){ const q=barU(e); barLastY=e.clientY-$('pbar').getBoundingClientRect().top; barOffNow=q.dx>=60; if(q.dx>20){ barHint(); return; } barSet2(q); barHint(); }
 function barSet2(q){ if(!barGrab){ barApply(q.u); return; } const d=q.u-barGrab.u0; if(!barGrab.moved&&Math.abs(d)*q.H/2<6)return; barGrab.moved=true; barApply(barGrab.k+d); }
 function canShoot(){ if(S.stroke)return false; if(S.mode==='quiz'){ if(!(S.prac&&S.prac.t))return false; if(S.anim&&!S.anim.done)return false; } return true; }
@@ -465,6 +474,7 @@ $('pbar').addEventListener('pointercancel',()=>{barDrag=false; barGrab=null; bar
 for(const b of $('bigRow').querySelectorAll('button')) b.onclick=()=>{ if(!canShoot()||S.mode!=='free')return; S.big=+b.dataset.v; syncSlider(); S.dirty=true; compute(); showInfo(); shot(); };
 const turn=deg=>{ if(S.stroke)return; if(S.anim){ if(!S.anim.done)return; toAim(); clearResult(); } S.ang+=deg*Math.PI/180; S.dirty=true; draw(); showInfo(); recalc(false); };
 $('aimL').onclick=()=>turn(0.1); $('aimR').onclick=()=>turn(-0.1);
+$('routeBtn').onclick=()=>{ S.route=!S.route; $('routeBtn').classList.toggle('on',S.route); if(S.route&&!S.anim&&!S.stroke){ S.dirty=true; compute(); } draw(); };
 $('allBtn').onclick=()=>{ S.all=!S.all; $('allBtn').classList.toggle('on',S.all);
   // 9 条路线吃库后大多跑出低镜头的画面：按下时镜头升到正上方，再按一次回到原来的高度
   if(S.all){ S.camAll=S.camS; S.camS=1; } else if(S.camAll!=null){ S.camS=S.camAll; S.camAll=null; } if(S.all&&S.results&&!S.results.full){S.dirty=true;compute();} draw(); showInfo(); };
@@ -591,6 +601,16 @@ if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const 
         for(const t of STD){ const r=S.results.res[t.key]; n++; if(!r.cuePath.length||r.cuePath.some(p=>!isFinite(p.x)||!isFinite(p.y)))bad++;
           for(const q of T5.railReadings(r,P)){ n++; if(!isFinite(q.at)||q.at<-0.06||q.at>(q.rail%2?4.06:8.06))bad++; } }
         for(const cs of [0,0.157,0.5,1]){ S.camS=cs; draw(); const c=S.results.sel; S.anim={frames:c.frames,i:c.frames.length,t0:0,done:true}; draw(); S.anim=null; } } }
+  // 显示路线：画出来的路线就是出杆时球走的路线（同一次计算；再独立算一遍也完全一样，动画最后一帧停在路线终点）
+  { const keepR=S.route; S.route=true; const same=(a,b)=>a.length===b.length&&a.every((q,i)=>q.x===b[i].x&&q.y===b[i].y);
+    for(let L=0;L<6;L++){ S.layout={cue:{x:0.15+Math.random()*(P.W-0.3),y:0.15+Math.random()*(P.H-0.3)},obj:null,others:[]}; S.ang=Math.random()*2*Math.PI; for(const tp of [{h:0,s:0},{h:0.3,s:-0.3},{h:-0.3,s:0.3}]) for(const u of [uOfV(0.8),0,0.8]){
+      S.tip=tp; S.u=u; S.big=null; S.dirty=true; draw(); const r=S.results; n++;
+      if(!r||S.dirty||r.sel.tip.h!==tp.h||r.sel.tip.s!==tp.s){ bad++; console.log('路线没有随击点重画'); continue; }
+      const c=r.sel, z=F.shootAim(S.layout,shotDir(),S.tip,curSpeed(),P), f=c.frames[c.frames.length-1];
+      n++; if(!same(c.cuePath,z.cuePath)||!same(c.objPath||[],z.objPath||[])){ bad++; console.log('路线和出杆不一样'); }
+      n++; if(!c.cueIn&&(Math.abs(f[0]-c.cueEnd.x)>1e-9||Math.abs(f[1]-c.cueEnd.y)>1e-9)){ bad++; console.log('动画终点不在路线终点'); }
+      S.anim={frames:c.frames,i:c.frames.length,t0:0,done:true}; draw(); S.anim=null; } }
+    S.route=keepR; S.tip={h:0,s:0}; S.u=0; S.dirty=true; compute(); }
     S.big=13; S.dirty=true; compute(); n++; if(S.results.sel.cuePath.some(p=>!isFinite(p.x)))bad++; S.big=null; S.all=false; S.camS=0.157;
     let keep=null; try{ keep=localStorage.getItem(PKEY); }catch(e){} setMode('quiz'); const go=()=>{ if(!S.prac.loaded){ setTimeout(go,200); return; } let ok=0; const all=S.prac.list.length;
       for(let i=0;i<all;i++){ pracOpen(i); const t=S.prac.t; S.tip={...t.ans.tip}; S.u=uOfV(t.ans.v); if(t.ans.aim)aimAt(t.ans.aim); S.dirty=true; compute(); n++; if(T5.judgeTask(t.task,S.layout,S.results.sel,P).ok)ok++; else bad++; }
