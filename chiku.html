@@ -15,6 +15,14 @@
 html,body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;overscroll-behavior:none}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .wrap{max-width:1400px;margin:0 auto;padding:6px 8px 10px;display:flex;flex-direction:column;gap:6px}
+/* 横屏放得下时（手机横放、矮的横屏窗口）文字和按钮放到球台右边，打完出结果、打开参考打法时球台不跟着缩小 */
+.wrap.side{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:0;align-items:start;align-content:start}
+.wrap.side>*{grid-column:2;margin-bottom:6px}
+.wrap.side>.bar{grid-column:1/3}
+.wrap.side>.stage{grid-column:1;grid-row:2/span 8;justify-content:flex-start}
+.wrap.side .info,.wrap.side .qres{text-align:left}
+.wrap.side .quizbar,.wrap.side .foot{justify-content:flex-start}
+.wrap.side .quizbar .q{text-align:left}
 .bar{display:flex;align-items:center;gap:6px}
 .bar a{color:var(--mute);text-decoration:none;font-size:14px;padding:4px 2px}
 .bar .title{flex:1;font-weight:600;font-size:15px}
@@ -55,6 +63,8 @@ dialog .close{float:right}
 .pbar .zb{position:absolute;left:8px;width:20px;border-top:2px solid #0e1918;pointer-events:none}
 .pbar .knob{position:absolute;left:4px;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:#f7f5ee;box-shadow:0 1px 4px #000a;pointer-events:none}
 .pbar .val{position:absolute;left:0;width:54px;text-align:center;font-size:11px;color:var(--text);pointer-events:none}
+.pbar .hint{position:absolute;right:100%;margin-right:4px;transform:translateY(-50%);white-space:nowrap;font-size:12px;line-height:1.3;padding:3px 8px;border-radius:10px;background:#0e1918e8;color:var(--text);box-shadow:0 1px 4px #0008;pointer-events:none;display:none;z-index:3}
+.pbar .hint.on{display:block}.pbar .hint.off{background:#f0c040;color:#111}
 .cvwrap{position:relative}
 .vbtns{position:absolute;top:8px;right:8px;display:flex;gap:6px}
 .vbtns .chip{background:#0b1412cc;color:var(--text)}
@@ -74,7 +84,7 @@ dialog .close{float:right}
     <span class="title">吃库 · 中式八球</span>
     <div class="seg" id="modeSeg"><button data-m="free" class="on">摆球看</button><button data-m="quiz">练习</button></div>
   </div>
-  <div class="stage"><div class="cvwrap"><canvas id="cv" role="img" aria-label="球台：左右拖动转球杆，上下拖动调镜头高度，点台面或库边就瞄那一点"></canvas><div class="vbtns"><button class="chip hide" id="replayBtn">重放</button></div><canvas id="mb" aria-label="白球击点：红点是击点；点一下放大"></canvas></div><div class="pbar" id="pbar" aria-label="力度：中间是中力，往上越大，往下越小"><div class="track"></div><div class="tick" id="tkL">大</div><div class="tick" id="tkM">中</div><div class="tick" id="tkS">小</div><div class="zb" id="zbH"></div><div class="zb" id="zbL"></div><div class="knob" id="knob"></div><div class="val" id="pval" style="top:-2px"></div></div></div>
+  <div class="stage"><div class="cvwrap"><canvas id="cv" role="img" aria-label="球台：左右拖动转球杆，上下拖动调镜头高度，点台面或库边就瞄那一点"></canvas><div class="vbtns"><button class="chip hide" id="replayBtn">重放</button></div><canvas id="mb" aria-label="白球击点：红点是击点；点一下放大"></canvas></div><div class="pbar" id="pbar" aria-label="力度：中间是中力，往上越大，往下越小"><div class="track"></div><div class="tick" id="tkL">大</div><div class="tick" id="tkM">中</div><div class="tick" id="tkS">小</div><div class="zb" id="zbH"></div><div class="zb" id="zbL"></div><div class="knob" id="knob"></div><div class="val" id="pval" style="top:-2px"></div><div class="hint" id="pbhint"></div></div></div>
   <div class="info" id="info"></div>
   <div class="qres hide" id="qres"></div>
   <div class="quizbar hide" id="quizbar"><div class="q" id="qtext"></div><button class="chip" id="qpick">选题</button><button class="chip hide" id="qretry">重打</button><button class="chip" id="qref">参考打法</button><button class="big" id="qnext">下一题</button><button class="chip hide" id="qrestart">从头再练</button><button class="big hide" id="qundone">只练没做到的</button></div>
@@ -100,7 +110,7 @@ dialog .close{float:right}
   <h3>怎么用</h3>
   <p><b>视角：</b>镜头始终在白球后面，朝球杆指的方向看。在台面上上下拖动调镜头高度，最高是正上方往下看，画面仍然是出杆方向朝上。镜头放低时左上角有一张俯视小图；白球滚到画面外时小图会放大。</p>
   <p><b>瞄准：</b>瞄准由你自己定，程序不帮你瞄。三种办法可以一起用：点台面上一点或库边上一颗星，球杆就对准那一点；在台面上左右拖动，球杆慢慢转（每移 1 像素转 0.05°）；点下面的“◀ 0.1°”“0.1° ▶”微调。屏幕下方写着球杆现在指向哪条库的第几颗星，这就是在真台上顺着球杆看过去的那一点。</p>
-  <p><b>出杆：</b>点白球放大，点击球位置；右边的力度条上下拖，放开就出杆。球全部停下以后路线留在台面上，点右上角“重放”再看一遍，点一下台面回到出杆前。摆球看里按住白球可以拖动摆位置。</p>
+  <p><b>出杆：</b>点白球放大，点击球位置；右边的力度条上下拖，放开就出杆；手指往旁边滑开约 60 像素再松手，只调力度、不出杆。球全部停下以后路线留在台面上，点右上角“重放”再看一遍，点一下台面回到出杆前。摆球看里按住白球可以拖动摆位置。</p>
   <p><b>全部 9 点：</b>同一个瞄准方向、同一个力度，同时画出 9 个标准击点（高、中、低 × 左塞、不加、右塞）的白球路线，用来看加塞怎样改变吃库后的反弹角：橙色高杆、白色中杆、蓝色低杆；实线不加塞，长虚线左塞，点线右塞。</p>
   <p><b>更大力：</b>力度条最大 6 m/s。下面的 7、9、11、13 m/s 只在摆球看里有，用来看很大力时白球能跑多远；这么大力撞库，球会跳、库边压得更深，本程序都没算，路线只作参考，练习也不用。</p>
   <h3>颗星怎么数、怎么算、怎么量</h3>
@@ -145,12 +155,16 @@ const stdTip=k=>{const [h,s]=k.split('_').map(Number);return F.tipOffset(P,h,s);
 let view={sc:1,ox:0,oy:0,portrait:true,cw:0,ch:0};
 function layout(){
   const VW=document.documentElement.clientWidth, vh=document.documentElement.clientHeight, vw=Math.min(VW,1400)-16-62, portrait=vh>VW;
+  // 横屏时比一比：文字放球台下面（给文字留约 300 像素高）和放球台右边（右边栏至少 220 像素宽），哪样球台大就用哪样
+  const rail0=0.06, TW0=P.W+2*rail0, TH0=P.H+2*rail0, panel=Math.max(220,Math.round((Math.min(VW,1400)-16)*0.3)), barH=document.querySelector('.bar').offsetHeight||34;
+  const side=!portrait&&Math.min((vw-10-panel)/TW0,(vh-barH-22)/TH0)>=0.98*Math.min(vw/TW0,(vh-300)/TH0);
+  document.querySelector('.wrap').classList.toggle('side',side);
   // 台面下面的说明先留够行数（竖屏 3 行、横屏 4 行），打完出结果时文字多一两行，球台不跟着缩小；超过这么多行才缩
-  $('info').style.minHeight=Math.ceil((portrait?3:4)*13*1.4)+'px';
+  $('info').style.minHeight=side?'0px':Math.ceil((portrait?3:4)*13*1.4)+'px';
   const rail=0.06, TW=P.W+2*rail, TH=P.H+2*rail;
   // 台面下面的文字和按钮占多高就让出多高，结果和参考打法多几行时“重打”“下一题”也留在屏幕里
   const wrap=document.querySelector('.wrap'), stg=document.querySelector('.stage'), other=wrap.offsetHeight-stg.offsetHeight+8, avail=Math.max(200,vh-other);
-  let sc=portrait?Math.min(vw/TH,avail/TW):Math.min(vw/TW,avail/TH); sc=Math.max(sc,90);
+  let sc=portrait?Math.min(vw/TH,avail/TW):side?Math.min((vw-10-panel)/TW,Math.max(150,vh-barH-22)/TH):Math.min(vw/TW,avail/TH); sc=Math.max(sc,90);
   const cw=portrait?TH*sc:TW*sc, ch=portrait?TW*sc:TH*sc, dpr=window.devicePixelRatio||1;
   cv.width=Math.round(cw*dpr); cv.height=Math.round(ch*dpr); cv.style.width=cw+'px'; cv.style.height=ch+'px';
   ctx.setTransform(dpr,0,0,dpr,0,0); view={sc,ox:rail*sc,oy:rail*sc,portrait,cw,ch}; syncSlider(); draw();
@@ -423,19 +437,22 @@ function syncSlider(){
   $('pval').textContent=fmt(curSpeed())+' m/s';
   for(const b of $('bigRow').querySelectorAll('button')) b.classList.toggle('on',S.big===+b.dataset.v);
 }
-// 力度条：按在圆点附近（24 像素以内）圆点不跳，按住拖过 6 像素才跟着手指走（按住处到圆点的距离保持不变）；按在别处还是直接跳到那里。松手就出杆
-let barDrag=false, barGrab=null;
-function barU(e){ const rc=$('pbar').getBoundingClientRect(), H=rc.height-28; return {u:1-2*(e.clientY-rc.top-14)/H,H}; }
+// 力度条：按在圆点附近（24 像素以内）圆点不跳，按住拖过 6 像素才跟着手指走（按住处到圆点的距离保持不变）；按在别处还是直接跳到那里。松手就出杆；
+// 手指横着滑离力度条 20 像素以上力度就不再跟着变，滑开 60 像素以上再松手只留下力度、不出杆（按住时力度条旁边写着这句话）
+let barDrag=false, barGrab=null, barOffNow=false;
+function barU(e){ const rc=$('pbar').getBoundingClientRect(), H=rc.height-28, x=e.clientX==null?rc.left:e.clientX; return {u:1-2*(e.clientY-rc.top-14)/H,H,dx:x<rc.left?rc.left-x:x>rc.right?x-rc.right:0}; }
+function barHint(){ const h=$('pbhint'); if(!h)return; h.classList.toggle('on',barDrag); h.classList.toggle('off',barOffNow); h.textContent=barOffNow?'松手：只留下力度，不出杆':'往旁边滑开再松手：只调力度，不出杆'; h.style.top=$('knob').style.top; }
 function barApply(u){ u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; S.big=null; syncSlider(); S.dirty=true; showInfo(); }
-function barSet(e){ const q=barU(e); if(!barGrab){ barApply(q.u); return; } const d=q.u-barGrab.u0; if(!barGrab.moved&&Math.abs(d)*q.H/2<6)return; barGrab.moved=true; barApply(barGrab.k+d); }
+function barSet(e){ const q=barU(e); barOffNow=q.dx>=60; if(q.dx>20){ barHint(); return; } barSet2(q); barHint(); }
+function barSet2(q){ if(!barGrab){ barApply(q.u); return; } const d=q.u-barGrab.u0; if(!barGrab.moved&&Math.abs(d)*q.H/2<6)return; barGrab.moved=true; barApply(barGrab.k+d); }
 function canShoot(){ if(S.stroke)return false; if(S.mode==='quiz'){ if(!(S.prac&&S.prac.t))return false; if(S.anim&&!S.anim.done)return false; } return true; }
 function clearResult(){ if(S.mode==='quiz'){ S.prac.res=null; $('qretry').classList.add('hide'); pracText(); } }
 $('pbar').addEventListener('pointerdown',e=>{ if(!canShoot())return; clearResult();
   const q=barU(e); barGrab=Math.abs(q.u-S.u)*q.H/2<=24?{u0:q.u,k:S.u,moved:false}:null;
   barDrag=true; $('pbar').setPointerCapture(e.pointerId); S.anim=null; syncViewBtn(); barSet(e); showInfo(); draw(); });
 $('pbar').addEventListener('pointermove',e=>{ if(barDrag)barSet(e); });
-$('pbar').addEventListener('pointerup',e=>{ if(barDrag){ barDrag=false; if(typeof barSnapU==='function')barSnapU(barU(e).H); barGrab=null; compute(); showInfo(); shot(); } });
-$('pbar').addEventListener('pointercancel',()=>{barDrag=false; barGrab=null;});
+$('pbar').addEventListener('pointerup',e=>{ if(barDrag){ barDrag=false; const off=barOffNow; barOffNow=false; barHint(); if(typeof barSnapU==='function')barSnapU(barU(e).H); barGrab=null; compute(); showInfo(); if(off)draw(); else shot(); } });
+$('pbar').addEventListener('pointercancel',()=>{barDrag=false; barGrab=null; barOffNow=false; barHint();});
 for(const b of $('bigRow').querySelectorAll('button')) b.onclick=()=>{ if(!canShoot()||S.mode!=='free')return; S.big=+b.dataset.v; syncSlider(); S.dirty=true; compute(); showInfo(); shot(); };
 const turn=deg=>{ if(S.stroke)return; if(S.anim){ if(!S.anim.done)return; toAim(); clearResult(); } S.ang+=deg*Math.PI/180; S.dirty=true; draw(); showInfo(); recalc(false); };
 $('aimL').onclick=()=>turn(0.1); $('aimR').onclick=()=>turn(-0.1);
@@ -485,13 +502,14 @@ function pracEnd(){ const pr=S.prac, n=pr.list.length, d=pr.list.filter(t=>pr.do
   $('qtext').innerHTML='<b>这一批做完了</b>：做到 '+d+'/'+n+' 题 <small>· 第一杆就做到 '+pr.list.filter(t=>pr.first.has(t.id)).length+' 题</small>'; $('qres').innerHTML='';
   $('qref').classList.add('hide'); $('qnext').classList.add('hide'); $('qretry').classList.add('hide');
   $('qrestart').classList.remove('hide'); $('qundone').classList.toggle('hide',d>=n); }
-function refAimWord(t){ if(!t.ans.aim)return ''; const c=t.layout.cue, d=Math.hypot(t.ans.aim.x-c.x,t.ans.aim.y-c.y), a=T5.aimReading(c,{x:(t.ans.aim.x-c.x)/d,y:(t.ans.aim.y-c.y)/d},P); return a?'，球杆指向 '+RAILW4[a.rail]+' '+f1(a.at)+' 颗星':''; }
 function pracText(){ const pr=S.prac, t=pr.t; if(!t)return;
   const tag=t.review.status==='passed'?'':' <small style="color:var(--bad)">待审</small>', nf=pr.list.filter(x=>pr.first.has(x.id)).length;
   $('qtext').innerHTML='<small>'+t.id+tag+' · '+(pr.idx+1)+'/'+pr.list.length+(pr.done.has(t.id)?' · 做到过':'')+'</small><br><b>'+t.title+'</b>';
   let r='';
   if(pr.res) r=(pr.res.ref?'参考打法：':'')+(pr.res.ok?'<b style="color:var(--ok)">做到了</b>，':'<b style="color:var(--bad)">没做到</b>：')+pr.res.msg;
-  if(pr.ref&&t.ans) r+=(r?'<br>':'')+'参考打法：'+tipName(t.ans.tip)+' '+F.zoneOf(t.ans.v)+' '+fmt(t.ans.v)+' m/s'+refAimWord(t)+(t.ans.text?'（'+t.ans.text+'）':'')+(t.note?'。提示：'+t.note:'');
+  // 参考打法打完以后，上面一行已经写着“参考打法：做到了……”，击点、力度和球杆指向几颗星台面下面写着，这里只补提示
+  if(pr.ref&&t.ans){ const done=pr.res&&pr.res.ref, parts=[]; if(!done)parts.push('参考打法：击点、力度和瞄准已经放好，写在上面');
+    let x=parts.join('，'); if(t.note)x+=(x?'<br>':'')+'提示：'+t.note; if(x)r+=(r?'<br>':'')+x; }
   $('qres').innerHTML=r; }
 // 球停下后判断：参考打法打出来的不算做到
 function pracJudge(){ const pr=S.prac, t=pr.t; if(!t||!S.results||!S.results.sel)return;
