@@ -78,9 +78,76 @@ function strike(b, dir, speed, tip, p) {
   const dx = dir.x * c - dir.y * s, dy = dir.x * s + dir.y * c;
   b.vx = dx * speed; b.vy = dy * speed;
   const k = 2.5 * speed / p.R;          // ω = 5 v b / (2R²)
-  b.wx = -dir.y * k * tip.h; b.wy = dir.x * k * tip.h; // 高杆前旋、低杆回旋（沿球杆方向）
-  b.wz = -k * tip.s;                   // 左塞 = 俯视顺时针
+  const el = (p.elevDeg || 0) * Math.PI / 180;
+  if (!el) {                            // 杆放平（分离角、吃库、翻袋三页都是这样）：和原来完全一样
+    b.wx = -dir.y * k * tip.h; b.wy = dir.x * k * tip.h; // 高杆前旋、低杆回旋（沿球杆方向）
+    b.wz = -k * tip.s;                   // 左塞 = 俯视顺时针
+    return;
+  }
+  // 杆抬高 el：冲量沿球杆，方向 c = cos(el)·d − sin(el)·z（向前并向下）；向下的部分被台面挡住，球速 speed 是水平速度，
+  // 所以冲量/质量 = speed / cos(el)。击点 s、h 按垂直于球杆量：s 沿水平的左向 L = z × d，h 沿 u = sin(el)·d + cos(el)·z。
+  // ω = 5/(2R) · (冲量/质量) · (s·L + h·u) × c，算出来是 k·[ −s·z − s·tan(el)·d + h/cos(el)·L ]。
+  // 多出来的 −s·tan(el)·d 是绕前进方向的转动，白球滑动时台泥摩擦把它变成横向的力，白球走弧线（swerve），滚起来后不再弯。
+  // 弯完以后的方向和原瞄线的夹角 = (s·sin(el) − 偏移弧度) / (cos(el) + h)（以球半径为 1，正数是塞的一侧）。
+  const t = Math.tan(el), hc = tip.h / Math.cos(el);
+  b.wx = -dir.y * k * hc - dir.x * k * tip.s * t;
+  b.wy = dir.x * k * hc - dir.y * k * tip.s * t;
+  b.wz = -k * tip.s;
 }
+// 这个摆法、这个击点最少要把杆抬多高（度）：杆身要越过白球后面的库边和挡在后面的球。
+// 杆当作一根锥形的棍：皮头附近半径约 6.5 毫米，往后每 1 米粗约 12 毫米（最粗按 15 毫米）。库边胶顶按 40 毫米、木边按 44 毫米。这几个数都是估计值，没有查到出处。
+// 返回 0 表示放平就打得到；超过 maxDeg（默认 15°）返回 Infinity，页面写“这个击点打不到”。
+const CUE = { tipR: 0.0065, taper: 0.012, maxR: 0.015, railTop: 0.044, cushTop: 0.040, bridge: 0.30 };
+function minElevation(layout, dir, tip, p, maxDeg) {
+  maxDeg = maxDeg == null ? 15 : maxDeg;
+  const R = p.R, c0 = layout.cue, back = { x: -dir.x, y: -dir.y };
+  const clear = deg => {
+    const el = deg * Math.PI / 180, ce = Math.cos(el), se = Math.sin(el);
+    const sh = Math.max(0, 1 - tip.s * tip.s - tip.h * tip.h), rr = Math.sqrt(sh);
+    const zc = R + R * tip.h * ce + R * rr * se;               // 皮头碰球的点离台面多高
+    const off = R * rr * ce - R * tip.h * se;                  // 这一点在球心后面多远（水平）
+    const lat = R * tip.s;                                     // 这一点偏到左边多少
+    const lowAt = x => zc + x * Math.tan(el) - Math.min(CUE.maxR, CUE.tipR + CUE.taper * x) / ce; // 杆身下沿在后面 x 处的高度
+    // 库边：沿着往后的方向找到碰到哪条库边鼻子的线
+    let xr = Infinity;
+    const P0 = { x: c0.x + back.x * off - dir.y * lat, y: c0.y + back.y * off + dir.x * lat }; // 杆的中线从这一点往后
+    if (back.x > 1e-9) xr = Math.min(xr, (p.W - P0.x) / back.x); if (back.x < -1e-9) xr = Math.min(xr, (0 - P0.x) / back.x);
+    if (back.y > 1e-9) xr = Math.min(xr, (p.H - P0.y) / back.y); if (back.y < -1e-9) xr = Math.min(xr, (0 - P0.y) / back.y);
+    // 白球离库边不到 BRIDGE（约 30 厘米）时手架只能放在库边上，杆要从库边顶上过；更远时手架在台面上，库边挡不到
+    // 库边：鼻子那里按库边胶顶约 40 毫米，往后 5 厘米的木边按 44 毫米
+    if (xr < CUE.bridge && (lowAt(Math.max(0, xr)) < CUE.cushTop || lowAt(Math.max(0, xr) + 0.05) < CUE.railTop)) return false;
+    // 后面的球：杆的中线离球心的距离要不小于（球半径 + 杆的半径）
+    const all = [layout.obj, ...(layout.others || [])].filter(Boolean);
+    for (const o of all) {
+      const rx = o.x - P0.x, ry = o.y - P0.y, along = rx * back.x + ry * back.y;
+      if (along <= 0) continue;
+      const side = Math.abs(rx * back.y - ry * back.x), cr = Math.min(CUE.maxR, CUE.tipR + CUE.taper * along);
+      if (side >= R + cr) continue;
+      const top = R + Math.sqrt((R + cr) * (R + cr) - side * side); // 杆的中线在那一处要高过这个高度
+      if (zc + along * Math.tan(el) < top + 1e-4) return false;
+    }
+    return true;
+  };
+  if (clear(0)) return 0;
+  for (let d = 0.5; d <= maxDeg + 1e-9; d += 0.5) if (clear(d)) return d;
+  return Infinity;
+}
+// 能进的瞄准范围：在 center 两边按 stepDeg 扫，找出让目标球进 pocket 的连续一段（白球不先碰别的球、不落袋）。
+// 返回 { lo, hi, mid, width }（弧度，mid 是中间），找不到返回 null。参考打法的瞄准按当时的球杆现算，不存固定瞄点。
+function potWindow(layout, pocketId, tip, speed, p, center, spanDeg, stepDeg) {
+  spanDeg = spanDeg || 3; stepDeg = stepDeg || 0.02;
+  const ok = th => { const r = simulate(layout, { dir: { x: Math.cos(th), y: Math.sin(th) }, speed, tip }, p);
+    return !!(r.impact && (!r.firstHit || r.firstHit.ball === 1) && r.objIn && r.objPocket === pocketId && !r.cueIn); };
+  const st = stepDeg * Math.PI / 180, n = Math.round(spanDeg / stepDeg);
+  let best = null, cur = null;
+  for (let i = -n; i <= n; i++) { const th = center + i * st;
+    if (ok(th)) { if (!cur) cur = { lo: th, hi: th }; else cur.hi = th; }
+    else if (cur) { if (!best || cur.hi - cur.lo > best.hi - best.lo || (Math.abs((cur.lo + cur.hi) / 2 - center) < Math.abs((best.lo + best.hi) / 2 - center) && cur.hi - cur.lo >= best.hi - best.lo)) best = cur; cur = null; } }
+  if (cur && (!best || cur.hi - cur.lo > best.hi - best.lo)) best = cur;
+  return best ? { lo: best.lo, hi: best.hi, mid: (best.lo + best.hi) / 2, width: best.hi - best.lo + st } : null;
+}
+// 加塞瞄准的球杆三档：打 0.5R 侧塞时白球偏出的角度（度）
+const CUE_SQUIRT = { low: 1.8, normal: 2.5, high: 3.5 };
 function clothStep(b, p, dt) {
   const R = p.R, ux = b.vx - R * b.wy, uy = b.vy + R * b.wx, u = hyp(ux, uy);
   if (u > 1e-4) {
@@ -392,7 +459,8 @@ function objReadings(r, p) {
   return (r.objRailHits || []).map(h => ({ rail: h.rail, at: (h.rail === 0 || h.rail === 2 ? h.x : h.y) / DIAMOND, x: h.x, y: h.y }));
 }
 // 目标球进袋前最后一次碰库，离进的那个袋口中心不到约 10 厘米、而且是组成这个袋口的库：
-// 这是擦到袋口边的库，不算吃库数。10 厘米是按题目里的擦袋口（离袋口中心 3 到 6 厘米）估的；随机球位里这类碰库的距离是连续的，没有明显的分界
+// 这是擦到袋口边的库，不算吃库数。道理：袋角尖沿库边离角点约 6 厘米，球碰库的点离袋角尖不到一个球半径（约 2.9 厘米）时，
+// 擦的是袋角旁边那一小段库，沿库算约 9 厘米，取整 10 厘米。这是这个程序的约定，不是查到的规则；随机球位里这类碰库的距离是连续的，没有明显的分界
 const MOUTH_GRAZE = 0.10;
 function potRails(r, p) {
   const n = r.objRails || 0, hits = r.objRailHits || [];
@@ -593,7 +661,7 @@ function fromBank(e, p) {
   else if (rg && rg.kind === 'half') { const sg = rg.side === '-' ? -1 : 1; region = rg.axis === 'y' ? { kind: 'half', ax: 0, ay: rg.at * u, nx: 0, ny: sg } : { kind: 'half', ax: rg.at * u, ay: 0, nx: sg, ny: 0 }; }
   const others = (e.others || []).map(pt), roles = (e.others || []).map(o => o.role || 'free');
   const ref = e.reference;
-  return { id: e.id, title: e.title, source: e.source, level: e.level || 3, note: e.note || '', review: e.review || { status: 'pending' },
+  return { id: e.id, title: e.title, source: e.source, level: e.level || 3, note: e.note || '', review: e.review || { status: 'pending' }, elevation: e.elevation == null ? null : +e.elevation,
     task: { type: g.type, region, roles, text: e.title, railsMin: g.railsMin || 1, pocket: e.pocket, bankRails: e.bankRails || 0 }, layout: { cue: pt(e.cue), obj: pt(e.object), others },
     pocket: e.pocket, next: e.next ? { x: e.next.x * u, y: e.next.y * u, pocket: e.next.pocket } : null,
     ans: ref && ref.tip && ref.speed ? { tip: clampTip(ref.tip.h || 0, ref.tip.s || 0, p), v: ref.speed, text: ref.text || '', aim: ref.aim ? pt(ref.aim) : null } : null };
@@ -617,5 +685,5 @@ function verifyTask(t, p) {
   return { ok: true, why: [] };
 }
 root.FenliTasks = { regionOut, regionPoly, judgeTask, railAngles, variants, fromBank, verifyTask, DIAMOND, BW, railReadings, aimReading, corner5, judgePot, potRails, potWord, objReadings, POCKET_NAME };
-root.FenliPhysics = { BASE, makeParams, pockets, tipOffset, railHit, stunTip, SPEED, speedOfU, uOfSpeed, zoneOf, simulate, ghostDir, cutAngle, solveAim, shoot, shootAim, clampTip, HEIGHTS, SIDES };
+root.FenliPhysics = { BASE, CUE, CUE_SQUIRT, minElevation, potWindow, makeParams, pockets, tipOffset, railHit, stunTip, SPEED, speedOfU, uOfSpeed, zoneOf, simulate, ghostDir, cutAngle, solveAim, shoot, shootAim, clampTip, HEIGHTS, SIDES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
