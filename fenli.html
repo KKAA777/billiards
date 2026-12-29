@@ -26,22 +26,6 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 canvas{display:block;margin:0 auto;touch-action:none;border-radius:10px}
 .info{min-height:20px;font-size:13px;color:var(--mute);text-align:center}
 .info b{color:var(--text);font-weight:600}
-.controls{display:flex;gap:10px;align-items:stretch;justify-content:center}
-.grid{display:grid;grid-template-columns:28px repeat(3,1fr);grid-template-rows:20px repeat(3,46px);gap:5px;flex:1;max-width:360px}
-.grid .lab{font-size:12px;color:var(--mute);display:flex;align-items:center;justify-content:center}
-.cell{border:1px solid var(--line);border-radius:9px;background:#13211f;position:relative;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mute);padding:0}
-.cell i{display:block;width:62%;border-radius:3px}
-.cell.sel{background:#22403a;border-color:#8fb9ad}
-.cell.pick{background:#3a3417;border-color:var(--zone)}
-.cell.good{box-shadow:inset 0 0 0 2px var(--ok)}
-.cell.wrong::after{content:"✕";position:absolute;right:4px;top:1px;color:var(--bad);font-size:12px}
-.cell.right::after{content:"✓";position:absolute;right:4px;top:1px;color:var(--ok);font-size:12px}
-.cell .tag{position:absolute;left:4px;bottom:1px;font-size:10px;color:var(--bad)}
-.side{display:flex;flex-direction:column;gap:5px;justify-content:flex-start;width:84px}
-.side .seg{flex-direction:column}
-.side .seg button{padding:7px 4px}
-.slider{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
-.slider input{flex:1;accent-color:#7fb3a5}
 .foot{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 .quizbar{display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px}
 .quizbar .big{background:#2a4a42;border:0;color:var(--text);border-radius:9px;padding:8px 18px;font:inherit;font-weight:600}
@@ -79,7 +63,7 @@ dialog .close{float:right}
   <div class="info" id="info"></div>
   <div class="quizbar hide" id="quizbar"><span id="qtext"></span><button class="big" id="qbtn">揭晓</button></div>
   <div class="foot">
-    <button class="chip on" id="allBtn">全部 9 点</button>
+    <button class="chip" id="allBtn">全部 9 点</button>
     <button class="chip" id="zeroBtn">台泥摩擦归 0</button>
     <button class="chip" id="helpBtn">说明与出处</button>
   </div>
@@ -112,6 +96,7 @@ dialog .close{float:right}
 </dialog>
 <script src="./fenli-physics.js"></script>
 <script>
+window.addEventListener('error',e=>{const el=document.getElementById('info');if(el)el.innerHTML='<b style="color:#ff5c5c">脚本出错：'+(e.message||'未知')+'</b>';});
 (function(){
 'use strict';
 const F=globalThis.FenliPhysics;
@@ -120,15 +105,15 @@ const cv=$('cv'),ctx=cv.getContext('2d'),bv=$('bv'),bctx=bv.getContext('2d');
 const COLORS={1:'#ff9f43',0:'#e6e6e6','-1':'#4aa3ff'};
 const DASH={0:[],1:[9,5],'-1':[2,4]};
 const STD=[];for(const h of [1,0,-1])for(const s of [1,0,-1])STD.push({h,s,key:h+'_'+s});
-const S={layout:{cue:{x:1.05,y:0.80},obj:{x:1.95,y:0.42}},pocket:2,tip:{h:0,s:0},u:0,all:true,zero:false,mode:'free',results:null,dirty:true,anim:null,quiz:null,stats:{n:0,perfect:0}};
+const S={layout:{cue:{x:1.05,y:0.80},obj:{x:1.95,y:0.42}},pocket:2,tip:{h:0,s:0},u:0,all:false,zero:false,mode:'free',results:null,dirty:true,anim:null,quiz:null,stats:{n:0,perfect:0}};
 let P=F.makeParams(false), PK=F.pockets(P);
 const stdTip=k=>{const [h,s]=k.split('_').map(Number);return F.tipOffset(P,h,s);};
 // ---------- 布局 ----------
 let view={sc:1,ox:0,oy:0,portrait:true,cw:0,ch:0};
 function layout(){
-  const vw=Math.min(window.innerWidth,900)-16-54, vh=window.innerHeight, portrait=vh>window.innerWidth;
+  const VW=document.documentElement.clientWidth, vh=document.documentElement.clientHeight, vw=Math.min(VW,900)-16-54, portrait=vh>VW;
   const rail=0.06, TW=P.W+2*rail, TH=P.H+2*rail;
-  let sc=portrait?Math.min(vw/TH,(vh-150)/TW):Math.min(vw/TW,(vh-190)/TH); sc=Math.max(sc,90);
+  let sc=portrait?Math.min(vw/TH,(vh-170)/TW):Math.min(vw/TW,(vh-190)/TH); sc=Math.max(sc,90);
   const cw=portrait?TH*sc:TW*sc, ch=portrait?TW*sc:TH*sc, dpr=window.devicePixelRatio||1;
   cv.width=Math.round(cw*dpr); cv.height=Math.round(ch*dpr); cv.style.width=cw+'px'; cv.style.height=ch+'px';
   ctx.setTransform(dpr,0,0,dpr,0,0); view={sc,ox:rail*sc,oy:rail*sc,portrait,cw,ch}; syncSlider(); draw();
@@ -227,7 +212,7 @@ function tipName(t){ const h=t.h>0.15?'高杆':t.h<-0.15?'低杆':'中杆', s=t.
 function showInfo(){
   const pk=PK[S.pocket], g=F.ghostDir(S.layout,pk,P), cut=F.cutAngle(S.layout,pk,P);
   let t='切角 <b>'+Math.round(cut)+'°</b> · 到目标球 <b>'+g.dist.toFixed(2)+' m</b>';
-  if(S.results&&!S.dirty){ const sp=S.results.sp; t+=' · 中力 <b>'+fmt(sp.medium)+' m/s</b>'; if(sp.capped)t+='（远台中杆打不出90°分离，需 '+fmt(sp.raw)+'，已按 5 封顶）';
+  if(S.results&&!S.dirty){ const sp=S.results.sp; t+=' · 中力 <b>'+fmt(sp.medium)+' m/s</b>'; if(sp.capped)t+='（这么远中杆要 '+fmt(sp.raw)+' m/s 才能 90° 分离，按 5 m/s 封顶）';
     if(S.mode==='free'){ const c=S.results.sel; t+='<br>'+tipName(S.tip)+' '+fmt(S.results.v)+' m/s：'+(c.cueIn?'<b style="color:#ff5c5c">白球洗袋</b>':'白球吃 <b>'+c.cueRails+'</b> 库后停下')+(c.objIn?'':'，<b style="color:#ff5c5c">目标球没进</b>'); } }
   else if(S.dirty&&!drag) t+='<br>计算中…';
   if(S.zero)t+='<br>台泥摩擦为 0：白球不会停，只画 3 秒';
@@ -329,6 +314,15 @@ cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',()=>{do
 // ---------- 启动 ----------
 window.addEventListener('resize',layout); layout(); recalc(false);
 if('serviceWorker' in navigator&&location.protocol!=='file:'){ navigator.serviceWorker.getRegistration().then(r=>r||navigator.serviceWorker.register('./sw.js')).catch(()=>{}); }
+if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const t0=performance.now();
+  try{ for(const z of [false,true]){ S.zero=z; P=F.makeParams(z); PK=F.pockets(P);
+    for(let L=0;L<6;L++){ const q=makeQuizLayout(); S.layout=q.layout; S.pocket=q.pocket;
+      for(const u of [U_STD.small,0,U_STD.large]){ S.u=u; S.tip={h:0,s:0}; S.dirty=true; compute(); draw();
+        for(const t of STD){ const r=S.results.res[t.key]; n++; if(!r.cuePath.length||r.cuePath.some(p=>!isFinite(p.x)||!isFinite(p.y)))bad++; }
+        S.tip=F.clampTip(0.3,-0.2,P); S.dirty=true; compute(); draw(); n++; } } }
+    S.zero=false; P=F.makeParams(false); PK=F.pockets(P); setMode('quiz'); setTimeout(()=>{ openBall(); drawBall(); closeBall(); setMode('free');
+      $('info').innerHTML='<b style="color:#3ddc84">自检完成</b>：'+n+' 杆，坏轨迹 '+bad+' 条，用时 '+((performance.now()-t0)/1000).toFixed(1)+' 秒'; },600);
+  }catch(err){ $('info').innerHTML='<b style="color:#ff5c5c">自检出错：'+err.message+'</b>'; } },300); }
 window.__fenli={S,F,get P(){return P},compute,openBall,closeBall,newQuiz,setMode};
 })();
 </script>
