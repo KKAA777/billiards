@@ -54,8 +54,14 @@ dialog td{border-top:1px solid var(--line);padding:5px 4px;vertical-align:top}
 dialog td:first-child{white-space:nowrap;color:var(--mute)}
 dialog a{color:#8fc7ff}
 dialog .close{float:right}
+.stage{display:flex;gap:8px;justify-content:center;align-items:stretch}
+.pbar{width:46px;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.pbar .track{position:absolute;left:19px;width:8px;top:14px;bottom:14px;border-radius:4px;background:linear-gradient(#ff5c5c,#e6e6e6 50%,#4aa3ff)}
+.pbar .tick{position:absolute;left:0;width:46px;font-size:11px;color:var(--mute);text-align:left;transform:translateY(-50%);pointer-events:none}
+.pbar .tick::before{content:"";position:absolute;left:15px;top:50%;width:16px;border-top:1px solid #9db0aa88}
+.pbar .knob{position:absolute;left:9px;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:#f7f5ee;box-shadow:0 1px 4px #000a;pointer-events:none}
+.pbar .val{position:absolute;left:0;width:46px;text-align:center;font-size:11px;color:var(--text);pointer-events:none}
 .powers{display:flex;gap:6px;justify-content:center;align-items:center}
-.powers .seg button{padding:8px 16px;font-size:15px}
 #ballPop{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:5}
 #ballPop canvas{border-radius:50%}
 #ballPop .hint{color:var(--mute);font-size:13px;text-align:center;max-width:300px}
@@ -69,15 +75,11 @@ dialog .close{float:right}
     <span class="title">分离角练习 · 中式八球</span>
     <div class="seg" id="modeSeg"><button data-m="free" class="on">摆球看</button><button data-m="quiz">练习</button></div>
   </div>
-  <canvas id="cv"></canvas>
+  <div class="stage"><canvas id="cv"></canvas><div class="pbar" id="pbar" aria-label="力度：中间是中力，往上越大，往下越小"><div class="track"></div><div class="tick" id="tkL" style="left:30px">大</div><div class="tick" id="tkM" style="left:30px">中</div><div class="tick" id="tkS" style="left:30px">小</div><div class="knob" id="knob"></div><div class="val" id="pval" style="top:-2px"></div></div></div>
   <div class="info" id="info"></div>
   <div class="quizbar hide" id="quizbar"><span id="qtext"></span><button class="big" id="qbtn">揭晓</button></div>
-  <div class="powers" id="powerRow">
-    <div class="seg" id="powerSeg"><button data-p="small">小力</button><button data-p="medium" class="on">中力</button><button data-p="large">大力</button></div>
-    <button class="chip on" id="allBtn">全部 9 点</button>
-  </div>
-  <div class="slider" id="sliderRow"><span>细调</span><input type="range" id="speed" min="0" max="1000" value="500"><span id="speedLab" style="min-width:96px;text-align:right"></span></div>
   <div class="foot">
+    <button class="chip on" id="allBtn">全部 9 点</button>
     <button class="chip" id="zeroBtn">台泥摩擦归 0</button>
     <button class="chip" id="helpBtn">说明与出处</button>
   </div>
@@ -86,11 +88,11 @@ dialog .close{float:right}
 <dialog id="help">
   <button class="chip close" id="helpClose">关闭</button>
   <h3>怎么用</h3>
-  <p>拖动白球和目标球摆位置，点袋口换袋。轻点白球会放大，点白球上的击球位置，就按那一点出杆；红点是当前击点。下面选小力、中力、大力，细调条可以连续调力度。</p>
+  <p>拖动白球和目标球摆位置，点袋口换袋。轻点白球会放大，点白球上的击球位置，就按那一点出杆；红点是当前击点。球台右边的力度条上下拖：正中间是中力，越往上力越大，越往下力越小，连续变化。</p>
   <p>“全部 9 点”同时画出 9 个标准击点（高、中、低 × 左塞、不加、右塞）在当前力度下的白球路线：橙色是高杆，白色是中杆，蓝色是低杆；实线不加塞，长虚线左塞，点线右塞。黄色虚线是 90° 分离线（从假想球的位置出发，垂直于进球线）。</p>
-  <p><b>力度怎么定：</b>中力按“中杆击球、白球碰到目标球时前旋不超过自然滚动的 20%”算出，这时白球基本沿 90° 线分离。距离越远，中力越大，最多 5 m/s；小力是中力的一半，大力是中力的 1.7 倍（最多 8 m/s）。拖动力度条可以细调。</p>
+  <p><b>力度怎么定：</b>中力按“中杆击球、白球碰到目标球时前旋不超过自然滚动的 20%”算出，这时白球基本沿 90° 线分离。距离越远，中力越大，最多 5 m/s；力度条往上最多到中力的 2.5 倍（不超过 8 m/s），往下最少到 0.4 倍；条上的“小”“大”刻度是中力的 0.5 倍和 1.7 倍，练习题只用小、中、大这三档。</p>
   <p><b>瞄准：</b>程序会自动补偿加塞偏移和碰撞时带偏目标球的量，让目标球照样进袋，你只练白球走位。</p>
-  <p><b>练习：</b>每题给一个球型、一种力度和一个黄圈。点白球放大，把所有能让白球停进黄圈的击点都点上，再点“揭晓”。</p>
+  <p><b>练习：</b>每题给一个球型、一档力度（力度条上显示）和一个黄圈。点白球放大，把所有能让白球停进黄圈的击点都点上，再点“揭晓”。</p>
   <p><b>台泥摩擦归 0：</b>滑动摩擦、滚动阻力、侧旋衰减都设为 0，白球不会停，只画 3 秒。可以看到高低杆完全不起作用，白球只沿 90° 线走，说明拐弯全是台泥摩擦造成的。</p>
   <h3>参数与出处</h3>
   <table>
@@ -118,28 +120,30 @@ const cv=$('cv'),ctx=cv.getContext('2d'),bv=$('bv'),bctx=bv.getContext('2d');
 const COLORS={1:'#ff9f43',0:'#e6e6e6','-1':'#4aa3ff'};
 const DASH={0:[],1:[9,5],'-1':[2,4]};
 const STD=[];for(const h of [1,0,-1])for(const s of [1,0,-1])STD.push({h,s,key:h+'_'+s});
-const S={layout:{cue:{x:1.05,y:0.80},obj:{x:1.95,y:0.42}},pocket:2,tip:{h:0,s:0},power:'medium',speedFrac:null,all:true,zero:false,mode:'free',results:null,dirty:true,anim:null,quiz:null,stats:{n:0,perfect:0}};
+const S={layout:{cue:{x:1.05,y:0.80},obj:{x:1.95,y:0.42}},pocket:2,tip:{h:0,s:0},u:0,all:true,zero:false,mode:'free',results:null,dirty:true,anim:null,quiz:null,stats:{n:0,perfect:0}};
 let P=F.makeParams(false), PK=F.pockets(P);
 const stdTip=k=>{const [h,s]=k.split('_').map(Number);return F.tipOffset(P,h,s);};
 // ---------- 布局 ----------
 let view={sc:1,ox:0,oy:0,portrait:true,cw:0,ch:0};
 function layout(){
-  const vw=Math.min(window.innerWidth,900)-16, vh=window.innerHeight, portrait=vh>window.innerWidth;
+  const vw=Math.min(window.innerWidth,900)-16-54, vh=window.innerHeight, portrait=vh>window.innerWidth;
   const rail=0.06, TW=P.W+2*rail, TH=P.H+2*rail;
-  let sc=portrait?Math.min(vw/TH,(vh-230)/TW):Math.min(vw/TW,(vh-190)/TH); sc=Math.max(sc,90);
+  let sc=portrait?Math.min(vw/TH,(vh-150)/TW):Math.min(vw/TW,(vh-190)/TH); sc=Math.max(sc,90);
   const cw=portrait?TH*sc:TW*sc, ch=portrait?TW*sc:TH*sc, dpr=window.devicePixelRatio||1;
   cv.width=Math.round(cw*dpr); cv.height=Math.round(ch*dpr); cv.style.width=cw+'px'; cv.style.height=ch+'px';
-  ctx.setTransform(dpr,0,0,dpr,0,0); view={sc,ox:rail*sc,oy:rail*sc,portrait,cw,ch}; draw();
+  ctx.setTransform(dpr,0,0,dpr,0,0); view={sc,ox:rail*sc,oy:rail*sc,portrait,cw,ch}; syncSlider(); draw();
 }
 function w2s(x,y){ return view.portrait?[view.ox+(P.H-y)*view.sc, view.oy+x*view.sc]:[view.ox+x*view.sc, view.oy+y*view.sc]; }
 function s2w(sx,sy){ return view.portrait?{x:(sy-view.oy)/view.sc,y:P.H-(sx-view.ox)/view.sc}:{x:(sx-view.ox)/view.sc,y:(sy-view.oy)/view.sc}; }
 // ---------- 计算 ----------
 function presets(){ const g=F.ghostDir(S.layout,PK[S.pocket],P); return F.powerSpeeds(g.dist,P); }
-const sliderToSpeed=f=>0.4*Math.pow(20,f), speedToSlider=v=>Math.log(v/0.4)/Math.log(20);
-function curSpeed(sp){ return S.speedFrac!=null?sliderToSpeed(S.speedFrac):sp[S.power]; }
+// 力度条：u∈[−1,1]，0 = 中力；速度 = 中力 × 2.5^u
+const K=Math.log(2.5), uOf=r=>Math.log(r)/K;
+const U_STD={small:uOf(0.5),medium:0,large:uOf(1.7)};
+function curSpeed(sp){ const u=S.mode==='quiz'&&S.quiz?U_STD[S.quiz.power]:S.u; return Math.min(8,Math.max(0.4,sp.medium*Math.exp(u*K))); }
 function compute(){
   const sp=presets(), v=curSpeed(sp), res={};
-  for(const t of STD) res[t.key]=F.shoot(S.layout,PK[S.pocket],stdTip(t.key),v,P);
+  const vq=S.mode==='quiz'&&S.quiz?sp[S.quiz.power]:v; for(const t of STD) res[t.key]=F.shoot(S.layout,PK[S.pocket],stdTip(t.key),vq,P);
   const sk=STD.find(t=>{const o=stdTip(t.key);return Math.abs(o.h-S.tip.h)<1e-9&&Math.abs(o.s-S.tip.s)<1e-9;});
   const sel=sk?res[sk.key]:F.shoot(S.layout,PK[S.pocket],S.tip,v,P);
   S.results={sp,v,res,sel,selKey:sk?sk.key:null}; S.dirty=false;
@@ -229,12 +233,19 @@ function showInfo(){
   if(S.zero)t+='<br>台泥摩擦为 0：白球不会停，只画 3 秒';
   $('info').innerHTML=t;
 }
-function syncSlider(){ const show=S.mode==='free'; $('sliderRow').classList.toggle('hide',!show); if(!show||!S.results)return;
-  const v=S.results.v; $('speed').value=Math.round(speedToSlider(v)*1000); $('speedLab').textContent=fmt(v)+' m/s'+(S.speedFrac!=null?' · 自定义':''); }
-function syncPower(){ for(const b of $('powerSeg').children)b.classList.toggle('on',S.speedFrac==null&&b.dataset.p===(S.mode==='quiz'&&S.quiz?S.quiz.power:S.power)); }
-$('speed').oninput=e=>{ S.speedFrac=e.target.value/1000; $('speedLab').textContent=fmt(sliderToSpeed(S.speedFrac))+' m/s · 自定义'; syncPower(); S.anim=null; S.dirty=true; compute(); draw(); showInfo(); };
-$('speed').onchange=()=>play();
-$('powerSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b||S.mode==='quiz')return; S.power=b.dataset.p; S.speedFrac=null; syncPower(); S.dirty=true; recalc(true); };
+function syncSlider(){
+  const bar=$('pbar'), h=view.ch, top=14, H=h-28; bar.style.height=h+'px';
+  const y=u=>top+(1-(u+1)/2)*H;
+  $('tkL').style.top=y(U_STD.large)+'px'; $('tkM').style.top=y(0)+'px'; $('tkS').style.top=y(U_STD.small)+'px';
+  const u=S.mode==='quiz'&&S.quiz?U_STD[S.quiz.power]:S.u; $('knob').style.top=y(u)+'px';
+  const sp=S.results?S.results.sp:presets(); $('pval').textContent=fmt(curSpeed(sp))+' m/s';
+}
+let barDrag=false;
+function barSet(e){ const rc=$('pbar').getBoundingClientRect(), H=rc.height-28; let u=1-2*(e.clientY-rc.top-14)/H; u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; S.anim=null; syncSlider(); S.dirty=true; compute(); draw(); showInfo(); }
+$('pbar').addEventListener('pointerdown',e=>{ if(S.mode==='quiz')return; barDrag=true; $('pbar').setPointerCapture(e.pointerId); barSet(e); });
+$('pbar').addEventListener('pointermove',e=>{ if(barDrag)barSet(e); });
+$('pbar').addEventListener('pointerup',()=>{ if(barDrag){barDrag=false; play();} });
+$('pbar').addEventListener('pointercancel',()=>{barDrag=false;});
 $('allBtn').onclick=()=>{ S.all=!S.all; $('allBtn').classList.toggle('on',S.all); draw(); };
 $('zeroBtn').onclick=()=>{ S.zero=!S.zero; $('zeroBtn').classList.toggle('on',S.zero); P=F.makeParams(S.zero); PK=F.pockets(P); S.dirty=true; S.anim=null; recalc(true); };
 $('helpBtn').onclick=()=>$('help').showModal(); $('helpClose').onclick=()=>$('help').close();
@@ -242,9 +253,9 @@ $('modeSeg').onclick=e=>{ const b=e.target.closest('button'); if(b&&b.dataset.m!
 function setMode(m){
   S.mode=m; S.anim=null; for(const x of $('modeSeg').children)x.classList.toggle('on',x.dataset.m===m);
   $('quizbar').classList.toggle('hide',m!=='quiz'); $('allBtn').classList.toggle('hide',m==='quiz'); $('zeroBtn').classList.toggle('hide',m==='quiz');
-  if(m==='quiz'){ if(S.zero){S.zero=false;$('zeroBtn').classList.remove('on');P=F.makeParams(false);PK=F.pockets(P);} S.saved={layout:JSON.parse(JSON.stringify(S.layout)),pocket:S.pocket,speedFrac:S.speedFrac}; S.speedFrac=null; newQuiz(); }
-  else { S.quiz=null; if(S.saved){S.layout=S.saved.layout;S.pocket=S.saved.pocket;S.speedFrac=S.saved.speedFrac;} S.dirty=true; recalc(false); }
-  syncSlider(); syncPower();
+  if(m==='quiz'){ if(S.zero){S.zero=false;$('zeroBtn').classList.remove('on');P=F.makeParams(false);PK=F.pockets(P);} S.saved={layout:JSON.parse(JSON.stringify(S.layout)),pocket:S.pocket}; newQuiz(); }
+  else { S.quiz=null; if(S.saved){S.layout=S.saved.layout;S.pocket=S.saved.pocket;} S.dirty=true; recalc(false); }
+  syncSlider();
 }
 let recalcTimer=0;
 function recalc(andPlay){ clearTimeout(recalcTimer); showInfo(); recalcTimer=setTimeout(()=>{ compute(); syncSlider(); draw(); showInfo(); if(andPlay)play(); },10); }
@@ -266,17 +277,18 @@ function newQuiz(){
   $('qtext').textContent='出题中…';
   setTimeout(()=>{
     for(let k=0;k<40;k++){
-      const q=makeQuizLayout(); S.layout=q.layout; S.pocket=q.pocket; S.power=['small','medium','large'][Math.floor(Math.random()*3)];
-      compute(); const res=S.results.res, keys=Object.keys(res);
+      const q=makeQuizLayout(); S.layout=q.layout; S.pocket=q.pocket; const pw=['small','medium','large'][Math.floor(Math.random()*3)];
+      S.quiz={power:pw}; compute(); const res=S.results.res, keys=Object.keys(res);
       if(keys.some(x=>!res[x].objIn))continue;
       const cands=keys.filter(x=>!res[x].cueIn); if(cands.length<3)continue;
       const e=res[cands[Math.floor(Math.random()*cands.length)]].cueEnd;
       const zone={x:Math.min(Math.max(e.x+rnd(-.04,.04),0.1),P.W-0.1),y:Math.min(Math.max(e.y+rnd(-.04,.04),0.1),P.H-0.1),r:0.13};
       const reach=new Set(keys.filter(x=>!res[x].cueIn&&Math.hypot(res[x].cueEnd.x-zone.x,res[x].cueEnd.y-zone.y)<=zone.r));
       if(reach.size<1||reach.size>4)continue;
-      S.quiz={zone,reach,picks:new Set(),revealed:false,t0:performance.now(),power:S.power}; break;
+      S.quiz={zone,reach,picks:new Set(),revealed:false,t0:performance.now(),power:pw}; break;
     }
-    $('qbtn').textContent='揭晓'; syncPower(); updateQuizText(); draw(); showInfo();
+    if(!S.quiz||!S.quiz.zone){ newQuiz(); return; }
+    $('qbtn').textContent='揭晓'; syncSlider(); updateQuizText(); draw(); showInfo();
   },10);
 }
 function updateQuizText(){
