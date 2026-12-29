@@ -29,6 +29,12 @@ canvas{display:block;margin:0 auto;touch-action:none;border-radius:10px}
 .foot{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 .quizbar{display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px}
 .quizbar .big{background:#2a4a42;border:0;color:var(--text);border-radius:9px;padding:8px 18px;font:inherit;font-weight:600}
+.quizbar .q{flex:1;min-width:0;text-align:left}
+.quizbar .q small{color:var(--mute);font-size:12px}
+.quizbar .chip{white-space:nowrap}
+.plist button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--text);font:inherit;padding:7px 4px}
+.plist button.cur{background:#1e3631}
+.plist .mk{display:inline-block;width:22px;color:var(--ok)}
 .hide{display:none!important}
 dialog{background:#14221f;color:var(--text);border:1px solid var(--line);border-radius:12px;max-width:560px;width:92vw;padding:14px 16px;font-size:14px}
 dialog::backdrop{background:#0009}
@@ -66,7 +72,7 @@ dialog .close{float:right}
   </div>
   <div class="stage"><div class="cvwrap"><canvas id="cv" role="img" aria-label="球台：上下拖动调镜头高度"></canvas><div class="vbtns"><button class="chip hide" id="replayBtn">重放</button></div><canvas id="mb" aria-label="白球击点：红点是击点，蓝圈是定杆点；点一下放大"></canvas></div><div class="pbar" id="pbar" aria-label="力度：中间是中力，往上越大，往下越小"><div class="track"></div><div class="tick" id="tkL">大</div><div class="tick" id="tkM">中</div><div class="tick" id="tkS">小</div><div class="zb" id="zbH"></div><div class="zb" id="zbL"></div><div class="knob" id="knob"></div><div class="val" id="pval" style="top:-2px"></div></div></div>
   <div class="info" id="info"></div>
-  <div class="quizbar hide" id="quizbar"><span id="qtext"></span><button class="big" id="qbtn">揭晓</button></div>
+  <div class="quizbar hide" id="quizbar"><div class="q" id="qtext"></div><button class="chip" id="qpick">选题</button><button class="chip hide" id="qretry">重打</button><button class="chip" id="qref">参考打法</button><button class="big" id="qnext">下一题</button></div>
   <div class="foot">
     <button class="chip" id="allBtn">全部 9 点</button>
     <button class="chip" id="zeroBtn">台泥摩擦归 0</button>
@@ -74,6 +80,13 @@ dialog .close{float:right}
   </div>
 </div>
 <div id="ballPop" class="hide"><canvas id="bv"></canvas><div class="hint" id="popHint"></div><button class="done" id="popDone">好</button></div>
+<dialog id="pick">
+  <button class="chip close" id="pickClose">关闭</button>
+  <h3>选题</h3>
+  <p id="pickSum" style="color:var(--mute);margin:0 0 8px"></p>
+  <div style="display:flex;gap:6px;margin-bottom:8px"><button class="chip" id="pickRestart">从头再练</button><button class="chip" id="pickUndone">只练没做到的</button></div>
+  <div class="plist" id="plist"></div>
+</dialog>
 <dialog id="help">
   <button class="chip close" id="helpClose">关闭</button>
   <h3>怎么用</h3>
@@ -83,7 +96,7 @@ dialog .close{float:right}
   <p><b>力度怎么定：</b>力度条是连续的，数值是白球被打出去时的速度（球速，不是球杆的速度）。最低 0.3 m/s，正中 2.0 m/s，最高 6.0 m/s。条上分三个区：0.9 m/s 以下是小力，0.9–3.2 m/s 是中力，3.2 m/s 以上是大力；区的分界取自 Dr. Dave 的常见球速表（中等 0.89–1.9、快 1.9–3.2、发力击球 3.2–4.5、大力开球 11–13 m/s），表里没有说明是怎么测的。上限 6.0 m/s 的来历：顶尖选手打低杆时球杆速度约 2.5–4.5 m/s（Kornfeind 等 2015 年的测量，见 Kong 等 2020 年论文引用）；打中杆时球速约是杆速的 1.33 倍（杆约 0.54 kg、球 0.17 kg、杆头和球的恢复系数约 0.75 时的碰撞结果，这是我们自己的估算），4.5 m/s 的杆速约打出 6 m/s 的球速。开球 11–13 m/s 是绝对的天花板，练习用不到。练习题的力度在 0.7–3.2 m/s 之间随机抽取（小力和中力，不出大力题），屏幕上写出数值和所在的区；只出力度差 5% 时答案也不变的题。</p>
   <p><b>定杆点：</b>放大的白球和台面左下角的小白球上，蓝圈是"定杆点"：照现在的球型、白球到目标球的距离和力度，打在蓝圈上，白球碰到目标球那一刻正好不转，碰完基本沿 90° 线走。白球滑动时台泥把低杆的回旋一点点磨掉，所以离得越远、力度越小，定杆点越低；离得越近、力度越大，越接近中心。蓝圈变成虚线，说明这个力度在这个距离定不住：防呲杆圈最低处打出去，到目标球时也已经带着前旋，要么加力，要么接受小跟。比如 0.9 m/s 最低杆只能在约 15 厘米以内定住，2.0 m/s 约 76 厘米，3.2 m/s 约 2 米。这个算法按台泥滑动摩擦 0.20 算，台泥越快（摩擦越小），定杆点越高。</p>
   <p><b>瞄准：</b>程序会自动补偿加塞偏移和碰撞时带偏目标球的量，让目标球照样进袋，你只练白球走位。</p>
-  <p><b>练习：</b>每题给一个球型、一个力度（力度条上显示数值和所在的区）和一个黄圈。点白球放大，把所有能让白球停进黄圈的击点都点上，再点“揭晓”。揭晓后屏幕上写出正确的击点；放大的白球上，绿圈是正确答案，黄点是你选对的，红点是你多选的，只有绿圈没有黄点的是你漏选的。</p>
+  <p><b>练习：</b>一题一个球型，自己选击点和力度出杆，程序照打进目标球的方向瞄准。先要打进目标球，白球不能落袋；再看题目：白球停进黄色区域（圈、方块，或停过黄线、停在有颜色的一边），或者白球碰完目标球后经过库边的黄圈（碰到就算），或者把库边的黄球 K 开（每个都被白球碰到，并离开原位一个球径以上）。做到了就点“下一题”；没做到，屏幕上会说差在哪，可以点“重打”（或点一下台面）把球摆回原位再打，击点和力度保留上一杆的设置，也可以看“参考打法”或直接跳过。台上淡蓝色的球是下一颗球，只是告诉你为什么要停在那里，不用打。题目上方的编号是题号，在真球台上试过以后可以按题号说哪题不对。每道题都经过审查，参考打法在力度差 5%、击点偏 1.4 毫米时也能做到。做过的题和第一杆就做到的题记在这台手机上。</p>
   <p><b>台泥摩擦归 0：</b>滑动摩擦、滚动阻力、侧旋衰减都设为 0，白球不会停，只画 3 秒。可以看到吃库之前高低杆完全不起作用，白球只沿 90° 线走，说明拐弯全是台泥摩擦造成的；吃库时库边的摩擦还会让旋转改变反弹。</p>
   <h3>参数与出处</h3>
   <table>
@@ -94,14 +107,14 @@ dialog .close{float:right}
     <tr><td>滚动阻力</td><td>0.010（范围 0.005–0.015）</td></tr>
     <tr><td>侧旋衰减</td><td>10 rad/s²（范围 5–15）</td></tr>
     <tr><td>球与球</td><td>恢复系数 0.95（范围 0.92–0.98）；摩擦随滑速变化 μ = 0.00995 + 0.108·e^(−1.088·滑速)（<a href="https://billiards.colostate.edu/technical_proofs/new/TP_A-14.pdf">Alciatore TP A-14</a>）</td></tr>
-    <tr><td>库边</td><td>碰撞按 Mathavan 等 2010 的库边模型算（DOI 10.1243/09544062JMES1964）：同时算库边鼻子和台面两个接触点的摩擦，上下旋、侧旋都会改变反弹。库边鼻子高 36.3 mm，是球直径的 63.5%（<a href="https://drdavepoolinfo.com/FAQ/table/cushion-nose-height/">WPA 标准，Dr. Dave 说明</a>；中式八球台的库边高度没有查到公开数据，按这个标准算）；库边摩擦 0.25，是按公开的加塞颗星数拟合出来的，不是实测值（Dr. Dave：横台直打 1/3、2/3、满塞约偏 1、2、3 颗星；PoolDawg 三颗星法则：重打满塞约 2 颗星），本页满塞横台来回约偏 2 颗星；恢复系数 0.90（<a href="https://drdavepoolinfo.com/?p=2349">Dr. Dave 范围 0.6–0.9</a>），这样滚动的球直着吃库后保留约 53% 的速度（<a href="https://drdavepoolinfo.com/?p=2480">Dr. Dave：大约损失一半</a>）。垂直撞库速度超过 2.5 m/s 时，恢复系数每多 1 m/s 降 0.02，最低 0.5，这样 11 m/s 直打长台约跑 5 个台长；这是按论坛上职业开球跑 4–5.5 个台长的说法拟合的，不是实测。三库的 Corner-5 颗星算法在本页约差一颗星偏短，和 Dr. Dave 说的普通球台一致</td></tr>
+    <tr><td>库边</td><td>碰撞按 Mathavan 等 2010 的库边模型算（DOI 10.1243/09544062JMES1964）：同时算库边鼻子和台面两个接触点的摩擦，上下旋、侧旋都会改变反弹。库边鼻子高 36.3 mm，是球直径的 63.5%（<a href="https://drdavepoolinfo.com/FAQ/table/cushion-nose-height/">WPA 标准，Dr. Dave 说明</a>；中式八球台的库边高度没有查到公开数据，按这个标准算）；库边摩擦 0.25，是按公开的加塞颗星数拟合出来的，不是实测值（Dr. Dave：横台直打 1/3、2/3、满塞约偏 1、2、3 颗星；PoolDawg 三颗星法则：重打满塞约 2 颗星），本页满塞横台来回约偏 2 颗星；恢复系数 0.90（<a href="https://drdavepoolinfo.com/?p=2349">Dr. Dave 范围 0.6–0.9</a>），这样滚动的球直着吃库后保留约 53% 的速度（<a href="https://drdavepoolinfo.com/?p=2480">Dr. Dave：大约损失一半</a>）。垂直撞库速度超过 2.5 m/s 时，恢复系数每多 1 m/s 降 0.02，最低 0.5，这样 11 m/s 直打长台约跑 5 个台长；这是按论坛上职业开球跑 4–5.5 个台长的说法拟合的，不是实测。照 Corner-5 颗星算法的打法（球杆穿过两边的颗星点，顺塞约 0.35R，约 2 m/s，略高于中心），第三库的位置按路线延长到颗星点来读：本页 F=2、3 时和公式相差不到 0.3 颗星，第三库 4 那头约偏短半颗星，第三库以后只作参考</td></tr>
     <tr><td>白球偏移</td><td>打 0.5R 侧塞时约 2.5°（普通杆常见 1–3°）</td></tr>
     <tr><td>击球速度</td><td>球速 0.3–6.0 m/s，正中 2.0；小力 &lt; 0.9、中力 0.9–3.2、大力 &gt; 3.2（<a href="https://drdavepoolinfo.com/?p=2486">Dr. Dave：常见球速</a>）</td></tr>
     <tr><td>球杆速度</td><td>顶尖选手打低杆约 2.5–4.5 m/s（Kornfeind 等 2015，见 <a href="https://core.ac.uk/download/327694071.pdf">Kong、Pan、Komar、Chan 2020</a>）；球速约为杆速 × 1.33（自己按碰撞估算）</td></tr>
     <tr><td>杆位</td><td>高、低杆离中心 0.45R，左右塞 0.35R，两者合起来不超过 0.5R（防呲杆）；放大的白球上虚线圈就是 0.5R</td></tr>
   </table>
   <p>摩擦、恢复系数的范围出自 <a href="https://drdavepoolinfo.com/?p=2349">Dr. Dave 的球具物理参数表</a>。</p>
-  <p><b>没有算进去的：</b>球杆抬高造成的弧线（按平杆算）、吃库时球跳起、袋角弹出、台泥方向性；库边反弹的速度高低对恢复系数的影响也没算（按一个固定值）。这个库边模型的作者说明它只适用于垂直撞库速度 2.5 m/s 以内；更快时真实的球撞库会跳起，库边也压得更深，这些都没算。所以只要有一次撞库的垂直速度超过 2.5 m/s，画面上会写“这么大力撞库，路线只作参考”，练习也不出这种题。不同球台的台泥和库边差别很大，路线是参考，真实的远近要在自己常打的台子上体会。</p>
+  <p><b>没有算进去的：</b>球杆抬高造成的弧线（按平杆算）、吃库时球跳起、袋角弹出、台泥方向性；这个库边模型的作者说明它只适用于垂直撞库速度 2.5 m/s 以内；更快时真实的球撞库会跳起，库边也压得更深，这些都没算。所以只要有一次撞库的垂直速度超过 2.5 m/s，画面上会写“这么大力撞库，路线只作参考”，练习也不出这种题。不同球台的台泥和库边差别很大，路线是参考，真实的远近要在自己常打的台子上体会。</p>
 </dialog>
 <script src="./fenli-physics.js"></script>
 <script>
@@ -136,13 +149,13 @@ const SPD=F.SPEED, vOfU=F.speedOfU, uOfV=F.uOfSpeed;
 // 定杆点：照当前球型、距离和力度算出的中杆线上击球高度
 function stunNow(){ const g=F.ghostDir(S.layout,PK[S.pocket],P); return F.stunTip(g.dist,curSpeed(),P); }
 function stunWord(h){ const mm=Math.round(-h*P.R*1000); return mm<1?'中心':'中心下 '+mm+' 毫米'; }
-function curSpeed(){ return S.mode==='quiz'&&S.quiz&&S.quiz.v?S.quiz.v:vOfU(S.u); }
-function needAll(){ return S.mode==='quiz'||S.all; }
+function curSpeed(){ return vOfU(S.u); }
+function needAll(){ return S.mode==='free'&&S.all; }
 function compute(){ S.anim=null; if(typeof syncViewBtn==='function')syncViewBtn();
   const v=curSpeed(), res={}, all=needAll(), vq=v;
   if(all) for(const t of STD) res[t.key]=F.shoot(S.layout,PK[S.pocket],stdTip(t.key),vq,P);
   let sel=null, selKey=null;
-  if(S.mode==='free'){ const sk=STD.find(t=>{const o=stdTip(t.key);return Math.abs(o.h-S.tip.h)<1e-9&&Math.abs(o.s-S.tip.s)<1e-9;});
+  { const sk=STD.find(t=>{const o=stdTip(t.key);return Math.abs(o.h-S.tip.h)<1e-9&&Math.abs(o.s-S.tip.s)<1e-9;});
     selKey=sk?sk.key:null; sel=sk&&res[sk.key]?res[sk.key]:F.shoot(S.layout,PK[S.pocket],S.tip,v,P); }
   const ref=sel||res['0_0']; S.aimDir=ref&&ref.aim?ref.aim.dir:null;
   S.results={v,res,sel,selKey,full:all}; S.turns=S.mode==='free'?turnMarks():null; S.dirty=false;
@@ -150,34 +163,6 @@ function compute(){ S.anim=null; if(typeof syncViewBtn==='function')syncViewBtn(
 // ---------- 俯视图（出杆后） ----------
 function draw(){
   draw3D(aimCam());
-}
-function draw2D(){
-  const {cw,ch,sc}=view; ctx.clearRect(0,0,cw,ch);
-  ctx.fillStyle='#4a2f1d'; roundRect(ctx,0,0,cw,ch,10); ctx.fill();
-  const a=w2s(0,0),b=w2s(P.W,P.H), x0=Math.min(a[0],b[0]),y0=Math.min(a[1],b[1]),x1=Math.max(a[0],b[0]),y1=Math.max(a[1],b[1]);
-  ctx.fillStyle=clothCol(); ctx.fillRect(x0,y0,x1-x0,y1-y0);
-  for(const k of PK){ const [sx,sy]=w2s(k.x,k.y), r=(k.kind==='corner'?P.cornerMouth:P.sideMouth)/2*sc;
-    ctx.fillStyle='#050807'; ctx.beginPath(); ctx.arc(sx,sy,r,0,7); ctx.fill();
-    if(k.id===S.pocket){ ctx.strokeStyle='#ffd84d'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(sx,sy,r+3,0,7); ctx.stroke(); } }
-  ctx.save(); ctx.beginPath(); ctx.rect(x0-8,y0-8,x1-x0+16,y1-y0+16); ctx.clip();
-  const pk=PK[S.pocket], g=F.ghostDir(S.layout,pk,P);
-  dash([S.layout.obj,pk.aim],'rgba(255,255,255,.28)',1,[3,4]);
-  const t9=sepLine(g); if(t9)dash(t9,'rgba(255,216,77,.6)',1.2,[6,5]);
-  if(S.mode==='quiz'&&S.quiz){ const [zx,zy]=w2s(S.quiz.zone.x,S.quiz.zone.y); ctx.fillStyle='rgba(255,216,77,.18)'; ctx.strokeStyle='rgba(255,216,77,.9)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(zx,zy,S.quiz.zone.r*sc,0,7); ctx.fill(); ctx.stroke(); }
-  const [gx,gy]=w2s(g.ghost.x,g.ghost.y); ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.setLineDash([2,3]); ctx.lineWidth=1; ctx.beginPath(); ctx.arc(gx,gy,P.R*sc,0,7); ctx.stroke(); ctx.setLineDash([]);
-  if(S.results&&!S.dirty){
-    const R=S.results, showAll=(S.mode==='free'?S.all:(S.quiz&&S.quiz.revealed))&&R.full;
-    if(showAll) for(const t of STD){ const r=R.res[t.key]; let al=.85;
-      if(S.mode==='quiz') al=S.quiz.reach.has(t.key)?1:.2; else if(R.selKey!==t.key) al=.4;
-      path(r.cuePath,COLORS[t.h],2.2,al,DASH[t.s]); endDot(r,COLORS[t.h],al); }
-    if(S.mode==='free'&&R.sel){ const c=R.sel; path(c.objPath,'rgba(255,255,255,.35)',1,1,[]);
-      if(!showAll||!R.selKey){ const hc=hKey(c.tip); path(c.cuePath,COLORS[hc],3,1,[]); endDot(c,COLORS[hc],1); }
-      else { const t=STD.find(x=>x.key===R.selKey); path(c.cuePath,COLORS[t.h],3.2,1,DASH[t.s]); } }
-  }
-  ctx.restore();
-  const {cuePos,objPos}=animPos();
-  if(objPos) ball(objPos,'#e2483d');
-  if(cuePos) ball(cuePos,'#f7f5ee');
 }
 const hKey=t=>t.h>0.15?'1':t.h<-0.15?'-1':'0';
 function clothCol(){ return S.zero?'#1f4d63':'#176a4f'; }
@@ -223,9 +208,10 @@ function turnLine(C,g,lift){ const T=S.turns, o=g.ghost; if(!T)return false;
   return true; }
 function sepLine(g){ const k=g.dir.x*g.line.x+g.dir.y*g.line.y, px=g.dir.x-k*g.line.x, py=g.dir.y-k*g.line.y, m=Math.hypot(px,py);
   if(m<Math.sin(STRAIGHT_DEG*Math.PI/180))return null; return [g.ghost,{x:g.ghost.x+px/m*0.7,y:g.ghost.y+py/m*0.7}]; }
-function animPos(){ let cuePos=S.layout.cue,objPos=S.layout.obj;
-  if(S.anim){ const f=S.anim.frames[Math.min(S.anim.i,S.anim.frames.length-1)]; cuePos=isNaN(f[0])?null:{x:f[0],y:f[1]}; objPos=isNaN(f[2])?null:{x:f[2],y:f[3]}; }
-  return {cuePos,objPos}; }
+function animPos(){ let cuePos=S.layout.cue,objPos=S.layout.obj, others=(S.layout.others||[]).slice();
+  if(S.anim){ const f=S.anim.frames[Math.min(S.anim.i,S.anim.frames.length-1)]; cuePos=isNaN(f[0])?null:{x:f[0],y:f[1]}; objPos=isNaN(f[2])?null:{x:f[2],y:f[3]};
+    others=others.map((o,k)=>isNaN(f[4+2*k])?null:{x:f[4+2*k],y:f[5+2*k]}); }
+  return {cuePos,objPos,others}; }
 function roundRect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
 function dash(pts,col,w,d){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(d);ctx.beginPath();pts.forEach((p,i)=>{const [x,y]=w2s(p.x,p.y);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();ctx.setLineDash([]);}
 function path(pts,col,w,al,d){ if(!pts||pts.length<2)return; ctx.globalAlpha=al; ctx.strokeStyle=col; ctx.lineWidth=w; ctx.lineJoin='round'; ctx.lineCap=d.length?'butt':'round'; ctx.setLineDash(d); ctx.beginPath(); pts.forEach((p,i)=>{const [x,y]=w2s(p.x,p.y);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1; }
@@ -305,7 +291,7 @@ function draw3D(C){
   const pk=PK[S.pocket], g=F.ghostDir(S.layout,pk,P), lift=p=>v3(p.x,p.y,0.001), pre=!S.anim;
   if(pre) line3(C,[lift(S.layout.obj),lift(pk.aim)],'rgba(255,255,255,.28)',1,[3,4]);
   { const t9=sepLine(g); if(t9&&!(S.mode==='free'&&turnLine(C,g,lift)))line3(C,t9.map(lift),'rgba(255,216,77,.7)',1.4,[6,5]); }
-  if(S.mode==='quiz'&&S.quiz){ const z=S.quiz.zone; poly3(C,circ(z.x,z.y,0.001,z.r,40),'rgba(255,216,77,.2)','rgba(255,216,77,.9)',1.5); }
+  if(S.mode==='quiz'&&S.prac&&S.prac.t) pracDraw3D(C,pre);
   paths3(C);
   // 库边按袋口断开成 6 段；袋口黑洞只画在库外那一侧，和库边一起由远到近画
   const cg=P.cornerMouth/Math.SQRT2, hs=P.sideMouth/2, items=[];
@@ -322,14 +308,17 @@ function draw3D(C){
   for(const it of items){ if(it.seg){ poly3(C,it.seg.p,face); poly3(C,it.seg.t,top); } else { poly3(C,it.hole,'#030504');
     if(it.sel&&pre) poly3(C,circ(it.k.x,it.k.y,ZR+0.0015,it.r+0.006,22),null,'#ffd84d',2); } }
   if(pre){ const gc=toCam(C,v3(g.ghost.x,g.ghost.y,P.R)); if(gc.z>NEAR+P.R){ const [x,y]=scr(C,gc); ctx.strokeStyle='rgba(255,255,255,.4)'; ctx.setLineDash([2,3]); ctx.lineWidth=1; ctx.beginPath(); ctx.arc(x,y,C.f*P.R/gc.z,0,7); ctx.stroke(); ctx.setLineDash([]); } }
-  const {cuePos,objPos}=animPos(), bs=[];
+  const {cuePos,objPos,others}=animPos(), bs=[];
   if(objPos) bs.push({p:objPos,c0:'#ff8a7e',c1:'#9e2219'}); if(cuePos) bs.push({p:cuePos,c0:'#ffffff',c1:'#b9b3a2',cue:true});
+  for(const o of others) if(o) bs.push({p:o,c0:'#ffe680',c1:'#b08a00'});
+  const nx=S.mode==='quiz'&&S.prac&&S.prac.t&&S.prac.t.next; if(nx) bs.push({p:nx,c0:'#bfe3ff',c1:'#4a7fa8'});
   bs.sort((a,b)=>toCam(C,v3(b.p.x,b.p.y,0)).z-toCam(C,v3(a.p.x,a.p.y,0)).z);
   for(const b of bs) ball3(C,b.p,b.c0,b.c1);
   if(pre){ let gap=0.012;
     if(S.stroke){ const t=(performance.now()-S.stroke.t0)/1000; gap=t<0.13?0.012+0.07*t/0.13:Math.max(0,0.082*(1-(t-0.13)/0.11)); }
-    if(S.mode==='free'){ const sp=toCam(C,strikeGeom(0).spot); if(sp.z>NEAR){ const [x,y]=scr(C,sp); ctx.fillStyle='#e2483d'; ctx.beginPath(); ctx.arc(x,y,Math.max(2,C.f*P.R*0.2/sp.z),0,7); ctx.fill(); } }
-    cue3(C,gap); if(!S.stroke&&S.camS<0.6) inset(); }
+    { const sp=toCam(C,strikeGeom(0).spot); if(sp.z>NEAR){ const [x,y]=scr(C,sp); ctx.fillStyle='#e2483d'; ctx.beginPath(); ctx.arc(x,y,Math.max(2,C.f*P.R*0.2/sp.z),0,7); ctx.fill(); } }
+    cue3(C,gap); }
+  if(S.camS<0.6) inset();
   if(S.camDrag){ const t='镜头高 '+Math.round(C.E.z*100)+' cm'; ctx.font='600 14px system-ui,sans-serif'; const w=ctx.measureText(t).width+20;
     ctx.fillStyle='rgba(11,20,18,.8)'; roundRect(ctx,view.cw/2-w/2,view.ch-44,w,28,8); ctx.fill(); ctx.fillStyle='#e8efe9'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(t,view.cw/2,view.ch-30); ctx.textAlign='start'; ctx.textBaseline='alphabetic'; }
   ctx.restore();
@@ -337,14 +326,16 @@ function draw3D(C){
 // 路线：出杆后画白球（粗）和目标球（细）走过的线，球停后整条留着；“全部 9 点”和练习揭晓时画 9 条
 function paths3(C){
   const R=S.results; if(!R||S.dirty)return; const L=pts=>pts.map(p=>v3(p.x,p.y,0.001));
-  const showAll=(S.mode==='free'?S.all:(S.quiz&&S.quiz.revealed))&&R.full;
+  const showAll=S.mode==='free'&&S.all&&R.full;
   if(showAll) for(const t of STD){ const r=R.res[t.key]; let al=.85;
-    if(S.mode==='quiz') al=S.quiz.reach.has(t.key)?1:.2; else if(R.selKey!==t.key) al=.4;
+    if(R.selKey!==t.key) al=.4;
     ctx.globalAlpha=al; line3(C,L(r.cuePath),COLORS[t.h],2,DASH[t.s]);
     if(!r.cueIn){ const e=r.cueEnd; poly3(C,circ(e.x,e.y,0.002,0.012,10),COLORS[t.h]); } ctx.globalAlpha=1; }
-  if(S.anim&&S.mode==='free'){ const n=Math.min(S.anim.i,S.anim.frames.length-1), cu=[], ob=[];
-    for(let i=0;i<=n;i+=2){ const f=S.anim.frames[i]; if(!isNaN(f[0]))cu.push(v3(f[0],f[1],0.001)); if(!isNaN(f[2]))ob.push(v3(f[2],f[3],0.001)); }
+  if(S.anim){ const n=Math.min(S.anim.i,S.anim.frames.length-1), cu=[], ob=[], ot=(S.layout.others||[]).map(()=>[]);
+    for(let i=0;i<=n;i+=2){ const f=S.anim.frames[i]; if(!isNaN(f[0]))cu.push(v3(f[0],f[1],0.001)); if(!isNaN(f[2]))ob.push(v3(f[2],f[3],0.001));
+      ot.forEach((a,k)=>{ if(!isNaN(f[4+2*k]))a.push(v3(f[4+2*k],f[5+2*k],0.001)); }); }
     if(ob.length>1) line3(C,ob,'rgba(255,150,140,.6)',1.4);
+    for(const a of ot) if(a.length>1) line3(C,a,'rgba(255,220,90,.6)',1.4);
     if(cu.length>1) line3(C,cu,COLORS[hKey(S.tip)],2.8); }
 }
 // 小地图：俯视缩略图，转到出杆方向朝上，和眼前的画面对得上
@@ -354,10 +345,16 @@ function inset(){
   ctx.translate(pad+box/2,pad+box/2); ctx.rotate(-Math.PI/2-Math.atan2(-d.y,d.x)); ctx.scale(s,-s); ctx.translate(-P.W/2,-P.H/2);
   const lw=1/s; ctx.fillStyle='#4a2f1d'; ctx.fillRect(-0.07,-0.07,P.W+0.14,P.H+0.14); ctx.fillStyle=clothCol(); ctx.fillRect(0,0,P.W,P.H);
   for(const k of PK){ ctx.fillStyle='#030504'; ctx.beginPath(); ctx.arc(k.x,k.y,0.06,0,7); ctx.fill(); if(k.id===S.pocket){ctx.strokeStyle='#ffd84d';ctx.lineWidth=1.5*lw;ctx.beginPath();ctx.arc(k.x,k.y,0.09,0,7);ctx.stroke();} }
-  if(S.mode==='quiz'&&S.quiz){ const z=S.quiz.zone; ctx.fillStyle='rgba(255,216,77,.3)'; ctx.strokeStyle='#ffd84d'; ctx.lineWidth=lw; ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,7); ctx.fill(); ctx.stroke(); }
-  const c=S.layout.cue, o=S.layout.obj, br=Math.max(P.R,2.4/s);
-  ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=lw; ctx.beginPath(); ctx.moveTo(c.x,c.y); ctx.lineTo(c.x+d.x*0.35,c.y+d.y*0.35); ctx.stroke();
-  ctx.fillStyle='#e2483d'; ctx.beginPath(); ctx.arc(o.x,o.y,br,0,7); ctx.fill(); ctx.fillStyle='#f7f5ee'; ctx.beginPath(); ctx.arc(c.x,c.y,br,0,7); ctx.fill();
+  const t=S.mode==='quiz'&&S.prac&&S.prac.t;
+  if(t&&t.task.region){ const g=F2.regionPoly(t.task.region,P); ctx.fillStyle='rgba(255,216,77,.3)'; ctx.strokeStyle='#ffd84d'; ctx.lineWidth=lw;
+    ctx.beginPath(); g.pts.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)); ctx.closePath(); ctx.fill(); if(g.line){ ctx.lineWidth=2*lw; ctx.beginPath(); ctx.moveTo(g.line[0].x,g.line[0].y); ctx.lineTo(g.line[1].x,g.line[1].y); } ctx.stroke(); }
+  const br=Math.max(P.R,2.4/s), dot=(q,c)=>{ ctx.fillStyle=c; ctx.beginPath(); ctx.arc(q.x,q.y,br,0,7); ctx.fill(); };
+  if(S.anim){ const n=Math.min(S.anim.i,S.anim.frames.length-1); ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.lineWidth=1.2*lw; ctx.beginPath(); let pen=false;
+    for(let i=0;i<=n;i+=2){ const f=S.anim.frames[i]; if(isNaN(f[0]))continue; pen?ctx.lineTo(f[0],f[1]):ctx.moveTo(f[0],f[1]); pen=true; } ctx.stroke(); }
+  else { const c=S.layout.cue; ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=lw; ctx.beginPath(); ctx.moveTo(c.x,c.y); ctx.lineTo(c.x+d.x*0.35,c.y+d.y*0.35); ctx.stroke(); }
+  const {cuePos,objPos,others}=animPos();
+  if(t&&t.next) dot(t.next,'#8fc7ff'); for(const o of others) if(o) dot(o,'#ffd84d');
+  if(objPos) dot(objPos,'#e2483d'); if(cuePos) dot(cuePos,'#f7f5ee');
   ctx.restore();
 }
 // ---------- 放大的白球：点击球位置 ----------
@@ -365,11 +362,11 @@ let BR=0;
 function openBall(){
   const d=Math.min(280,window.innerWidth-60), dpr=window.devicePixelRatio||1; BR=d/2;
   bv.width=d*dpr; bv.height=d*dpr; bv.style.width=d+'px'; bv.style.height=d+'px'; bctx.setTransform(dpr,0,0,dpr,0,0);
-  $('popHint').textContent=S.mode==='quiz'&&S.quiz&&S.quiz.revealed?'绿圈是正确答案。黄点是你选对的，红点是你多选的，只有绿圈没有黄点的是你漏选的；打叉的点这个力度目标球进不了':S.mode==='quiz'?'点出所有能让白球停进黄圈的击点（'+F.zoneOf(S.quiz.v)+' '+fmt(S.quiz.v)+' m/s），再点一下取消；打叉的点这个力度目标球进不了':'点白球上的击球位置；蓝圈是定杆点；虚线圈外容易呲杆';
-  $('popDone').classList.toggle('hide',S.mode!=='quiz');
+  $('popHint').textContent='点白球上的击球位置；虚线圈是防呲杆的界线，蓝圈是定杆点';
+  $('popDone').classList.add('hide');
   $('ballPop').classList.remove('hide'); drawBall();
 }
-function closeBall(){ $('ballPop').classList.add('hide'); if(S.mode==='quiz')updateQuizText(); }
+function closeBall(){ $('ballPop').classList.add('hide'); }
 function drawBall(c=bctx, r=BR, mini=false){
   c.clearRect(0,0,2*r,2*r);
   const gr=c.createRadialGradient(r*.7,r*.6,r*.1,r,r,r); gr.addColorStop(0,'#ffffff'); gr.addColorStop(1,'#d9d4c4');
@@ -380,30 +377,26 @@ function drawBall(c=bctx, r=BR, mini=false){
   { const st=stunNow(), y=r-st.h*(r-1), rr=mini?Math.max(3,r*0.14):11; c.lineWidth=mini?2:3; c.strokeStyle=st.reach?'#2f7dff':'rgba(47,125,255,.7)';
     if(!st.reach)c.setLineDash(mini?[2,2]:[4,3]); c.beginPath(); c.arc(r,y,rr,0,7); c.stroke(); c.setLineDash([]);
     if(st.reach&&!mini){ c.beginPath(); c.moveTo(r-rr-7,y); c.lineTo(r-rr-2,y); c.moveTo(r+rr+2,y); c.lineTo(r+rr+7,y); c.stroke(); } c.lineWidth=1; }
-  if(mini){ const x=r-S.tip.s*(r-1), y=r-S.tip.h*(r-1); if(S.mode==='free'){ c.fillStyle='#e2483d'; c.beginPath(); c.arc(x,y,Math.max(2.5,r*0.11),0,7); c.fill(); } return; }
+  if(mini){ const x=r-S.tip.s*(r-1), y=r-S.tip.h*(r-1); c.fillStyle='#e2483d'; c.beginPath(); c.arc(x,y,Math.max(2.5,r*0.11),0,7); c.fill(); return; }
   for(const t of STD){ const o=stdTip(t.key), x=r-o.s*(r-1), y=r-o.h*(r-1);
-    let fill='rgba(0,0,0,.18)', ring=null;
-    if(S.mode==='quiz'&&S.quiz){ if(S.quiz.picks.has(t.key)){fill='#e0b400';} if(S.quiz.revealed){ ring=S.quiz.reach.has(t.key)?'#2bb673':null; if(S.quiz.picks.has(t.key)!==S.quiz.reach.has(t.key)) fill=S.quiz.picks.has(t.key)?'#e04848':fill; } }
-    c.fillStyle=fill; c.beginPath(); c.arc(x,y,9,0,7); c.fill();
-    if(S.mode==='quiz'&&S.results&&S.results.res[t.key]&&!S.results.res[t.key].objIn){ c.strokeStyle='#e04848'; c.lineWidth=2.5; c.beginPath(); c.moveTo(x-8,y-8); c.lineTo(x+8,y+8); c.moveTo(x+8,y-8); c.lineTo(x-8,y+8); c.stroke(); c.lineWidth=1; continue; } if(ring){c.strokeStyle=ring;c.lineWidth=3;c.beginPath();c.arc(x,y,12,0,7);c.stroke();} }
-  if(S.mode==='free'){ const x=r-S.tip.s*(r-1), y=r-S.tip.h*(r-1); c.fillStyle='#e2483d'; c.beginPath(); c.arc(x,y,10,0,7); c.fill(); }
+    c.fillStyle='rgba(0,0,0,.18)'; c.beginPath(); c.arc(x,y,9,0,7); c.fill(); }
+  { const x=r-S.tip.s*(r-1), y=r-S.tip.h*(r-1); c.fillStyle='#e2483d'; c.beginPath(); c.arc(x,y,10,0,7); c.fill(); }
 }
 bv.addEventListener('click',e=>{
   const rc=bv.getBoundingClientRect(), fx=(e.clientX-rc.left-BR)/(BR-1), fy=(e.clientY-rc.top-BR)/(BR-1);
   if(Math.hypot(fx,fy)>1)return;
   let near=null,nd=Infinity; for(const t of STD){ const o=stdTip(t.key), d=Math.hypot(-o.s-fx,-o.h-fy); if(d<nd){nd=d;near=t;} }
-  if(S.mode==='quiz'){ const q=S.quiz; if(!q||q.revealed||nd>0.16)return; if(S.results.res[near.key]&&!S.results.res[near.key].objIn)return; q.picks.has(near.key)?q.picks.delete(near.key):q.picks.add(near.key); drawBall(); return; }
   S.tip=nd<0.07?stdTip(near.key):F.clampTip(-fy,-fx,P);
   drawBall(); setTimeout(()=>{ closeBall(); S.dirty=true; recalc(false); },160);
 });
-mb.addEventListener('click',()=>{ if(S.mode==='quiz'&&!S.quiz)return; if(S.stroke)return; openBall(); });
+mb.addEventListener('click',()=>{ if(S.stroke)return; openBall(); });
 $('ballPop').addEventListener('click',e=>{ if(e.target===$('ballPop'))closeBall(); });
 $('popDone').onclick=closeBall;
 // ---------- 出杆：白球视角 → 送杆 → 镜头升到俯视 ----------
-function loop(){ const step=()=>{ if(S.anim){ S.anim.i=Math.floor((performance.now()-S.anim.t0)/1000*60); if(S.anim.i>=S.anim.frames.length&&!S.anim.done){ S.anim.done=true; syncViewBtn(); showInfo(); } }
+function loop(){ const step=()=>{ if(S.anim){ S.anim.i=Math.floor((performance.now()-S.anim.t0)/1000*60); if(S.anim.i>=S.anim.frames.length&&!S.anim.done){ S.anim.done=true; syncViewBtn(); if(S.mode==='quiz'&&!S.anim.replay)pracJudge(); showInfo(); } }
     draw(); if((S.anim&&!S.anim.done)||S.stroke) requestAnimationFrame(step); else draw(); };
   requestAnimationFrame(step); }
-function play(){ if(!S.results||S.dirty)compute(); const c=S.results.sel; if(!c)return; S.anim={frames:c.frames,i:0,t0:performance.now()}; syncViewBtn(); showInfo(); loop(); }
+function play(replay){ if(!S.results||S.dirty)compute(); const c=S.results.sel; if(!c)return; S.anim={frames:c.frames,i:0,t0:performance.now(),replay:!!replay}; syncViewBtn(); showInfo(); loop(); }
 function shot(){
   if(!S.results||S.dirty)compute(); if(!S.results.sel)return;
   S.anim=null; S.stroke={t0:performance.now()}; syncViewBtn();
@@ -411,10 +404,10 @@ function shot(){
     S.stroke=null; play(); };
   requestAnimationFrame(go);
 }
-$('replayBtn').onclick=()=>{ if(S.stroke||!S.anim)return; play(); };
+$('replayBtn').onclick=()=>{ if(S.stroke||!S.anim)return; play(true); };
 function toAim(){ S.anim=null; S.stroke=null; syncViewBtn(); }
 // 球停下以后才出现“重放”
-function syncViewBtn(){ $('replayBtn').classList.toggle('hide',!(S.mode==='free'&&S.anim&&S.anim.done&&!S.stroke)); }
+function syncViewBtn(){ $('replayBtn').classList.toggle('hide',!(S.anim&&S.anim.done&&!S.stroke)); }
 const fmt=v=>v.toFixed(1);
 function tipName(t){ const h=t.h>0.15?'高杆':t.h<-0.15?'低杆':'中杆', s=t.s>0.1?'左塞':t.s<-0.1?'右塞':''; return h+s; }
 function showInfo(){
@@ -423,8 +416,8 @@ function showInfo(){
   let t='切角 <b>'+Math.round(cutA)+'°</b> · 到目标球 <b>'+g.dist.toFixed(2)+' m</b>';
   { const st=stunNow(); t+=st.reach?' · 定杆点 <b>'+stunWord(st.h)+'</b>':' · 这个力度<b>定不住</b>'; }
   if(S.results&&!S.dirty){ 
-    if(S.mode==='free'&&S.results.sel){ const c=S.results.sel; t+='<br>'+tipName(S.tip)+' '+F.zoneOf(S.results.v)+' '+fmt(S.results.v)+' m/s'+(!(S.anim&&S.anim.done)?'，放开力度条出杆':'：'+(!c.impact?'这个力度白球<b>碰不到目标球</b>':(c.cueIn?'<b style="color:#ff5c5c">白球洗袋</b>':(S.zero?'3 秒内白球吃 <b>'+c.cueRails+'</b> 库':'白球吃 <b>'+c.cueRails+'</b> 库后停下'))+(c.objIn?'':'，目标球没进'))); } }
-  else if(S.mode==='free'&&barDrag){ t+='<br>'+tipName(S.tip)+' '+F.zoneOf(curSpeed())+' '+fmt(curSpeed())+' m/s，放开出杆'; }
+    if(S.results.sel){ const c=S.results.sel; t+='<br>'+tipName(S.tip)+' '+F.zoneOf(S.results.v)+' '+fmt(S.results.v)+' m/s'+(!(S.anim&&S.anim.done)?'，放开力度条出杆':'：'+(!c.impact?'这个力度白球<b>碰不到目标球</b>':(c.cueIn?'<b style="color:#ff5c5c">白球洗袋</b>':(S.zero?'3 秒内白球吃 <b>'+c.cueRails+'</b> 库':'白球吃 <b>'+c.cueRails+'</b> 库后停下'))+(c.objIn?'':'，目标球没进'))); } }
+  else if(barDrag){ t+='<br>'+tipName(S.tip)+' '+F.zoneOf(curSpeed())+' '+fmt(curSpeed())+' m/s，放开出杆'; }
   else if(S.dirty&&!drag) t+='<br>计算中…';
   if(S.results&&!S.dirty){ const rs=[S.results.sel,...Object.values(S.results.res||{})].filter(Boolean); if(rs.some(r=>r.maxVn>P.modelVn))t+='<br>这么大力撞库，路线只作参考'; }
   if(S.zero)t+='<br>台泥摩擦为 0：白球不会停，只画 3 秒';
@@ -437,12 +430,12 @@ function syncSlider(){
   const uL=uOfV(SPD.zoneLow), uH=uOfV(SPD.zoneHigh);
   $('tkL').style.top=y((uH+1)/2)+'px'; $('tkM').style.top=y((uL+uH)/2)+'px'; $('tkS').style.top=y((uL-1)/2)+'px';
   $('zbH').style.top=y(uH)+'px'; $('zbL').style.top=y(uL)+'px';
-  const u=S.mode==='quiz'&&S.quiz&&S.quiz.v?uOfV(S.quiz.v):S.u; $('knob').style.top=y(u)+'px';
+  $('knob').style.top=y(S.u)+'px';
   $('pval').textContent=fmt(curSpeed())+' m/s';
 }
 let barDrag=false;
 function barSet(e){ const rc=$('pbar').getBoundingClientRect(), H=rc.height-28; let u=1-2*(e.clientY-rc.top-14)/H; u=Math.max(-1,Math.min(1,u)); if(Math.abs(u)<0.04)u=0; S.u=u; syncSlider(); S.dirty=true; showInfo(); }
-$('pbar').addEventListener('pointerdown',e=>{ if(S.mode==='quiz'||S.stroke)return; barDrag=true; $('pbar').setPointerCapture(e.pointerId); S.anim=null; syncViewBtn(); barSet(e); draw(); });
+$('pbar').addEventListener('pointerdown',e=>{ if(S.stroke||(S.mode==='quiz'&&!(S.prac&&S.prac.t)))return; barDrag=true; $('pbar').setPointerCapture(e.pointerId); S.anim=null; syncViewBtn(); barSet(e); draw(); });
 $('pbar').addEventListener('pointermove',e=>{ if(barDrag)barSet(e); });
 $('pbar').addEventListener('pointerup',()=>{ if(barDrag){ barDrag=false; compute(); showInfo(); shot(); } });
 $('pbar').addEventListener('pointercancel',()=>{barDrag=false;});
@@ -454,70 +447,67 @@ function setMode(m){
   S.mode=m; S.anim=null; S.stroke=null; for(const x of $('modeSeg').children)x.classList.toggle('on',x.dataset.m===m);
   $('quizbar').classList.toggle('hide',m!=='quiz'); $('allBtn').classList.toggle('hide',m==='quiz'); $('zeroBtn').classList.toggle('hide',m==='quiz');
   toAim();
-  if(m==='quiz'){ if(S.zero){S.zero=false;$('zeroBtn').classList.remove('on');P=F.makeParams(false);PK=F.pockets(P);} S.saved={layout:JSON.parse(JSON.stringify(S.layout)),pocket:S.pocket}; newQuiz(); }
-  else { S.quiz=null; if(S.saved){S.layout=S.saved.layout;S.pocket=S.saved.pocket;} S.dirty=true; recalc(false); }
+  if(m==='quiz'){ if(S.zero){S.zero=false;$('zeroBtn').classList.remove('on');P=F.makeParams(false);PK=F.pockets(P);} if(S.all){S.all=false;$('allBtn').classList.remove('on');} S.saved={layout:JSON.parse(JSON.stringify(S.layout)),pocket:S.pocket,tip:S.tip,u:S.u}; pracStart(); }
+  else { S.prac.t=null; if(S.saved){S.layout=S.saved.layout;S.pocket=S.saved.pocket;S.tip=S.saved.tip;S.u=S.saved.u;} S.note=''; S.dirty=true; recalc(false); }
   syncSlider();
 }
 let recalcTimer=0;
 function recalc(andPlay){ clearTimeout(recalcTimer); showInfo(); recalcTimer=setTimeout(()=>{ compute(); syncSlider(); draw(); showInfo(); if(andPlay)play(); },10); }
 // ---------- 练习 ----------
-const rnd=(a,b)=>a+Math.random()*(b-a);
-// 力度固定以后，小力打不了太远：按力度限制白球到目标球、目标球到袋口的距离
-// 速度越大，白球到目标球、目标球到袋口可以摆得越远；小力（0.9 m/s 以下）摆得更近，0.7 m/s 时约 0.28 m 和 0.35 m
-const quizLim=v=>v<0.9?[Math.max(0.2,0.4*v),Math.max(0.3,0.5*v)]:[Math.min(1.3,0.55*v),Math.min(1.6,0.7*v)];
-// 练习的力度在力度条上连续抽取：0.7–3.2 m/s（小力和中力，不出大力题），按力度条位置均匀。
-// 0.7 以下摆得再近，九个落点也挤在一起，几乎出不了答案稳定的题
-const QUIZ_U=[F.uOfSpeed(0.7),F.uOfSpeed(3.2)];
-function makeQuizLayout(v){ const [maxD,maxL]=quizLim(v||3);
-  for(let tries=0;tries<200;tries++){
-    const pid=Math.floor(Math.random()*6), pk=PK[pid], obj={x:rnd(0.25,P.W-0.25),y:rnd(0.2,P.H-0.2)};
-    const lx=pk.aim.x-obj.x, ly=pk.aim.y-obj.y, ld=Math.hypot(lx,ly);
-    if(ld<0.2||ld>maxL)continue; if(pk.kind==='side'&&Math.abs(ly)/ld<0.6)continue;
-    const ca=rnd(-62,62)*Math.PI/180, dist=rnd(Math.min(0.25,maxD*0.5),maxD), ux=lx/ld, uy=ly/ld, gx=obj.x-ux*2*P.R, gy=obj.y-uy*2*P.R;
-    const c=Math.cos(ca), s=Math.sin(ca), cue={x:gx-(ux*c-uy*s)*dist,y:gy-(ux*s+uy*c)*dist};
-    if(cue.x<0.08||cue.x>P.W-0.08||cue.y<0.08||cue.y>P.H-0.08)continue;
-    return {layout:{cue,obj},pocket:pid};
-  }
-  return {layout:{cue:{x:1.05,y:0.8},obj:{x:1.95,y:0.42}},pocket:2};
+// 题目来自题库（tasks/fenli.json，格式见 题库/格式.md）；只出审查通过的题。地址后加 ?review 时也出待审的题，给审查方用
+const F2=globalThis.FenliTasks, REVIEW=/[?&]review/.test(location.search), PKEY='billiards.fenli.practice';
+S.prac={list:[],idx:0,t:null,tries:0,ref:false,res:null,loaded:false,done:new Set(),first:new Set(),only:null};
+function pracLoadProgress(){ try{ const o=JSON.parse(localStorage.getItem(PKEY)||'{}'); S.prac.done=new Set(o.done||[]); S.prac.first=new Set(o.first||[]); S.prac.curId=o.cur||null; }catch(e){} }
+function pracSave(){ try{ localStorage.setItem(PKEY,JSON.stringify({cur:S.prac.t?S.prac.t.id:S.prac.curId,done:[...S.prac.done],first:[...S.prac.first]})); }catch(e){} }
+function pracStart(){ const pr=S.prac; pracLoadProgress(); toAim();
+  if(pr.loaded){ pracOpen(Math.max(0,pr.list.findIndex(t=>t.id===pr.curId))); return; }
+  $('qtext').textContent='读取题目…';
+  fetch('./tasks/fenli.json',{cache:'no-cache'}).then(r=>r.json()).then(js=>{
+    pr.list=js.map(e=>F2.fromBank(e,P)).filter(t=>t.review.status==='passed'||(REVIEW&&t.review.status==='pending')); pr.loaded=true;
+    if(S.mode==='quiz') pracOpen(Math.max(0,pr.list.findIndex(t=>t.id===pr.curId))); })
+   .catch(()=>{ if(S.mode==='quiz') $('qtext').textContent='题目没读到：联网后再点一次“练习”'; });
 }
-function stableAt(q,zone,reach,v){
-  for(const t of STD){ const r=F.shoot(q.layout,PK[q.pocket],stdTip(t.key),v,P); if(r.maxVn>P.modelVn)return false;
-    const ok=r.objIn&&!r.cueIn&&Math.hypot(r.cueEnd.x-zone.x,r.cueEnd.y-zone.y)<=zone.r; if(ok!==reach.has(t.key))return false; }
-  return true; }
-function newQuiz(){
-  $('qtext').textContent='出题中…'; toAim();
-  setTimeout(()=>{
-    const qv=F.speedOfU(rnd(QUIZ_U[0],QUIZ_U[1])); S.quiz=null;
-    for(let k=0;k<40;k++){
-      const q=makeQuizLayout(qv); S.layout=q.layout; S.pocket=q.pocket;
-      S.quiz={v:qv}; compute(); const res=S.results.res, keys=Object.keys(res);
-      // 小力打得近；有个别击点目标球进不了也可以出题，那几个点打叉，不算答案
-      // 撞库太快（超出库边模型范围）的题不出
-      if(keys.some(x=>!res[x].impact||res[x].maxVn>P.modelVn)||keys.filter(x=>res[x].objIn).length<6)continue;
-      const cands=keys.filter(x=>res[x].objIn&&!res[x].cueIn); if(cands.length<3)continue;
-      const e=res[cands[Math.floor(Math.random()*cands.length)]].cueEnd;
-      const zone={x:Math.min(Math.max(e.x+rnd(-.04,.04),0.1),P.W-0.1),y:Math.min(Math.max(e.y+rnd(-.04,.04),0.1),P.H-0.1),r:0.13};
-      const reach=new Set(cands.filter(x=>Math.hypot(res[x].cueEnd.x-zone.x,res[x].cueEnd.y-zone.y)<=zone.r));
-      if(reach.size<1||reach.size>4)continue;
-      // 力度差 5% 时答案也不变才出：真实球台上力度不可能完全一样
-      if(!stableAt(q,zone,reach,qv*0.95)||!stableAt(q,zone,reach,qv*1.05))continue;
-      S.quiz={zone,reach,picks:new Set(),revealed:false,t0:performance.now(),v:qv}; break;
-    }
-    if(!S.quiz||!S.quiz.zone){ newQuiz(); return; }
-    $('qbtn').textContent='揭晓'; syncSlider(); updateQuizText(); draw(); showInfo();
-  },10);
-}
-function updateQuizText(){
-  const q=S.quiz; if(!q)return; const pn=F.zoneOf(q.v)+' '+fmt(q.v)+' m/s'; let t;
-  if(!q.revealed) t='<b>'+pn+'</b> · 点白球选击点，哪些让白球停进黄圈？已选 '+q.picks.size+' 个';
-  else { const ok=setEq(q.picks,q.reach), names=STD.filter(x=>q.reach.has(x.key)).map(x=>tipName(stdTip(x.key))).join('、');
-    t=(ok?'<b style="color:#3ddc84">全对</b>':'<b style="color:#ff5c5c">有错</b>')+' · 正确：<b>'+names+'</b> · '+(q.time/1000).toFixed(1)+' 秒 · 累计全对 '+S.stats.perfect+'/'+S.stats.n; }
-  $('qtext').innerHTML=t;
-}
-const setEq=(a,b)=>a.size===b.size&&[...a].every(x=>b.has(x));
-$('qbtn').onclick=()=>{ const q=S.quiz; if(!q)return;
-  if(!q.revealed){ q.revealed=true; q.time=performance.now()-q.t0; S.stats.n++; if(setEq(q.picks,q.reach))S.stats.perfect++; $('qbtn').textContent='下一题'; updateQuizText(); draw(); }
-  else newQuiz(); };
+function pracOpen(i){ const pr=S.prac; pr.res=null; pr.ref=false; pr.tries=0;
+  if(!pr.list.length){ pr.t=null; $('qtext').innerHTML='题目还在审查，审查通过的题会出现在这里'; $('qref').classList.add('hide'); $('qnext').classList.add('hide'); draw(); showInfo(); return; }
+  if(i>=pr.list.length){ pracEnd(); return; }
+  pr.idx=i; const t=pr.t=pr.list[i]; pr.curId=t.id; pracSave();
+  S.layout={cue:{...t.layout.cue},obj:{...t.layout.obj},others:(t.layout.others||[]).map(o=>({...o}))}; S.pocket=t.pocket; S.tip={h:0,s:0}; S.aimDir=null; S.note='';
+  $('qref').classList.remove('hide'); $('qnext').classList.remove('hide'); $('qretry').classList.add('hide'); $('qnext').textContent='跳过';
+  toAim(); S.dirty=true; recalc(false); pracText(); }
+function pracEnd(){ const pr=S.prac, n=pr.list.length, d=pr.list.filter(t=>pr.done.has(t.id)).length; pr.t=null;
+  S.layout={cue:{x:1.05,y:0.80},obj:{x:1.95,y:0.42}}; S.dirty=true; recalc(false);
+  $('qtext').innerHTML='<b>这一批做完了</b>：做到 '+d+'/'+n+' 题 <small>· 第一杆就做到 '+pr.list.filter(t=>pr.first.has(t.id)).length+' 题</small>';
+  $('qref').classList.add('hide'); $('qnext').classList.add('hide'); $('qretry').classList.add('hide'); }
+function pracText(){ const pr=S.prac, t=pr.t; if(!t)return;
+  const tag=t.review.status==='passed'?'':' <small style="color:var(--bad)">待审</small>', nf=pr.list.filter(x=>pr.first.has(x.id)).length;
+  let h='<small>'+t.id+tag+' · '+(pr.idx+1)+'/'+pr.list.length+(pr.done.has(t.id)?' · 做到过':'')+'</small><br><b>'+t.title+'</b>';
+  if(pr.res) h+='<br>'+(pr.res.ref?'参考打法：':'')+(pr.res.ok?'<b style="color:var(--ok)">做到了</b>，':'<b style="color:var(--bad)">没做到</b>：')+pr.res.msg;
+  else if(pr.ref&&t.ans) h+='<br>参考打法：'+tipName(t.ans.tip)+' '+F.zoneOf(t.ans.v)+' '+fmt(t.ans.v)+' m/s'+(t.ans.text?'（'+t.ans.text+'）':'');
+  h+=' <small>· 第一杆做到 '+nf+'</small>';
+  $('qtext').innerHTML=h; }
+// 球停下后判断：参考打法打出来的不算做到
+function pracJudge(){ const pr=S.prac, t=pr.t; if(!t||!S.results||!S.results.sel)return;
+  const j=F2.judgeTask(t.task,S.layout,S.results.sel,P), ref=pr.ref&&pr.refShot; pr.res={ok:j.ok,msg:j.msg+(j.ok||!t.note?'':'。'+t.note),ref};
+  if(!ref){ pr.tries++; if(j.ok){ pr.done.add(t.id); if(pr.tries===1&&!pr.ref)pr.first.add(t.id); pracSave(); } }
+  pr.refShot=false; if(j.ok&&!ref) $('qnext').textContent='下一题'; $('qretry').classList.remove('hide'); pracText(); }
+// 重打：球摆回原位，击点和力度保持上一杆的设置
+$('qretry').onclick=()=>{ if(S.stroke)return; toAim(); $('qretry').classList.add('hide'); S.prac.res=null; draw(); pracText(); showInfo(); };
+$('qnext').onclick=()=>{ if(S.stroke)return; const pr=S.prac; if(!pr.t)return;
+  let i=pr.idx+1; if(pr.only) while(i<pr.list.length&&pr.done.has(pr.list[i].id))i++; pracOpen(i); };
+$('qref').onclick=()=>{ const pr=S.prac, t=pr.t; if(!t||!t.ans||S.stroke)return; pr.ref=true; pr.refShot=true; pr.res=null;
+  S.tip={...t.ans.tip}; S.u=uOfV(t.ans.v); syncSlider(); S.dirty=true; compute(); pracText(); shot(); };
+$('qpick').onclick=()=>{ const pr=S.prac; if(!pr.loaded)return; const L=$('plist'); L.innerHTML='';
+  pr.list.forEach((t,i)=>{ const b=document.createElement('button'); b.className=i===pr.idx&&pr.t?'cur':''; b.innerHTML='<span class="mk">'+(pr.first.has(t.id)?'★':pr.done.has(t.id)?'✓':'')+'</span>'+t.id+' · '+t.title; b.onclick=()=>{ $('pick').close(); pr.only=null; pracOpen(i); }; L.appendChild(b); });
+  $('pickSum').textContent='共 '+pr.list.length+' 题，做到 '+pr.list.filter(t=>pr.done.has(t.id)).length+' 题；★ 是第一杆就做到的，✓ 是后来做到的';
+  $('pick').showModal(); };
+$('pickClose').onclick=()=>$('pick').close();
+$('pickRestart').onclick=()=>{ const pr=S.prac; pr.only=null; pr.done.clear(); pr.first.clear(); pracSave(); $('pick').close(); pracOpen(0); };
+$('pickUndone').onclick=()=>{ const pr=S.prac; pr.only=true; $('pick').close(); const i=pr.list.findIndex(t=>!pr.done.has(t.id)); pracOpen(i<0?pr.list.length:i); };
+// 练习时台上画：目标区域（圈、方块、过线）、库边黄圈、下一颗球和它要进的袋
+function pracDraw3D(C,pre){ const t=S.prac.t, g=t.task.region;
+  if(g){ const r=F2.regionPoly(g,P); poly3(C,flat(r.pts,0.001),'rgba(255,216,77,.2)',g.kind==='half'?null:'rgba(255,216,77,.9)',1.5);
+    if(r.line) line3(C,flat(r.line,0.0012),'rgba(255,216,77,.95)',2.2); }
+  if(t.next&&pre){ const k=PK[t.next.pocket]; if(k) line3(C,[v3(t.next.x,t.next.y,0.001),v3(k.aim.x,k.aim.y,0.001)],'rgba(143,199,255,.45)',1,[3,4]); } }
 // ---------- 触摸：俯视时摆球、选袋；白球视角时点白球选击点、点目标球出杆 ----------
 let drag=null, downAt=null;
 function hitPoints(sx,sy){
@@ -553,17 +543,24 @@ cv.addEventListener('pointermove',e=>{
 const up=()=>{ if(!downAt)return; const d=downAt; downAt=null;
   if(d.cam){ S.camDrag=false; draw(); return; }
   if(d.moved){ drag=null; S.frozenCam=null; recalc(false); return; }
-  if(S.anim){ if(S.anim.done){ S.anim=null; syncViewBtn(); draw(); showInfo(); } return; }
-  if(d.which==='cue'){ if(S.mode==='quiz'&&(!S.quiz))return; openBall(); return; }
-  if(d.which==='obj'){ if(S.mode==='free') shot(); return; }
+  if(S.anim){ if(S.anim.done){ S.anim=null; syncViewBtn(); $('qretry').classList.add('hide'); draw(); showInfo(); } return; }
+  if(d.which==='cue'){ openBall(); return; }
+  if(d.which==='obj'){ if(S.mode==='free'||S.prac.t) shot(); return; }
   if(S.mode==='free'){ const k=pocketAt(d.x,d.y); if(k&&k.id!==S.pocket){ S.pocket=k.id; S.aimDir=null; S.dirty=true; recalc(false); } } };
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',()=>{downAt=null;drag=null;S.frozenCam=null;if(S.camDrag){S.camDrag=false;draw();}});
 // ---------- 启动 ----------
 window.addEventListener('resize',layout); syncViewBtn(); layout(); recalc(false);
 if('serviceWorker' in navigator&&location.protocol!=='file:'){ navigator.serviceWorker.getRegistration().then(r=>r||navigator.serviceWorker.register('./sw.js')).catch(()=>{}); }
+// 自检用的随机球型（只用来检查轨迹，不出题）
+function testLayout(){ const rnd=(a,b)=>a+Math.random()*(b-a);
+  for(let tries=0;tries<200;tries++){ const pid=Math.floor(Math.random()*6), pk=PK[pid], obj={x:rnd(0.25,P.W-0.25),y:rnd(0.2,P.H-0.2)};
+    const lx=pk.aim.x-obj.x, ly=pk.aim.y-obj.y, ld=Math.hypot(lx,ly); if(ld<0.2||ld>1.6)continue; if(pk.kind==='side'&&Math.abs(ly)/ld<0.6)continue;
+    const ca=rnd(-62,62)*Math.PI/180, dist=rnd(0.25,1.3), ux=lx/ld, uy=ly/ld, gx=obj.x-ux*2*P.R, gy=obj.y-uy*2*P.R, c=Math.cos(ca), s=Math.sin(ca), cue={x:gx-(ux*c-uy*s)*dist,y:gy-(ux*s+uy*c)*dist};
+    if(cue.x<0.08||cue.x>P.W-0.08||cue.y<0.08||cue.y>P.H-0.08)continue; return {layout:{cue,obj},pocket:pid}; }
+  return {layout:{cue:{x:1.05,y:0.8},obj:{x:1.95,y:0.42}},pocket:2}; }
 if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const t0=performance.now();
   try{ S.all=true; for(const z of [false,true]){ S.zero=z; P=F.makeParams(z); PK=F.pockets(P);
-    for(let L=0;L<6;L++){ const q=makeQuizLayout(); S.layout=q.layout; S.pocket=q.pocket; S.aimDir=null;
+    for(let L=0;L<6;L++){ const q=testLayout(); S.layout=q.layout; S.pocket=q.pocket; S.aimDir=null;
       { const g=F.ghostDir(S.layout,PK[S.pocket],P), t9=sepLine(g), cut=F.cutAngle(S.layout,PK[S.pocket],P); n++;
         if(t9){ const vx=t9[1].x-t9[0].x, vy=t9[1].y-t9[0].y; if(vx*g.dir.x+vy*g.dir.y<=0||Math.abs(vx*g.line.x+vy*g.line.y)>1e-9)bad++; } else if(cut>=STRAIGHT_DEG)bad++; }
       // 定杆点：打在蓝圈上，白球碰完的方向应贴着 90° 线（恢复系数让它差几度；切角很小时差得多，不查）
@@ -574,10 +571,10 @@ if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const 
         for(const t of STD){ const r=S.results.res[t.key]; n++; if(!r.cuePath.length||r.cuePath.some(p=>!isFinite(p.x)||!isFinite(p.y)))bad++; }
         S.tip=F.clampTip(0.3,-0.2,P); S.dirty=true; compute(); n++;
         const s0=S.camS; for(const cs of [0,0.157,0.5,0.8,1]){ S.camS=cs; draw(); const c=S.results.sel; if(c){ S.anim={frames:c.frames,i:c.frames.length,t0:0,done:true}; draw(); S.anim=null; } } S.camS=s0; } } }
-    S.all=false; S.zero=false; P=F.makeParams(false); PK=F.pockets(P); setMode('quiz'); setTimeout(()=>{ openBall(); drawBall(); closeBall(); draw(); setMode('free');
+    S.all=false; S.zero=false; P=F.makeParams(false); PK=F.pockets(P); setMode('quiz'); setTimeout(()=>{ openBall(); drawBall(); closeBall(); draw(); if(S.prac.t){ $('qref').onclick(); } setMode('free');
       S.note='<b style="color:#3ddc84">自检完成</b>：'+n+' 杆，坏轨迹 '+bad+' 条，用时 '+((performance.now()-t0)/1000).toFixed(1)+' 秒'; showInfo(); },600);
   }catch(err){ S.note='<b style="color:#ff5c5c">自检出错：'+err.message+'</b>'; showInfo(); } },300); }
-window.__fenli={S,F,get P(){return P},compute,openBall,closeBall,newQuiz,setMode,shot,draw3D,aimCam,topCam,mixCam};
+window.__fenli={S,F,get P(){return P},compute,openBall,closeBall,pracOpen,pracJudge,setMode,shot,draw3D,aimCam,topCam,mixCam};
 })();
 </script>
 </body>

@@ -209,6 +209,7 @@ function simulate(layout, shot, p, opts) {
   const tMax = opts.tMax || (p.muS === 0 ? 3.0 : 25);
   const cuePath = [{ x: cb.x, y: cb.y }], objPath = ob ? [{ x: ob.x, y: ob.y }] : [], otherPaths = balls.slice(2).map(b => [{ x: b.x, y: b.y }]), frames = [];
   let t = 0, impact = null, firstHit = null, lastRec = 0, lastFrame = -1, rollAt = null;
+  const cueTouched = new Set();
   const live = balls.map((b, i) => b ? i : -1).filter(i => i >= 0);
   for (let i = 0; t < tMax; i++) {
     t += dt;
@@ -234,6 +235,7 @@ function simulate(layout, shot, p, opts) {
       if (!(tau >= 0 && tau < dt * 2)) tau = 0;
       A.x -= A.vx * tau; A.y -= A.vy * tau; B.x -= B.vx * tau; B.y -= B.vy * tau;
       const hit = collide(A, B, p);
+      if (hit && A === cb && impact && live[ib] >= 2) cueTouched.add(live[ib]);
       if (hit && A === cb) {
         if (!firstHit) {
           firstHit = { ball: live[ib], x: cb.x, y: cb.y, t, rails: cb.rails };
@@ -275,6 +277,7 @@ function simulate(layout, shot, p, opts) {
     cueEnd: { x: cb.x, y: cb.y }, cueIn: !cb.on, cuePocket: cb.pocket,
     objIn: ob ? !ob.on : false, objPocket: ob ? ob.pocket : -1, objEnd: ob ? { x: ob.x, y: ob.y } : null,
     cueRails: cb.rails, objRails: ob ? ob.rails : 0, cueRailHits: cb.log, objRailHits: ob ? ob.log : null,
+    othersEnd: balls.slice(2).map(b => ({ x: b.x, y: b.y, in: !b.on })), cueTouched: [...cueTouched],
     cueMaxVn: cb.maxVn || 0, objMaxVn: ob ? ob.maxVn || 0 : 0, maxVn: Math.max(...balls.filter(Boolean).map(q => q.maxVn || 0)),
     stopped: t < tMax, time: t
   };
@@ -334,5 +337,112 @@ function shoot(layout, pocket, tip, speed, p) {
   return r;
 }
 function clampTip(h, s, p) { const m = hyp(h, s); return m > p.tipMax ? { h: h * p.tipMax / m, s: s * p.tipMax / m } : { h, s }; }
+// ---------- 练习题：停到位、走到位、K 球（分离角、吃库等页面共用） ----------
+// 区域：{kind:'circle',x,y,r} 圈；{kind:'rect',x0,y0,x1,y1} 方块；{kind:'half',ax,ay,nx,ny} 一条线后面的一片（(p−a)·n ≥ 0 算在里面）
+function regionOut(g, q) {
+  if (g.kind === 'circle') return Math.max(0, hyp(q.x - g.x, q.y - g.y) - g.r);
+  if (g.kind === 'rect') { const dx = Math.max(g.x0 - q.x, 0, q.x - g.x1), dy = Math.max(g.y0 - q.y, 0, q.y - g.y1); return hyp(dx, dy); }
+  return Math.max(0, -((q.x - g.ax) * g.nx + (q.y - g.ay) * g.ny));
+}
+function regionCenter(g, p) {
+  if (g.kind === 'circle') return { x: g.x, y: g.y };
+  if (g.kind === 'rect') return { x: (g.x0 + g.x1) / 2, y: (g.y0 + g.y1) / 2 };
+  return { x: g.ax + g.nx * 0.3, y: g.ay + g.ny * 0.3 };
+}
+// 画图用的多边形（台面坐标）；half 返回球台被这条线切下的一块，另给 line 两个端点
+function regionPoly(g, p) {
+  if (g.kind === 'circle') { const pts = []; for (let i = 0; i < 40; i++) { const a = i / 40 * 2 * Math.PI; pts.push({ x: g.x + g.r * Math.cos(a), y: g.y + g.r * Math.sin(a) }); } return { pts }; }
+  if (g.kind === 'rect') return { pts: [{ x: g.x0, y: g.y0 }, { x: g.x1, y: g.y0 }, { x: g.x1, y: g.y1 }, { x: g.x0, y: g.y1 }] };
+  const box = [{ x: 0, y: 0 }, { x: p.W, y: 0 }, { x: p.W, y: p.H }, { x: 0, y: p.H }], f = q => (q.x - g.ax) * g.nx + (q.y - g.ay) * g.ny, pts = [], line = [];
+  for (let i = 0; i < 4; i++) { const A = box[i], B = box[(i + 1) % 4], fa = f(A), fb = f(B);
+    if (fa >= 0) pts.push(A);
+    if ((fa >= 0) !== (fb >= 0)) { const t = fa / (fa - fb), X = { x: A.x + (B.x - A.x) * t, y: A.y + (B.y - A.y) * t }; pts.push(X); line.push(X); } }
+  return { pts, line };
+}
+const afterImpact = r => { const i = r.cuePath.findIndex(q => q.mark === 'impact'); return i < 0 ? [] : r.cuePath.slice(i); };
+const cm = d => Math.max(1, Math.round(d * 100)) + ' 厘米';
+// 方向：从白球走的方向看，点 v 在左边还是右边
+function sideWord(t, v) { return t.x * v.y - t.y * v.x > 0 ? '左' : '右'; }
+function nearestOnPath(pts, test) { let best = Infinity, k = -1; for (let i = 0; i < pts.length; i++) { const d = test(pts[i]); if (d < best) { best = d; k = i; } } return { d: best, k }; }
+function travelDir(pts, k) { const a = pts[Math.max(0, k - 3)], b = pts[Math.min(pts.length - 1, Math.max(k, 3))]; const L = hyp(b.x - a.x, b.y - a.y) || 1; return { x: (b.x - a.x) / L, y: (b.y - a.y) / L }; }
+// 判断一杆有没有完成题目；msg 说清差在哪
+function judgeTask(task, layout, r, p) {
+  if (!r.impact) return { ok: false, msg: '白球没碰到目标球' };
+  if (r.firstHit && r.firstHit.ball !== 1) return { ok: false, msg: '白球先碰到了别的球' };
+  if (r.cueIn) return { ok: false, msg: '白球落袋了' };
+  if (!r.objIn) return { ok: false, msg: '目标球没进' };
+  const pts = afterImpact(r);
+  if (task.type === 'stop') {
+    const g = task.region, out = regionOut(g, r.cueEnd);
+    if (out <= 0) return { ok: true, msg: '白球停在区域里' };
+    const n = nearestOnPath(pts, q => regionOut(g, q));
+    if (n.d <= 0) { let last = 0; for (let i = 0; i < pts.length; i++) if (regionOut(g, pts[i]) <= 0) last = i; let L = 0; for (let i = last + 1; i < pts.length; i++) L += hyp(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      return { ok: false, msg: '白球路线经过了区域，但没停住，多走了约 ' + cm(L) }; }
+    if (n.k >= pts.length - 2) return { ok: false, msg: '白球停早了，离区域还差约 ' + cm(out) };
+    const c = regionCenter(g, p), t = travelDir(pts, n.k);
+    return { ok: false, msg: '白球路线偏了，离区域最近还差约 ' + cm(n.d) + '，区域在路线' + sideWord(t, { x: c.x - pts[n.k].x, y: c.y - pts[n.k].y }) + '边' };
+  }
+  if (task.type === 'touch') {
+    const g = task.region, n = nearestOnPath(pts, q => hyp(q.x - g.x, q.y - g.y));
+    if (n.d <= g.r) return { ok: true, msg: '白球经过了库边的圈' };
+    const t = travelDir(pts, n.k);
+    return { ok: false, msg: '白球路线离圈最近还差约 ' + cm(n.d - g.r) + '，圈在路线' + sideWord(t, { x: g.x - pts[n.k].x, y: g.y - pts[n.k].y }) + '边' };
+  }
+  const touched = new Set(r.cueTouched || []), all = layout.others || [], roles = task.roles || all.map(() => 'kick');
+  if (roles.some((ro, i) => ro === 'block' && touched.has(i + 2))) return { ok: false, msg: '白球碰到了挡路的球' };
+  if (task.type === 'pot') return { ok: true, msg: '目标球进了' };
+  // K 球：每个要 K 的球都要被白球碰到，并离开原位一个球径以上（落袋也算）
+  const idx = roles.map((ro, i) => ro === 'kick' ? i : -1).filter(i => i >= 0), others = idx.map(i => all[i]);
+  r = Object.assign({}, r, { othersEnd: idx.map(i => r.othersEnd[i]), cueTouched: [...touched].filter(k => idx.includes(k - 2)).map(k => idx.indexOf(k - 2) + 2) });
+  const tk = new Set(r.cueTouched);
+  const moved = others.map((o, i) => { const e = r.othersEnd[i]; return e.in ? Infinity : hyp(e.x - o.x, e.y - o.y); });
+  const good = others.map((o, i) => tk.has(i + 2) && moved[i] > 2 * p.R);
+  if (good.every(Boolean)) return { ok: true, msg: others.length > 1 ? '两个球都 K 开了' : '球 K 开了' };
+  if (!others.some((o, i) => tk.has(i + 2))) {
+    let best = { d: Infinity, k: 0, o: others[0] }; for (const o of others) { const n = nearestOnPath(pts, q => hyp(q.x - o.x, q.y - o.y)); if (n.d < best.d) best = { d: n.d, k: n.k, o }; }
+    const t = travelDir(pts, best.k);
+    return { ok: false, msg: '白球没碰到库边的球，离球最近还差约 ' + cm(best.d - 2 * p.R) + '，球在路线' + sideWord(t, { x: best.o.x - pts[best.k].x, y: best.o.y - pts[best.k].y }) + '边' };
+  }
+  const i = good.findIndex(x => !x);
+  if (!tk.has(i + 2)) return { ok: false, msg: '只 K 开了一个球，另一个白球没碰到' };
+  return { ok: false, msg: 'K 到了，但球只动了约 ' + cm(moved[i]) + '，要离开原位一个球径以上才算 K 开' };
+}
+const K = [0.95, 1, 1.05];
+const TIP_ERR = 0.0014; // 击点误差 1.4 毫米
+// 入库检查用的几种打法：力度 ±5%，击点上下左右各偏 1.4 毫米
+function variants(tip, v, p) {
+  const e = TIP_ERR / p.R, out = K.map(k => ({ tip, v: v * k }));
+  for (const [dh, ds] of [[e, 0], [-e, 0], [0, e], [0, -e]]) out.push({ tip: clampTip(tip.h + dh, tip.s + ds, p), v });
+  return out;
+}
+// 题库（见 题库/格式.md）：颗星或米 → 程序里用的题目
+const DIAMOND = 0.3175;
+function fromBank(e, p) {
+  const u = e.units === 'm' ? 1 : DIAMOND, pt = q => q && ({ x: q.x * u, y: q.y * u }), g = e.goal || {}, rg = g.region;
+  let region = null;
+  if (rg && rg.kind === 'circle') region = { kind: 'circle', x: rg.x * u, y: rg.y * u, r: rg.r * u };
+  else if (rg && rg.kind === 'rect') region = { kind: 'rect', x0: Math.min(rg.x0, rg.x1) * u, y0: Math.min(rg.y0, rg.y1) * u, x1: Math.max(rg.x0, rg.x1) * u, y1: Math.max(rg.y0, rg.y1) * u };
+  else if (rg && rg.kind === 'half') { const sg = rg.side === '-' ? -1 : 1; region = rg.axis === 'y' ? { kind: 'half', ax: 0, ay: rg.at * u, nx: 0, ny: sg } : { kind: 'half', ax: rg.at * u, ay: 0, nx: sg, ny: 0 }; }
+  const others = (e.others || []).map(pt), roles = (e.others || []).map(o => o.role || 'free');
+  const ref = e.reference;
+  return { id: e.id, title: e.title, source: e.source, level: e.level || 3, note: e.note || '', review: e.review || { status: 'pending' },
+    task: { type: g.type, region, roles, text: e.title }, layout: { cue: pt(e.cue), obj: pt(e.object), others },
+    pocket: e.pocket, next: e.next ? { x: e.next.x * u, y: e.next.y * u, pocket: e.next.pocket } : null,
+    ans: ref && ref.tip && ref.speed ? { tip: clampTip(ref.tip.h || 0, ref.tip.s || 0, p), v: ref.speed, text: ref.text || '' } : null };
+}
+// 检查一道题：参考打法在力度 ±5%、击点偏 1.4 毫米时都要做到，撞库不超过模型范围，球不重叠、不在袋口
+function verifyTask(t, p) {
+  const pks = pockets(p), L = t.layout, balls = [L.cue, L.obj, ...(L.others || [])], why = [];
+  for (const b of balls) { if (!b || b.x < p.R || b.x > p.W - p.R || b.y < p.R || b.y > p.H - p.R) why.push('有球不在台面上'); else if (pks.some(k => hyp(k.x - b.x, k.y - b.y) < 0.09)) why.push('有球在袋口里'); }
+  for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) if (balls[i] && balls[j] && hyp(balls[i].x - balls[j].x, balls[i].y - balls[j].y) < 2 * p.R + 0.005) why.push('有两颗球离得不到 5 毫米');
+  if (!t.ans) why.push('没有参考打法');
+  if (why.length) return { ok: false, why: [...new Set(why)] };
+  const pk = pks[t.pocket];
+  for (const o of variants(t.ans.tip, t.ans.v, p)) { const r = shoot(L, pk, o.tip, o.v, p), j = judgeTask(t.task, L, r, p);
+    if (r.maxVn > p.modelVn) return { ok: false, why: ['撞库太快，超出模型范围'] };
+    if (!j.ok) return { ok: false, why: ['力度 ' + o.v.toFixed(2) + ' m/s、击点 (' + o.tip.h.toFixed(2) + ',' + o.tip.s.toFixed(2) + ') 时没做到：' + j.msg] }; }
+  return { ok: true, why: [] };
+}
+root.FenliTasks = { regionOut, regionPoly, judgeTask, variants, fromBank, verifyTask, DIAMOND };
 root.FenliPhysics = { BASE, makeParams, pockets, tipOffset, railHit, stunTip, SPEED, speedOfU, uOfSpeed, zoneOf, simulate, ghostDir, cutAngle, solveAim, shoot, clampTip, HEIGHTS, SIDES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

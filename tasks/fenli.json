@@ -1,0 +1,225 @@
+[
+ {
+  "id": "fenli-001",
+  "page": "fenli",
+  "title": "定杆：白球停在目标球原来的位置附近",
+  "source": {
+   "name": "自编",
+   "note": "直线球定杆，走位最基本的练法：白球停在击球点，好打下一颗"
+  },
+  "cue": {
+   "x": 5.0,
+   "y": 1.2
+  },
+  "object": {
+   "x": 6.5,
+   "y": 2.6
+  },
+  "pocket": 3,
+  "goal": {
+   "type": "stop",
+   "region": {
+    "kind": "circle",
+    "x": 6.36,
+    "y": 2.47,
+    "r": 0.35
+   }
+  },
+  "next": {
+   "x": 6.9,
+   "y": 1.3,
+   "pocket": 2
+  },
+  "reference": {
+   "tip": {
+    "h": -0.4,
+    "s": 0
+   },
+   "speed": 2.0,
+   "text": "低杆，中力，白球碰球后定住"
+  },
+  "level": 1,
+  "note": "直线球要白球不走，碰球那一刻白球要正好不转",
+  "review": {
+   "status": "pending",
+   "by": "",
+   "date": "",
+   "note": ""
+  }
+ },
+ {
+  "id": "fenli-002",
+  "page": "fenli",
+  "title": "拉杆：把白球拉回，停过黄线",
+  "source": {
+   "name": "自编",
+   "note": "中袋直线球拉杆，练拉杆的距离"
+  },
+  "cue": {
+   "x": 4.0,
+   "y": 1.9
+  },
+  "object": {
+   "x": 4.0,
+   "y": 0.9
+  },
+  "pocket": 1,
+  "goal": {
+   "type": "stop",
+   "region": {
+    "kind": "half",
+    "axis": "y",
+    "at": 1.6,
+    "side": "+"
+   }
+  },
+  "reference": {
+   "tip": {
+    "h": -0.4,
+    "s": 0
+   },
+   "speed": 2.0,
+   "text": "低杆，中力"
+  },
+  "level": 2,
+  "note": "拉杆要低、出杆要送出去",
+  "review": {
+   "status": "pending",
+   "by": "",
+   "date": "",
+   "note": ""
+  }
+ },
+ {
+  "id": "fenli-003",
+  "page": "fenli",
+  "title": "一库走位：白球吃底库回到台中",
+  "source": {
+   "name": "自编",
+   "note": "角袋薄切，中杆让白球按分离角吃一库回到台面中间，好打中袋附近的下一颗"
+  },
+  "cue": {
+   "x": 4.5,
+   "y": 2.3
+  },
+  "object": {
+   "x": 7.0,
+   "y": 3.0
+  },
+  "pocket": 3,
+  "goal": {
+   "type": "stop",
+   "region": {
+    "kind": "circle",
+    "x": 4.96,
+    "y": 1.13,
+    "r": 0.6
+   }
+  },
+  "next": {
+   "x": 3.6,
+   "y": 0.55,
+   "pocket": 1
+  },
+  "reference": {
+   "tip": {
+    "h": 0,
+    "s": 0
+   },
+   "speed": 2.0,
+   "text": "中杆，中力"
+  },
+  "level": 2,
+  "review": {
+   "status": "pending",
+   "by": "",
+   "date": "",
+   "note": ""
+  }
+ },
+ {
+  "id": "fenli-004",
+  "page": "fenli",
+  "title": "两库：白球回到对面短库，碰到黄圈",
+  "source": {
+   "name": "自编",
+   "note": "角袋切球，高杆加左塞，白球吃右短库后横穿全台到左短库"
+  },
+  "cue": {
+   "x": 4.5,
+   "y": 2.3
+  },
+  "object": {
+   "x": 7.0,
+   "y": 3.0
+  },
+  "pocket": 3,
+  "goal": {
+   "type": "touch",
+   "region": {
+    "kind": "circle",
+    "x": 0.09,
+    "y": 2.6,
+    "r": 0.45
+   }
+  },
+  "reference": {
+   "tip": {
+    "h": 0.4,
+    "s": 0.3
+   },
+   "speed": 2.6,
+   "text": "高杆加左塞，中力偏大"
+  },
+  "level": 3,
+  "review": {
+   "status": "pending",
+   "by": "",
+   "date": "",
+   "note": ""
+  }
+ },
+ {
+  "id": "fenli-005",
+  "page": "fenli",
+  "title": "K 球：打进目标球，把底库边的黄球撞开",
+  "source": {
+   "name": "自编",
+   "note": "角袋切球，中杆右塞，白球吃右短库后贴底库，撞开库边的球"
+  },
+  "cue": {
+   "x": 4.5,
+   "y": 2.3
+  },
+  "object": {
+   "x": 7.0,
+   "y": 3.0
+  },
+  "pocket": 3,
+  "others": [
+   {
+    "x": 5.8,
+    "y": 0.14,
+    "role": "kick"
+   }
+  ],
+  "goal": {
+   "type": "kick"
+  },
+  "reference": {
+   "tip": {
+    "h": 0,
+    "s": -0.3
+   },
+   "speed": 2.0,
+   "text": "中杆右塞，中力"
+  },
+  "level": 3,
+  "review": {
+   "status": "pending",
+   "by": "",
+   "date": "",
+   "note": ""
+  }
+ }
+]

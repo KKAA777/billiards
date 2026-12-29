@@ -49,15 +49,29 @@ for(const zero of [false,true]){
  const p=F.makeParams(false), d=0.3175;
  const off=(v,s)=>{const r=F.simulate({cue:{x:.8,y:.1}},{dir:{x:0,y:1},speed:v,tip:{h:0,s}},p,{record:true,maxRails:3});const h=r.cueRailHits.find(q=>q.rail===0);return h?(.8-h.x)/d:NaN;};
  for(const v of [1.5,3]){const a=off(v,.5/3),b=off(v,1/3),c=off(v,.5);assert(a<b&&b<c,'加塞越多颗星越多');assert(c>1.75&&c<3.5,'满塞横台来回应约 2–3 颗星，实际 '+c.toFixed(2));}
- // Corner-5：T = D − F，D=5（角袋），滚动带顺塞；普通球台约差一颗星偏短（Dr. Dave，BD 2010 年 11 月）
- const W=p.W,H=p.H,bw=.11,T=[];
+ // Corner-5：T = D − F，D=5（角袋）。打法照公式：球杆穿过两边颗星点，顺塞 0.35R，略高于中心，2 m/s；第三库按路线延长到颗星点读
+ const W=p.W,H=p.H,bw=.11,T=[], tol={1:.7,2:.4,3:.4,4:.5};
  for(const Fn of [1,2,3,4]){const A={x:W+bw,y:-bw},B={x:Fn*d,y:H+bw},L=Math.hypot(B.x-A.x,B.y-A.y),ux=(B.x-A.x)/L,uy=(B.y-A.y)/L;
-  const r=F.simulate({cue:{x:A.x+ux*.45,y:A.y+uy*.45}},{dir:{x:ux,y:uy},speed:1.5,tip:{h:.2,s:.25}},p,{record:true,maxRails:4});
+  const r=F.simulate({cue:{x:A.x+ux*.45,y:A.y+uy*.45}},{dir:{x:ux,y:uy},speed:2,tip:{h:.1,s:.35}},p,{record:true,maxRails:4});
   const h=r.cueRailHits; assert(h.length>=3&&h[0].rail===2&&h[1].rail===3&&h[2].rail===0,'Corner-5 路线应是 长库→短库→长库');
-  const t=h[2].x/d; T.push(t); assert(t<=5-Fn+.3&&t>=5-Fn-1.4,'Corner-5 F='+Fn+' 第三库 '+t.toFixed(2)+'，公式 '+(5-Fn));}
+  const h3=h[2], pts=r.cuePath; let k=0,bd=9; pts.forEach((q,j)=>{const dd=Math.hypot(q.x-h3.x,q.y-h3.y); if(dd<bd){bd=dd;k=j;}});
+  const pv=pts.slice(0,k).reverse().find(q=>q.y>h3.y+.05), t=(h3.x+(h3.x-pv.x)*(-bw-h3.y)/(h3.y-pv.y))/d; T.push(t);
+  assert(Math.abs(t-(5-Fn))<=tol[Fn],'Corner-5 F='+Fn+' 第三库 '+t.toFixed(2)+'，公式 '+(5-Fn));}
  for(let i=1;i<T.length;i++)assert(T[i]<T[i-1]);
  // 高速：恢复系数随垂直撞库速度下降，11 m/s 直打长台跑 4–5.5 个台长（论坛说法）
  const len=v=>{const r=F.simulate({cue:{x:.1,y:.635}},{dir:{x:1,y:0},speed:v,tip:{h:0,s:0}},p,{record:true,maxRails:40,tMax:60});let L=0;for(let i=1;i<r.cuePath.length;i++)L+=Math.hypot(r.cuePath[i].x-r.cuePath[i-1].x,r.cuePath[i].y-r.cuePath[i-1].y);assert(r.stopped);return {n:L/(W-2*p.R),vn:r.maxVn};};
  const l11=len(11); assert(l11.n>4&&l11.n<5.5,'11 m/s 跑 '+l11.n.toFixed(2)+' 个台长'); assert(l11.vn>2.5&&len(2).vn<2.5);
+}
+
+// 练习题：题库里的题都要过检查；判定要能分清做到和没做到
+{
+ const T=globalThis.FenliTasks, p=F.makeParams(false), bank=JSON.parse(require('fs').readFileSync(require('path').join(__dirname,'..','tasks','fenli.json'),'utf8'));
+ const ids=new Set(); for(const e of bank){ assert(!ids.has(e.id),'题号重复 '+e.id); ids.add(e.id); assert(e.review&&['pending','passed','failed'].includes(e.review.status),e.id+' 没有审查状态');
+  const t=T.fromBank(e,p), r=T.verifyTask(t,p); assert(r.ok,e.id+' 没过检查：'+r.why.join('；')); }
+ const t=T.fromBank(bank[0],p), pk=F.pockets(p)[t.pocket];
+ const good=F.shoot(t.layout,pk,t.ans.tip,t.ans.v,p); assert(T.judgeTask(t.task,t.layout,good,p).ok);
+ const far=F.shoot(t.layout,pk,F.clampTip(0.4,0,p),3.0,p), j=T.judgeTask(t.task,t.layout,far,p); assert(!j.ok&&j.msg.length>4,'高杆大力不该算做到');
+ // K 球：球没动够一个球径不算
+ const k=T.fromBank(bank.find(e=>e.goal.type==='kick'),p), soft=F.shoot(k.layout,F.pockets(p)[k.pocket],k.ans.tip,k.ans.v*0.6,p); assert(!T.judgeTask(k.task,k.layout,soft,p).ok);
 }
 console.log('Separation-angle physics PASS');
