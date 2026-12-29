@@ -77,7 +77,7 @@ dialog .close{float:right}
   <h3>怎么用</h3>
   <p><b>视角：</b>画面始终是第一人称：镜头在白球后面，朝出杆方向看，出杆前、球在滚、球停下以后都不换视角。在台面空白处上下拖动可以调镜头高度：往上拖升高，往下拖降低；最低是趴着瞄准的高度，最高是正上方往下看，但画面仍然是出杆方向朝上、你的左手边在画面左边。默认高度约 62 厘米。镜头放低时左上角有一张俯视小图，已经转到出杆方向朝上。</p>
   <p><b>操作：</b>轻点白球会放大，点白球上的击球位置，就按那一点出杆；红点是当前击点。球台右边的力度条上下拖：正中间是中力，越往上力越大，越往下力越小，连续变化，放开就出杆；点目标球也会出杆。球停下以后路线留在台面上，点右上角“重放”球会从头再跑一遍；点一下台面回到出杆前。按住白球或目标球拖动可以摆位置，点袋口换袋。</p>
-  <p>“全部 9 点”同时画出 9 个标准击点（高、中、低 × 左塞、不加、右塞）在当前力度下的白球路线：橙色是高杆，白色是中杆，蓝色是低杆；实线不加塞，长虚线左塞，点线右塞。黄色虚线是 90° 分离线（从假想球的位置出发，垂直于进球线）。</p>
+  <p>“全部 9 点”同时画出 9 个标准击点（高、中、低 × 左塞、不加、右塞）在当前力度下的白球路线：橙色是高杆，白色是中杆，蓝色是低杆；实线不加塞，长虚线左塞，点线右塞。黄色虚线是 90° 分离线：从假想球的位置出发，垂直于进球线，画在白球实际分离的那一侧；直球（切角小于 0.5°）没有分离角，不画。白球这一侧的台面被这条线分成两块：往前的暖色一块是高杆拐去的区域，往后的冷色一块是低杆拉回的区域，中杆基本沿着这条线走。</p>
   <p><b>力度怎么定：</b>中力按“中杆击球、白球碰到目标球时前旋不超过自然滚动的 20%”算出，这时白球基本沿 90° 线分离。距离越远，中力越大，最多 5 m/s；力度条往上最多到中力的 2.5 倍（不超过 8 m/s），往下最少到 0.4 倍；条上的“小”“大”刻度是中力的 0.5 倍和 1.7 倍，练习题只用小、中、大这三档。</p>
   <p><b>瞄准：</b>程序会自动补偿加塞偏移和碰撞时带偏目标球的量，让目标球照样进袋，你只练白球走位。</p>
   <p><b>练习：</b>每题给一个球型、一档力度（力度条上显示）和一个黄圈。点白球放大，把所有能让白球停进黄圈的击点都点上，再点“揭晓”。</p>
@@ -178,6 +178,13 @@ function clothCol(){ return S.zero?'#1f4d63':'#176a4f'; }
 // 90° 分离线：从假想球球心出发，画在白球实际离开的一侧（白球来向里垂直于进球线的那一半）；
 // 切角小于 STRAIGHT_DEG 当直球，不画
 const STRAIGHT_DEG=0.5;
+// 90° 线把白球那一侧的台面分成两块：往前一侧是高杆拐去的区域（暖色），往后一侧是低杆拉回的区域（冷色）
+function clipHalf(poly,o,n){ const out=[], f=q=>(q.x-o.x)*n.x+(q.y-o.y)*n.y;
+  for(let i=0;i<poly.length;i++){ const a=poly[i], b=poly[(i+1)%poly.length], fa=f(a), fb=f(b);
+    if(fa>=0)out.push(a); if((fa>=0)!==(fb>=0)){ const t=fa/(fa-fb); out.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}); } } return out; }
+function sepZones(g){ const t9=sepLine(g); if(!t9)return null; const o=g.ghost, p={x:(t9[1].x-o.x)/0.7,y:(t9[1].y-o.y)/0.7};
+  const side=clipHalf([{x:0,y:0},{x:P.W,y:0},{x:P.W,y:P.H},{x:0,y:P.H}],o,p);
+  return { fwd:clipHalf(side,o,g.line), back:clipHalf(side,o,{x:-g.line.x,y:-g.line.y}) }; }
 function sepLine(g){ const k=g.dir.x*g.line.x+g.dir.y*g.line.y, px=g.dir.x-k*g.line.x, py=g.dir.y-k*g.line.y, m=Math.hypot(px,py);
   if(m<Math.sin(STRAIGHT_DEG*Math.PI/180))return null; return [g.ghost,{x:g.ghost.x+px/m*0.7,y:g.ghost.y+py/m*0.7}]; }
 function animPos(){ let cuePos=S.layout.cue,objPos=S.layout.obj;
@@ -259,7 +266,9 @@ function draw3D(C){
   poly3(C,rect(0,0,W,H,0),clothCol());
   for(const k of PK) poly3(C,circ(k.x,k.y,0.0005,(k.kind==='corner'?P.cornerMouth:P.sideMouth)/2+0.008,20),'#030504');
   const pk=PK[S.pocket], g=F.ghostDir(S.layout,pk,P), lift=p=>v3(p.x,p.y,0.001), pre=!S.anim;
-  if(pre){ line3(C,[lift(S.layout.obj),lift(pk.aim)],'rgba(255,255,255,.28)',1,[3,4]); const t9=sepLine(g); if(t9)line3(C,t9.map(lift),'rgba(255,216,77,.7)',1.4,[6,5]); }
+  const zn=sepZones(g); if(zn){ if(zn.fwd.length>2)poly3(C,flat(zn.fwd,0.0006),'rgba(255,160,70,.10)'); if(zn.back.length>2)poly3(C,flat(zn.back,0.0006),'rgba(90,160,255,.10)'); }
+  if(pre) line3(C,[lift(S.layout.obj),lift(pk.aim)],'rgba(255,255,255,.28)',1,[3,4]);
+  { const t9=sepLine(g); if(t9)line3(C,t9.map(lift),'rgba(255,216,77,.7)',1.4,[6,5]); }
   if(S.mode==='quiz'&&S.quiz){ const z=S.quiz.zone; poly3(C,circ(z.x,z.y,0.001,z.r,40),'rgba(255,216,77,.2)','rgba(255,216,77,.9)',1.5); }
   paths3(C);
   // 库边按袋口断开成 6 段；袋口黑洞只画在库外那一侧，和库边一起由远到近画
