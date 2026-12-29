@@ -365,7 +365,7 @@ let BR=0;
 function openBall(){
   const d=Math.min(280,window.innerWidth-60), dpr=window.devicePixelRatio||1; BR=d/2;
   bv.width=d*dpr; bv.height=d*dpr; bv.style.width=d+'px'; bv.style.height=d+'px'; bctx.setTransform(dpr,0,0,dpr,0,0);
-  $('popHint').textContent=S.mode==='quiz'?'点出所有能让白球停进黄圈的击点（'+F.POWERS.find(x=>x.k===S.quiz.power).name+'），再点一下取消；打叉的点这个力度目标球进不了':'点白球上的击球位置；虚线圈外容易呲杆';
+  $('popHint').textContent=S.mode==='quiz'?'点出所有能让白球停进黄圈的击点（'+F.POWERS.find(x=>x.k===S.quiz.power).name+'），再点一下取消；打叉的点这个力度目标球进不了':'点白球上的击球位置；蓝圈是定杆点；虚线圈外容易呲杆';
   $('popDone').classList.toggle('hide',S.mode!=='quiz');
   $('ballPop').classList.remove('hide'); drawBall();
 }
