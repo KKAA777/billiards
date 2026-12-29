@@ -94,6 +94,11 @@ for(const zero of [false,true]){
      assert(T.judgeTask(tk,L,fk([],[]),p).ok,type+' 没碰挡路球应算做到');
      assert(!T.judgeTask(tk,L,fk([2],[]),p).ok,type+' 白球碰挡路球不该算');
      assert(!T.judgeTask(tk,L,fk([],[2]),p).ok,type+' 目标球碰挡路球不该算'); } }
+ // 碰完球越走越远：不说区域在左边还是右边；画线的停区题说"没停过线"
+ { const L={cue:{x:1,y:0.6},obj:{x:1.5,y:0.6},others:[]}, away={impact:true,objIn:true,cueIn:false,cuePath:[{x:1.4,y:0.6,mark:'impact'},{x:1.3,y:0.6},{x:1.2,y:0.6},{x:1.1,y:0.6},{x:1.0,y:0.6},{x:0.9,y:0.6}],cueEnd:{x:0.9,y:0.6},cueTouched:[],objTouched:[],othersEnd:[]};
+   const j1=T.judgeTask({type:'stop',region:{kind:'circle',x:1.8,y:0.3,r:0.1}},L,away,p); assert(!j1.ok&&/越来越远/.test(j1.msg)&&!/[左右]边/.test(j1.msg),'越走越远不该说左右：'+j1.msg);
+   const j2=T.judgeTask({type:'touch',region:{kind:'circle',x:1.8,y:0.3,r:0.1}},L,away,p); assert(!j2.ok&&/越来越远/.test(j2.msg),'碰圈越走越远：'+j2.msg);
+   const j3=T.judgeTask({type:'stop',region:{kind:'half',ax:1.6,ay:0,nx:1,ny:0}},L,away,p); assert(!j3.ok&&/没停过线，还差约/.test(j3.msg),'画线题：'+j3.msg); }
  // 下一颗球切角太大（超过 60 度）的停区题不过检查
  const st=T.fromBank(bank.find(e=>e.next),p), bad=JSON.parse(JSON.stringify(st)); bad.next={x:st.layout.obj.x,y:0.05,pocket:1};
  if(F.cutAngle({cue:F.shoot(st.layout,F.pockets(p)[st.pocket],st.ans.tip,st.ans.v,p).cueEnd,obj:bad.next},F.pockets(p)[1],p)>60) assert(!T.verifyTask(bad,p).ok,'下一颗切角过大也过了检查');

@@ -384,7 +384,10 @@ function judgeTask(task, layout, r, p) {
     const n = nearestOnPath(pts, q => regionOut(g, q));
     if (n.d <= 0) { let last = 0; for (let i = 0; i < pts.length; i++) if (regionOut(g, pts[i]) <= 0) last = i; let L = 0; for (let i = last + 1; i < pts.length; i++) L += hyp(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
       return { ok: false, msg: '白球路线经过了区域，但没停住，多走了约 ' + cm(L) }; }
+    if (g.kind === 'half') return { ok: false, msg: '白球没停过线，还差约 ' + cm(out) };
     if (n.k >= pts.length - 2) return { ok: false, msg: '白球停早了，离区域还差约 ' + cm(out) };
+    // 离区域最近的点就是碰球的地方：碰完以后越走越远，说左右没有意义
+    if (n.k <= 2) return { ok: false, msg: '白球走的方向离区域越来越远，碰球时离区域约 ' + cm(n.d) };
     const c = regionCenter(g, p), t = travelDir(pts, n.k);
     return { ok: false, msg: '白球路线偏了，离区域最近还差约 ' + cm(n.d) + '，区域在路线' + sideWord(t, { x: c.x - pts[n.k].x, y: c.y - pts[n.k].y }) + '边' };
   }
@@ -393,7 +396,8 @@ function judgeTask(task, layout, r, p) {
     const g = task.region, n = nearestOnPath(pts, q => regionOut(g, q)), nm = g.kind === 'circle' ? '圈' : g.kind === 'rect' ? '方块' : '线';
     if (n.d <= 0) return { ok: true, msg: g.kind === 'half' ? '白球过了线' : '白球经过了' + nm };
     const c = regionCenter(g, p), t = travelDir(pts, n.k);
-    if (g.kind === 'half') return { ok: false, msg: '白球没过线，离线最近还差约 ' + cm(n.d) };
+    if (g.kind === 'half') return { ok: false, msg: '白球没过线，还差约 ' + cm(n.d) };
+    if (n.k <= 2) return { ok: false, msg: '白球走的方向离' + nm + '越来越远，碰球时离' + nm + '约 ' + cm(n.d) };
     return { ok: false, msg: '白球路线离' + nm + '最近还差约 ' + cm(n.d) + '，' + nm + '在路线' + sideWord(t, { x: c.x - pts[n.k].x, y: c.y - pts[n.k].y }) + '边' };
   }
   if (task.type === 'pot') return { ok: true, msg: '目标球进了' };
@@ -404,6 +408,7 @@ function judgeTask(task, layout, r, p) {
   const away = moved.map(m => m > 2 * p.R), many = others.length > 1;
   if (!tk.some(Boolean)) {
     let best = { d: Infinity, k: 0, o: others[0] }; for (const o of others) { const n = nearestOnPath(pts, q => hyp(q.x - o.x, q.y - o.y)); if (n.d < best.d) best = { d: n.d, k: n.k, o }; }
+    if (best.k <= 2) return { ok: false, msg: '白球没碰到库边的球，白球走的方向离球越来越远' };
     const t = travelDir(pts, best.k);
     return { ok: false, msg: '白球没碰到库边的球，离球最近还差约 ' + cm(best.d - 2 * p.R) + '，球在路线' + sideWord(t, { x: best.o.x - pts[best.k].x, y: best.o.y - pts[best.k].y }) + '边' };
   }
