@@ -21,7 +21,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
 .seg button{background:none;border:0;color:var(--mute);padding:6px 10px;font:inherit;font-size:14px}
 .seg button.on{background:#244039;color:var(--text)}
-.chip{background:none;border:1px solid var(--line);color:var(--mute);border-radius:9px;padding:6px 10px;font:inherit;font-size:14px}
+.chip{background:none;border:1px solid var(--line);color:var(--mute);border-radius:9px;padding:6px 10px;font:inherit;font-size:14px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .chip.on{border-color:#5f8f82;color:var(--text);background:#1e3631}
 canvas{display:block;margin:0 auto;touch-action:none;border-radius:10px}
 .info{min-height:20px;font-size:13px;color:var(--mute);text-align:center}
@@ -98,9 +98,9 @@ dialog .close{float:right}
   <button class="chip close" id="helpClose">关闭</button>
   <h3>怎么用</h3>
   <p><b>视角：</b>镜头始终在白球后面，朝球杆指的方向看。在台面上上下拖动调镜头高度，最高是正上方往下看，画面仍然是出杆方向朝上。镜头放低时左上角有一张俯视小图；球滚到画面外时小图会放大。黄圈是目标袋。</p>
-  <p><b>瞄准要很细：</b>翻袋的瞄准只容得下约 0.3° 到 0.6° 的误差（中式八球袋口窄），所以这一页的瞄准分得很细，程序不帮你瞄。三种办法可以一起用：点台面上一点或点目标球，球杆就对准那一点；在台面上左右拖动，球杆慢慢转（每移 1 像素转 0.05°）；点下面的“◀ 0.05°”“0.05° ▶”，每点一下转 0.05°，按住不放会连续转。开题时球杆对准目标球正中（打满球），要打多厚自己转。</p>
+  <p><b>瞄准要很细：</b>翻袋的瞄准只容得下约 0.3° 到 0.6° 的误差（中式八球袋口窄），所以这一页的瞄准分得很细，程序不帮你瞄。三种办法可以一起用：点台面上一点或点目标球，球杆就对准那一点；在台面上左右拖动，球杆慢慢转（每移 1 像素转 0.05°）；点下面的“◀ 0.05°”“0.05° ▶”，每点一下转 0.05°，按住不放会连续转。开题时球杆从目标球正中转开约 3 度（不是答案），要打多厚自己转；练习时上面会写球杆从目标球正中往左或往右转了几度，重打时保留。</p>
   <p><b>出杆：</b>点白球放大，点击球位置；右边的力度条上下拖，放开就出杆。球全部停下以后路线留在台面上：红色粗线是目标球，细线是白球；目标球每次碰库的地方按正对的颗星标出来。点右上角“重放”再看一遍，点一下台面回到出杆前。摆球看里按住白球或目标球可以拖动摆位置，“目标袋”换袋。</p>
-  <p><b>没进时说什么：</b>程序会说目标球离目标袋的袋口中心还差多少厘米、偏到了哪一边（中袋说偏向哪一头的角袋，角袋说偏到长库那边还是短库那边），也会说力度不够停在半路、进了别的袋、没吃库就直接进了、碰到袋角没进。差几厘米、每次偏同一边，多半是瞄准差一点；差几十厘米，多半是翻袋的线路想错了。</p>
+  <p><b>没进时说什么：</b>程序会说目标球离目标袋的袋口中心还差多少厘米、偏到了哪一边（中袋说偏向哪一头的角袋，角袋说偏到长库那边还是短库那边），也会说力度不够停在半路、进了别的袋、没吃库就直接进了、碰到袋角没进。目标球还没到袋口就先撞到了别的库时，会说撞在哪条库、离袋口多远（距离只量到下一次碰库为止）。白球又碰到目标球、把它撞偏了，会直接说出来，这时不是瞄准偏，是白球没让开，要换力度或击点。题目里紫色的是挡路的球，白球或目标球碰到它就算没做到，进袋也不算。进袋前最后擦到组成袋口的库（离袋口中心不到 10 厘米）不算吃一库，会写成“进袋前擦到袋口边的库”。差几厘米、每次偏同一边，多半是瞄准差一点；差几十厘米，多半是翻袋的线路想错了。</p>
   <h3>镜像点</h3>
   <p>最常用的翻袋想法：把目标袋“照镜子”翻到库的外面，目标球对着这个镜像点走，碰库以后就朝目标袋去（入射角等于反射角）。注意镜子是球心碰库的那条线，在库边鼻子往里一个球半径的地方。按“镜像点”后，台上画出镜像点、碰库点和线路，旁边写碰库点在第几颗星。</p>
   <p>真实的球不会正好按镜像走：力度、厚薄（薄打时目标球会带上旋转）、白球加塞传过去的旋转、库边的软硬都会让它偏。这一页的路线是按真实的物理算的，打一杆就能看出它和镜像线差多少、往哪边差，这正是要练的判断。</p>
@@ -241,14 +241,18 @@ function curPocket(){ return S.mode==='quiz'?(S.prac&&S.prac.t?S.prac.t.pocket:-
 // 镜像点（只在摆球看里）：把目标袋按“球心碰库的那条线”（库边鼻子往里一个球半径）翻到库外，
 // 目标球对着镜像点走，碰库点就在连线和那条线的交点上。入射角等于反射角，是最简单的几何算法；真实的球会偏，偏多少看下面的路线
 function mirrorNow(){ if(S.mode!=='free'||!S.mirror||!S.layout.obj)return null; const k=PK[S.pocket], o=S.layout.obj, R=P.R, W=P.W, H=P.H;
-  // 挑一条库：不挨着目标袋的库里，镜像线最先碰到的那条（通常就是正对的长库或另一头的短库）
-  let best=null;
+  // 挑一条库：不挨着目标袋的库里，镜像线最先碰到的那条（通常就是正对的长库或另一头的短库）。
+  // 中袋：进袋方向离袋口正中（垂直于长库）超过 65 度的线基本进不去，不要；能用对面长库时优先用对面长库
+  let best=null, opp=null;
   for(const rl of [0,1,2,3]){ const adj=(rl===0&&k.y===0)||(rl===2&&k.y===H)||(rl===1&&k.x===W)||(rl===3&&k.x===0); if(adj)continue;
     const horiz=rl===0||rl===2, c=rl===0?R:rl===2?H-R:rl===1?W-R:R, m=horiz?{x:k.aim.x,y:2*c-k.aim.y}:{x:2*c-k.aim.x,y:k.aim.y};
     const dx=m.x-o.x, dy=m.y-o.y, t=horiz?(c-o.y)/dy:(c-o.x)/dx; if(!(t>0&&t<1))continue; const b={x:o.x+dx*t,y:o.y+dy*t};
-    if(b.x<R||b.x>W-R||b.y<R||b.y>H-R)continue; const L=Math.hypot(dx,dy); if(!best||L<best.L){ const at=(horiz?b.x:b.y)/D, lb=rl===0?{x:b.x,y:-BW-0.08}:rl===2?{x:b.x,y:H+BW+0.08}:rl===1?{x:W+BW+0.08,y:b.y}:{x:-BW-0.08,y:b.y};
+    if(b.x<R||b.x>W-R||b.y<R||b.y>H-R)continue; const L=Math.hypot(dx,dy);
+    if(k.kind==='side'){ const ex=k.aim.x-b.x, ey=k.aim.y-b.y, off=Math.acos(Math.min(1,Math.abs(ey)/Math.hypot(ex,ey)))*180/Math.PI; if(off>65)continue;
+      if(horiz){ const at=b.x/D, lb=rl===0?{x:b.x,y:-BW-0.08}:{x:b.x,y:H+BW+0.08}; opp={rail:rl,o,b,m,k:k.aim,L,at,lb}; } }
+    if(!best||L<best.L){ const at=(horiz?b.x:b.y)/D, lb=rl===0?{x:b.x,y:-BW-0.08}:rl===2?{x:b.x,y:H+BW+0.08}:rl===1?{x:W+BW+0.08,y:b.y}:{x:-BW-0.08,y:b.y};
       best={rail:rl,o,b,m,k:k.aim,L,at,lb}; } }
-  return best; }
+  return opp||best; }
 function draw3D(C){
   const {cw,ch}=view, W=P.W, H=P.H; ctx.clearRect(0,0,cw,ch);
   const bg=ctx.createLinearGradient(0,0,0,ch); bg.addColorStop(0,'#070b0a'); bg.addColorStop(1,'#141e1c'); ctx.fillStyle=bg; roundRect(ctx,0,0,cw,ch,10); ctx.fill();
@@ -404,13 +408,14 @@ const PN=T5.POCKET_NAME;
 // 摆球看里打完：目标球去了哪；没进就按目标袋说差多远、偏哪边
 function objWord(c){ if(!c.impact)return '白球没碰到目标球';
   const rd=T5.objReadings(c,P), rs=rd.length?'；目标球碰库点（正对的颗星）：'+rd.slice(0,4).map((q,i)=>(i+1)+'库 '+RAILW4[q.rail]+' <b>'+f1(q.at)+'</b>').join(' · '):'';
-  let m; if(c.objIn) m='目标球吃 <b>'+c.objRails+'</b> 库进了'+PN[c.objPocket]+(c.objPocket===S.pocket?'':'（目标袋是'+PN[S.pocket]+'）');
+  let m; if(c.objIn) m=T5.potWord(c,P).replace(/吃 (\d+) 库/,'吃 <b>$1</b> 库')+(c.objPocket===S.pocket?'':'（目标袋是'+PN[S.pocket]+'）');
   else m=T5.judgePot({type:'pot',pocket:S.pocket,bankRails:1},S.layout,c,P).msg;
   return m+(c.cueIn?'，<b style="color:#ff5c5c">白球落袋</b>':'')+rs; }
 function showInfo(){
   drawMini();
   let t='球杆指向 <b>'+aimWord()+'</b> 颗星';
   if(S.mode==='free') t+=' · 目标袋 '+PN[S.pocket];
+  else if(S.prac&&S.prac.t) t+=' · '+turnWord();
   const R=S.results;
   if(R&&!S.dirty&&R.sel){ const c=R.sel;
     if(!(S.anim&&S.anim.done)) t+='<br>'+tipName(S.tip)+' '+speedWord(R.v)+'，放开力度条出杆';
@@ -468,13 +473,15 @@ function recalc(andPlay){ clearTimeout(recalcTimer); showInfo(); recalcTimer=set
 const REVIEW=/[?&](review|selftest)/.test(location.search), PKEY='billiards.fandai.practice';
 S.prac={list:[],idx:0,t:null,tries:0,ref:false,res:null,loaded:false,done:new Set(),first:new Set(),tried:new Set(),seen:new Set(),only:null};
 function pracLoadProgress(){ try{ const o=JSON.parse(localStorage.getItem(PKEY)||'{}'); const pr=S.prac; pr.done=new Set(o.done||[]); pr.first=new Set(o.first||[]); pr.tried=new Set(o.tried||[]); pr.seen=new Set(o.seen||[]); pr.curId=o.cur||null; }catch(e){} }
+// 接着上次的题：上次那题被撤下了，就从它后面的下一题开始（题号按顺序比）
+function resumeIdx(){ const pr=S.prac, c=pr.curId; let i=pr.list.findIndex(t=>t.id===c); if(i<0&&c) i=pr.list.findIndex(t=>t.id>c); return Math.max(0,i); }
 function pracSave(){ const pr=S.prac; try{ localStorage.setItem(PKEY,JSON.stringify({cur:pr.t?pr.t.id:pr.curId,done:[...pr.done],first:[...pr.first],tried:[...pr.tried],seen:[...pr.seen]})); }catch(e){} }
 function pracStart(){ const pr=S.prac; pracLoadProgress(); toAim();
-  if(pr.loaded){ pracOpen(Math.max(0,pr.list.findIndex(t=>t.id===pr.curId))); return; }
+  if(pr.loaded){ pracOpen(resumeIdx()); return; }
   $('qtext').textContent='读取题目…';
   fetch('./tasks/fandai.json',{cache:'no-cache'}).then(r=>r.json()).then(js=>{
     pr.list=js.map(e=>T5.fromBank(e,P)).filter(t=>t.review.status==='passed'||(REVIEW&&t.review.status==='pending')); pr.loaded=true;
-    if(S.mode==='quiz') pracOpen(Math.max(0,pr.list.findIndex(t=>t.id===pr.curId))); })
+    if(S.mode==='quiz') pracOpen(resumeIdx()); })
    .catch(()=>{ if(S.mode==='quiz') $('qtext').textContent='题目没读到：联网后再点一次“练习”'; });
 }
 function pracOpen(i){ const pr=S.prac; pr.res=null; pr.ref=false; pr.tries=0;
@@ -482,9 +489,19 @@ function pracOpen(i){ const pr=S.prac; pr.res=null; pr.ref=false; pr.tries=0;
   if(i>=pr.list.length){ pracEnd(); return; }
   pr.idx=i; const t=pr.t=pr.list[i]; pr.curId=t.id; pracSave();
   S.layout={cue:{...t.layout.cue},obj:{...t.layout.obj},others:(t.layout.others||[]).map(o=>({...o}))}; S.tip={h:0,s:0}; S.big=null; S.note='';
-  aimAt(S.layout.obj); // 开题时球杆对准目标球正中（打满球），翻袋要打多厚自己转
+  S.ang=openAim(t); // 开题时球杆从目标球正中转开约 3 度（左右随题号换），要打多厚自己转
   $('qref').classList.remove('hide'); $('qnext').classList.remove('hide'); $('qretry').classList.add('hide'); $('qrestart').classList.add('hide'); $('qundone').classList.add('hide'); $('qnext').textContent='跳过';
   toAim(); S.dirty=true; recalc(false); pracText(); }
+// 开题的瞄准：从目标球正中转开约 3 度，题号单数往左、双数往右；按参考击点力度、或中杆 2.0 m/s 打这个瞄准会进的，换下一个角度
+function openAim(t){ const c=t.layout.cue, o=t.layout.obj, base=Math.atan2(o.y-c.y,o.x-c.x), num=+(String(t.id).match(/(\d+)\s*$/)||[0,0])[1], sg=num%2?1:-1;
+  const tries=[3,3.5,4,2.5,4.5,5].map(d=>sg*d).concat([3,3.5,4,2.5,4.5,5].map(d=>-sg*d));
+  for(const d of tries){ const a=base+d*Math.PI/180, dir={x:Math.cos(a),y:Math.sin(a)};
+    const hit=[[t.ans.tip,t.ans.v],[{h:0,s:0},2.0]].some(([tp,v])=>T5.judgeTask(t.task,t.layout,F.shootAim(t.layout,dir,tp,v,P),P).ok);
+    if(!hit) return a; }
+  return base+sg*3*Math.PI/180; }
+// 练习时说球杆从目标球正中往哪边转了几度（站在白球后面看）
+function turnWord(){ const c=S.layout.cue, o=S.layout.obj; if(!o)return ''; let d=(S.ang-Math.atan2(o.y-c.y,o.x-c.x))*180/Math.PI; while(d>180)d-=360; while(d<-180)d+=360;
+  return Math.abs(d)<0.025?'球杆正对目标球正中':'从目标球正中往'+(d>0?'左':'右')+'转了 <b>'+Math.abs(d).toFixed(2)+'</b> 度'; }
 function pracEnd(){ const pr=S.prac, n=pr.list.length, d=pr.list.filter(t=>pr.done.has(t.id)).length; pr.t=null;
   toAim(); S.dirty=true; recalc(false);
   $('qtext').innerHTML='<b>这一批做完了</b>：做到 '+d+'/'+n+' 题 <small>· 第一杆就做到 '+pr.list.filter(t=>pr.first.has(t.id)).length+' 题</small>'; $('qres').innerHTML='';
@@ -567,6 +584,8 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){ navigator.service
 if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const t0=performance.now(), probs=[];
   try{ for(let L=0;L<8;L++){ const cue={x:0.15+Math.random()*(P.W-0.3),y:0.15+Math.random()*(P.H-0.3)}; let obj; do{ obj={x:0.15+Math.random()*(P.W-0.3),y:0.15+Math.random()*(P.H-0.3)}; }while(Math.hypot(obj.x-cue.x,obj.y-cue.y)<0.15);
       S.layout={cue,obj,others:[]}; aimAt(obj); S.ang+=(Math.random()-0.5)*0.3; S.pocket=L%6; S.mirror=true;
+      // 中袋的镜像线：进袋方向离袋口正中不超过 65 度
+      { const mi=mirrorNow(), k=PK[S.pocket]; n++; if(mi&&k.kind==='side'){ const ex=mi.k.x-mi.b.x, ey=mi.k.y-mi.b.y; if(Math.acos(Math.abs(ey)/Math.hypot(ex,ey))*180/Math.PI>65.01){bad++;probs.push('中袋镜像线超过 65 度');} } }
       for(const u of [uOfV(0.6),0,1]){ S.u=u;
         for(const t of STD){ S.tip=stdTip(t.key); S.dirty=true; compute(); const r=S.results.sel; n++;
           if(!r.cuePath.length||r.cuePath.some(p=>!isFinite(p.x)||!isFinite(p.y))||(r.objPath||[]).some(p=>!isFinite(p.x)||!isFinite(p.y))){bad++;probs.push('轨迹');}
@@ -574,7 +593,12 @@ if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const 
       for(const cs of [0,0.157,0.5,1]){ S.camS=cs; draw(); const c=S.results.sel; S.anim={frames:c.frames,i:c.frames.length,t0:0,done:true}; draw(); S.anim=null; } }
     S.mirror=false; S.camS=0.157; S.tip={h:0,s:0}; S.u=0;
     let keep=null; try{ keep=localStorage.getItem(PKEY); }catch(e){} setMode('quiz'); const go=()=>{ if(!S.prac.loaded){ setTimeout(go,200); return; } let ok=0; const all=S.prac.list.length;
-      for(let i=0;i<all;i++){ pracOpen(i); const t=S.prac.t; S.tip={...t.ans.tip}; S.u=uOfV(t.ans.v); if(t.ans.aim)aimAt(t.ans.aim); S.dirty=true; compute(); n++; if(T5.judgeTask(t.task,S.layout,S.results.sel,P).ok)ok++; else {bad++;probs.push(t.id);} }
+      for(let i=0;i<all;i++){ pracOpen(i); const t=S.prac.t;
+        // 开题的瞄准从目标球正中转开 2.5 到 5 度，而且按参考击点力度或中杆 2.0 都打不进
+        const c0=t.layout.cue, o0=t.layout.obj; let dd=(S.ang-Math.atan2(o0.y-c0.y,o0.x-c0.x))*180/Math.PI; while(dd>180)dd-=360; while(dd<-180)dd+=360; n++;
+        const od={x:Math.cos(S.ang),y:Math.sin(S.ang)}; if(Math.abs(dd)<2.4||Math.abs(dd)>5.1||[[t.ans.tip,t.ans.v],[{h:0,s:0},2.0]].some(([tp,v])=>T5.judgeTask(t.task,t.layout,F.shootAim(t.layout,od,tp,v,P),P).ok)){bad++;probs.push(t.id+' 开题瞄准');}
+        n++; if(!/转了 <b>\d+\.\d\d<\/b> 度/.test(turnWord())){bad++;probs.push(t.id+' 转了几度');}
+        S.tip={...t.ans.tip}; S.u=uOfV(t.ans.v); if(t.ans.aim)aimAt(t.ans.aim); S.dirty=true; compute(); n++; if(T5.judgeTask(t.task,S.layout,S.results.sel,P).ok)ok++; else {bad++;probs.push(t.id);} }
       try{ if(keep===null)localStorage.removeItem(PKEY); else localStorage.setItem(PKEY,keep); }catch(e){} pracLoadProgress(); setMode('free'); openBall(); drawBall(); closeBall();
       S.note='<b style="color:#3ddc84">自检完成</b>：'+n+' 项，有问题 '+bad+' 项'+(probs.length?'（'+probs.slice(0,3).join('；')+'）':'')+'；题目参考打法进了 '+ok+'/'+all+'，用时 '+((performance.now()-t0)/1000).toFixed(1)+' 秒'; showInfo(); };
     setTimeout(go,300);

@@ -21,7 +21,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
 .seg button{background:none;border:0;color:var(--mute);padding:6px 10px;font:inherit;font-size:14px}
 .seg button.on{background:#244039;color:var(--text)}
-.chip{background:none;border:1px solid var(--line);color:var(--mute);border-radius:9px;padding:6px 10px;font:inherit;font-size:14px}
+.chip{background:none;border:1px solid var(--line);color:var(--mute);border-radius:9px;padding:6px 10px;font:inherit;font-size:14px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .chip.on{border-color:#5f8f82;color:var(--text);background:#1e3631}
 canvas{display:block;margin:0 auto;touch-action:none;border-radius:10px}
 .info{min-height:20px;font-size:13px;color:var(--mute);text-align:center}
@@ -487,13 +487,15 @@ function recalc(andPlay){ clearTimeout(recalcTimer); showInfo(); recalcTimer=set
 const F2=globalThis.FenliTasks, REVIEW=/[?&]review/.test(location.search), PKEY='billiards.fenli.practice';
 S.prac={list:[],idx:0,t:null,tries:0,ref:false,res:null,loaded:false,done:new Set(),first:new Set(),tried:new Set(),seen:new Set(),only:null};
 function pracLoadProgress(){ try{ const o=JSON.parse(localStorage.getItem(PKEY)||'{}'); S.prac.done=new Set(o.done||[]); S.prac.first=new Set(o.first||[]); S.prac.tried=new Set(o.tried||[]); S.prac.seen=new Set(o.seen||[]); S.prac.curId=o.cur||null; }catch(e){} }
+// 接着上次的题：上次那题被撤下了，就从它后面的下一题开始（题号按顺序比）
+function resumeIdx(){ const pr=S.prac, c=pr.curId; let i=pr.list.findIndex(t=>t.id===c); if(i<0&&c) i=pr.list.findIndex(t=>t.id>c); return Math.max(0,i); }
 function pracSave(){ try{ localStorage.setItem(PKEY,JSON.stringify({cur:S.prac.t?S.prac.t.id:S.prac.curId,done:[...S.prac.done],first:[...S.prac.first],tried:[...S.prac.tried],seen:[...S.prac.seen]})); }catch(e){} }
 function pracStart(){ const pr=S.prac; pracLoadProgress(); toAim();
-  if(pr.loaded){ pracOpen(Math.max(0,pr.list.findIndex(t=>t.id===pr.curId))); return; }
+  if(pr.loaded){ pracOpen(resumeIdx()); return; }
   $('qtext').textContent='读取题目…';
   fetch('./tasks/fenli.json',{cache:'no-cache'}).then(r=>r.json()).then(js=>{
     pr.list=js.map(e=>F2.fromBank(e,P)).filter(t=>t.review.status==='passed'||(REVIEW&&t.review.status==='pending')); pr.loaded=true;
-    if(S.mode==='quiz') pracOpen(Math.max(0,pr.list.findIndex(t=>t.id===pr.curId))); })
+    if(S.mode==='quiz') pracOpen(resumeIdx()); })
    .catch(()=>{ if(S.mode==='quiz') $('qtext').textContent='题目没读到：联网后再点一次“练习”'; });
 }
 function pracOpen(i){ const pr=S.prac; pr.res=null; pr.ref=false; pr.tries=0;

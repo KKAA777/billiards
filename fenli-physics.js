@@ -208,7 +208,7 @@ function simulate(layout, shot, p, opts) {
   strike(cb, shot.dir, shot.speed, shot.tip, p);
   const tMax = opts.tMax || (p.muS === 0 ? 3.0 : 25);
   const cuePath = [{ x: cb.x, y: cb.y }], objPath = ob ? [{ x: ob.x, y: ob.y }] : [], otherPaths = balls.slice(2).map(b => [{ x: b.x, y: b.y }]), frames = [];
-  let t = 0, impact = null, firstHit = null, lastRec = 0, lastFrame = -1, rollAt = null;
+  let t = 0, impact = null, recontact = null, firstHit = null, lastRec = 0, lastFrame = -1, rollAt = null;
   const cueTouched = new Set(), objTouched = new Set();
   const live = balls.map((b, i) => b ? i : -1).filter(i => i >= 0);
   for (let i = 0; t < tMax; i++) {
@@ -242,6 +242,8 @@ function simulate(layout, shot, p, opts) {
           firstHit = { ball: live[ib], x: cb.x, y: cb.y, t, rails: cb.rails };
           if (opts.untilFirstHit) return { firstHit, cueRailHits: cb.log };
         }
+        // 白球第二次碰到目标球（二次碰）：记下第一次，和那时目标球已经吃了几库
+        if (B === ob && impact && !recontact && t - impact.t > 0.02) recontact = { x: cb.x, y: cb.y, t, objRails: ob.rails, obj: { x: ob.x, y: ob.y } };
         if (B === ob && !impact) {
           impact = { x: cb.x, y: cb.y, t, objDir: Math.atan2(ob.vy, ob.vx), obj: { x: ob.x, y: ob.y }, n: { x: hit.nx, y: hit.ny }, cueV: { x: cb.vx, y: cb.vy }, rails: cb.rails };
           if (rec) { cuePath.push({ x: cb.x, y: cb.y, mark: 'impact' }); }
@@ -275,7 +277,7 @@ function simulate(layout, shot, p, opts) {
     if (cb.on) cuePath.push({ x: cb.x, y: cb.y }); if (ob && ob.on) objPath.push({ x: ob.x, y: ob.y });
     for (let k = 2; k < balls.length; k++) if (balls[k].on) otherPaths[k - 2].push({ x: balls[k].x, y: balls[k].y }); }
   return {
-    impact, firstHit, cuePath, objPath, otherPaths, frames, rollAt,
+    impact, recontact, firstHit, cuePath, objPath, otherPaths, frames, rollAt,
     cueEnd: { x: cb.x, y: cb.y }, cueIn: !cb.on, cuePocket: cb.pocket,
     objIn: ob ? !ob.on : false, objPocket: ob ? ob.pocket : -1, objEnd: ob ? { x: ob.x, y: ob.y } : null,
     cueRails: cb.rails, objRails: ob ? ob.rails : 0, cueRailHits: cb.log, objRailHits: ob ? ob.log : null,
@@ -389,12 +391,31 @@ function objReadings(r, p) {
   // 目标球每次碰库的点，按正对的颗星读（翻袋习惯看碰库点）
   return (r.objRailHits || []).map(h => ({ rail: h.rail, at: (h.rail === 0 || h.rail === 2 ? h.x : h.y) / DIAMOND, x: h.x, y: h.y }));
 }
+// 目标球进袋前最后一次碰库，离进的那个袋口中心不到约 10 厘米、而且是组成这个袋口的库：
+// 这是擦到袋口边的库，不算吃库数。10 厘米是按题目里的擦袋口（离袋口中心 3 到 6 厘米）估的；随机球位里这类碰库的距离是连续的，没有明显的分界
+const MOUTH_GRAZE = 0.10;
+function potRails(r, p) {
+  const n = r.objRails || 0, hits = r.objRailHits || [];
+  if (!r.objIn || !hits.length) return { rails: n, graze: false };
+  const k = pockets(p)[r.objPocket], l = hits[hits.length - 1];
+  const adj = k.kind === 'side' ? l.rail === (k.y > 0 ? 2 : 0) : l.rail === (k.y > 0 ? 2 : 0) || l.rail === (k.x > 0 ? 1 : 3);
+  const graze = adj && hyp(l.x - k.aim.x, l.y - k.aim.y) < MOUTH_GRAZE;
+  return { rails: graze ? n - 1 : n, graze };
+}
+function potWord(r, p) { const g = potRails(r, p); return (g.rails ? '目标球吃 ' + g.rails + ' 库' + (g.graze ? '，进袋前擦到袋口边的库，' : '') : g.graze ? '目标球擦到袋口边的库，' : '目标球') + '进了' + POCKET_NAME[r.objPocket]; }
 function judgePot(task, layout, r, p) {
   const pks = pockets(p), k = pks[task.pocket], need = task.bankRails || 0, d = r.dir || { x: 1, y: 0 };
+  // 挡路的球（role 为 block）：白球或目标球碰到它就算没做到，并说是哪颗球碰到的
+  const roles = task.roles || [], blk = roles.map((ro, i) => ro === 'block' ? i + 2 : -1).filter(i => i >= 0);
+  const bname = b => blk.length > 1 ? '挡路的第 ' + (blk.indexOf(b) + 1) + ' 颗球' : '挡路的球';
+  if (r.firstHit && r.firstHit.ball !== 1) return { ok: false, msg: blk.includes(r.firstHit.ball) ? '白球先碰到了' + bname(r.firstHit.ball) : '白球先碰到了别的球' };
   if (!r.impact) return { ok: false, msg: '白球没碰到目标球' };
-  if (r.firstHit && r.firstHit.ball !== 1) return { ok: false, msg: '白球先碰到了别的球' };
+  const bc = blk.find(b => (r.cueTouched || []).includes(b)), bo = blk.find(b => (r.objTouched || []).includes(b));
+  if (bo != null) return { ok: false, msg: '目标球碰到了' + bname(bo) + (r.objIn ? '，进袋也不算' : '') };
+  if (bc != null) return { ok: false, msg: '白球碰到了' + bname(bc) + (r.objIn ? '，目标球进袋也不算' : '') };
   const hits = r.objRailHits || [], into = r.objIn ? r.objPocket : -1;
-  if (into === task.pocket && r.objRails >= need) return r.cueIn ? { ok: false, msg: '目标球进了，但白球也落袋了' } : { ok: true, msg: need ? '目标球吃 ' + r.objRails + ' 库进了' + POCKET_NAME[into] : '目标球进了' };
+  const pr = potRails(r, p);
+  if (into === task.pocket && pr.rails >= need) return r.cueIn ? { ok: false, msg: '目标球进了，但白球也落袋了' } : { ok: true, msg: need ? potWord(r, p) : '目标球进了' };
   if (into === task.pocket) return { ok: false, msg: '目标球没吃库就直接进了' + POCKET_NAME[into] + '，这题要翻进去' };
   if (into >= 0) return { ok: false, msg: '目标球进了' + POCKET_NAME[into] + '，不是' + POCKET_NAME[task.pocket] };
   // 没进：从吃够库以后的路线里找离袋口最近的一点
@@ -402,9 +423,14 @@ function judgePot(task, layout, r, p) {
   if (need && hits.length < need) {
     if (!hits.length) return { ok: false, msg: '目标球没碰到库' + (r.objEnd ? '，停在离' + POCKET_NAME[task.pocket] + '约 ' + cm(hyp(r.objEnd.x - k.aim.x, r.objEnd.y - k.aim.y)) : '') };
   }
+  // 白球又碰到了目标球：在目标球走完要吃的库、到袋口以前碰的，就是被撞偏的
+  if (r.recontact && r.recontact.objRails <= need) return { ok: false, msg: '白球又碰到了目标球，把它撞偏了', recontact: true };
+  const idxOf = h => { let bd = Infinity, at = 0; pts.forEach((q, j) => { const dd = hyp(q.x - h.x, q.y - h.y); if (dd < bd) { bd = dd; at = j; } }); return at; };
   const h = need ? hits[need - 1] : null;
-  let from = 0; if (h) { let bd = Infinity; pts.forEach((q, j) => { const dd = hyp(q.x - h.x, q.y - h.y); if (dd < bd) { bd = dd; from = j; } }); }
-  const after = pts.slice(from); if (!after.length) return { ok: false, msg: '目标球没进' };
+  const from = h ? idxOf(h) : 0;
+  // 距离只量到下一次碰库为止：目标球先撞到别的库，就说撞在哪条库、离袋口多远
+  const nx = hits[need], to = nx ? idxOf(nx) + 1 : pts.length;
+  const after = pts.slice(from, Math.max(from + 1, to)); if (!after.length) return { ok: false, msg: '目标球没进' };
   const n = nearestOnPath(after, q => hyp(q.x - k.aim.x, q.y - k.aim.y)), q = after[n.k], dist = n.d;
   // 偏哪边：按球台说，不按画面左右（角袋常在站位身后，画面左右会说反）
   // 中袋：偏向哪一头的角袋；角袋：偏到长库那边还是短库那边
@@ -416,6 +442,12 @@ function judgePot(task, layout, r, p) {
     const nb = hits.slice(need).find(h => (h.rail === longR || h.rail === shortR) && hyp(h.x - k.x, h.y - k.y) < 2 * DIAMOND);
     side = POCKET_NAME[task.pocket] + '旁边的' + RN[nb ? nb.rail : rx > ry ? longR : shortR] + '那一边'; }
   const toward = (-ox * t.x - oy * t.y) / (hyp(ox, oy) || 1);
+  if (nx && n.k >= after.length - 3) {
+    // 离袋口最近的地方就是下一次碰库的地方：球还没到袋口就先撞到了库
+    if (k.kind === 'side') side = POCKET_NAME[task.pocket] + '往' + POCKET_NAME[k.y > 0 ? (nx.x < k.x ? 5 : 3) : (nx.x < k.x ? 0 : 2)] + '那一边';
+    else { const longR = k.y > 0 ? 2 : 0, shortR = k.x > 0 ? 1 : 3; if (nx.rail === longR || nx.rail === shortR) side = POCKET_NAME[task.pocket] + '旁边的' + RN[nx.rail] + '那一边'; }
+    return { ok: false, msg: '目标球偏到了' + side + '，先撞在' + RN[nx.rail] + '离' + POCKET_NAME[task.pocket] + '约 ' + cm(hyp(nx.x - k.aim.x, nx.y - k.aim.y)) + '的地方' };
+  }
   if (n.k >= after.length - 3 && dist > 0.03) return { ok: false, msg: toward > 0.7 ? '目标球力度不够，停在离' + POCKET_NAME[task.pocket] + '约 ' + cm(dist) + '的地方'
     : '目标球停在离' + POCKET_NAME[task.pocket] + '约 ' + cm(dist) + '的地方，走的方向也偏到了' + side };
   if (dist < (k.kind === 'side' ? p.sideMouth : p.cornerMouth) / 2) return { ok: false, msg: '目标球到了袋口，碰到袋角没进，偏到了' + side + '，离袋口中心约 ' + cm(dist) };
@@ -584,6 +616,6 @@ function verifyTask(t, p) {
       if (!(c <= NEXT_CUT)) return { ok: false, why: ['力度 ' + o.v.toFixed(2) + ' m/s、击点 (' + o.tip.h.toFixed(2) + ',' + o.tip.s.toFixed(2) + ') 时白球停的地方，下一颗进 ' + t.next.pocket + ' 号袋要切 ' + Math.round(c) + ' 度'] }; } }
   return { ok: true, why: [] };
 }
-root.FenliTasks = { regionOut, regionPoly, judgeTask, railAngles, variants, fromBank, verifyTask, DIAMOND, BW, railReadings, aimReading, corner5, judgePot, objReadings, POCKET_NAME };
+root.FenliTasks = { regionOut, regionPoly, judgeTask, railAngles, variants, fromBank, verifyTask, DIAMOND, BW, railReadings, aimReading, corner5, judgePot, potRails, potWord, objReadings, POCKET_NAME };
 root.FenliPhysics = { BASE, makeParams, pockets, tipOffset, railHit, stunTip, SPEED, speedOfU, uOfSpeed, zoneOf, simulate, ghostDir, cutAngle, solveAim, shoot, shootAim, clampTip, HEIGHTS, SIDES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

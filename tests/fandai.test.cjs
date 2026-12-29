@@ -15,10 +15,10 @@ for(const e of bank){ const t=T.fromBank(e,p);
   assert(r0.objRails>=(e.bankRails||0),e.id+' 没吃够库');
   // 瞄偏 1.5° 一定不进，而且说出离袋口多远
   for(const dg of [-1.5,1.5]){ const j=T.judgeTask(t.task,t.layout,shootAt(t,dg),p); assert(!j.ok,e.id+' 偏 '+dg+'° 还进了');
-    assert(/厘米|进了|没碰到/.test(j.msg),e.id+' 没说差多少：'+j.msg); }
+    assert(/厘米|进了|没碰到|又碰到了目标球/.test(j.msg),e.id+' 没说差多少：'+j.msg); }
   // 中袋题：往两边偏，说出的方向相反（偏向两头不同的角袋）
   if(F.pockets(p)[e.pocket].kind==='side'){ const a=T.judgeTask(t.task,t.layout,shootAt(t,-0.6),p).msg, b=T.judgeTask(t.task,t.layout,shootAt(t,0.6),p).msg;
-    const side=m=>(m.match(/往(.)(下|上)角袋/)||[])[1]; if(/往/.test(a)&&/往/.test(b)&&!/停在/.test(a+b)) assert.notEqual(side(a),side(b),e.id+' 两边偏说成同一边：'+a+' / '+b); }
+    const side=m=>(m.match(/往(.)(下|上)角袋/)||[])[1]; if(/往/.test(a)&&!/又碰/.test(a+b)&&/往/.test(b)&&!/停在/.test(a+b)) assert.notEqual(side(a),side(b),e.id+' 两边偏说成同一边：'+a+' / '+b); }
   // 力度只有一半：说力度不够或停在哪
   const jw=T.judgeTask(t.task,t.layout,shootAt(t,0,0.5),p); if(!jw.ok) assert(/停在|力度不够|厘米/.test(jw.msg),e.id+' 轻打的说法：'+jw.msg);
 }
@@ -26,10 +26,33 @@ for(const e of bank){ const t=T.fromBank(e,p);
 { const e=bank.find(x=>x.id==='fandai-105'); if(e){ const t=T.fromBank(e,p);
   const a=T.judgeTask(t.task,t.layout,shootAt(t,-0.6),p).msg, b=T.judgeTask(t.task,t.layout,shootAt(t,0.6),p).msg;
   assert(/长库/.test(a)&&/短库/.test(b),'角袋两边：'+a+' / '+b); } }
+// 审查的例子：fandai-110 往右偏 1 度先撞在左短库离袋口约 55 厘米；fandai-101 偏 0.4、0.6、1 度是二次碰
+{ const t=T.fromBank(bank.find(x=>x.id==='fandai-110'),p), m=T.judgeTask(t.task,t.layout,shootAt(t,-1),p).msg, n=+((m.match(/约 (\d+) 厘米/)||[])[1]);
+  assert(/先撞在左短库/.test(m)&&n>=45&&n<=65,'fandai-110 右偏 1 度：'+m);
+  const t1=T.fromBank(bank.find(x=>x.id==='fandai-101'),p);
+  for(const dg of [0.4,0.6,1]){ const sgn=[-1,1].map(s=>T.judgeTask(t1.task,t1.layout,shootAt(t1,s*dg),p).msg); assert(sgn.some(x=>/白球又碰到了目标球，把它撞偏了/.test(x)),'fandai-101 偏 '+dg+' 度：'+sgn.join(' / ')); } }
 // 进错袋、没吃库直接进
 { const L={cue:{x:1.0,y:0.3},obj:{x:1.27,y:0.3},others:[]}, task={type:'pot',pocket:4,bankRails:1};
   const r=F.shootAim(L,{x:1,y:0},{h:0,s:0},1.5,p); const j=T.judgeTask(task,L,r,p);
   assert(!j.ok); assert(/进了右下角袋|没碰到库|厘米/.test(j.msg),j.msg);
   const L2={cue:{x:1.27,y:0.9},obj:{x:1.27,y:1.1},others:[]}, r2=F.shootAim(L2,{x:0,y:1},{h:0,s:0},1.5,p), j2=T.judgeTask({type:'pot',pocket:4,bankRails:1},L2,r2,p);
   assert(!j2.ok&&/没吃库就直接进了/.test(j2.msg),'直接进中袋：'+j2.msg); }
+// 进袋前擦到袋口边的库不算吃库：104、109、110 的参考打法写成吃 1 库
+for(const id of ['fandai-104','fandai-109','fandai-110']){ const t=T.fromBank(bank.find(x=>x.id===id),p), r=shootAt(t,0), j=T.judgeTask(t.task,t.layout,r,p);
+  assert(j.ok&&/吃 1 库，进袋前擦到袋口边的库/.test(j.msg),id+'：'+j.msg); assert.equal(r.objRails,2); assert.deepEqual(T.potRails(r,p),{rails:1,graze:true}); }
+for(const id of ['fandai-101','fandai-105']){ const t=T.fromBank(bank.find(x=>x.id===id),p), j=T.judgeTask(t.task,t.layout,shootAt(t,0),p); assert(j.ok&&/吃 1 库进了/.test(j.msg)&&!/擦/.test(j.msg),id+'：'+j.msg); }
+// 随机球位：算成擦袋口的碰库都在离袋口中心 10 厘米以内，而且是组成那个袋口的库
+{ let seed=11; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647, PK=F.pockets(p); let g=0,n=0;
+  for(let i=0;i<6000&&n<500;i++){ const pt=()=>({x:0.1+rnd()*2.34,y:0.1+rnd()*1.07}), cue=pt(), obj=pt(); if(Math.hypot(cue.x-obj.x,cue.y-obj.y)<0.1)continue;
+    const th=Math.atan2(obj.y-cue.y,obj.x-cue.x)+(rnd()-0.5)*1.5, r=F.shootAim({cue,obj,others:[]},{x:Math.cos(th),y:Math.sin(th)},{h:0,s:0},0.8+rnd()*3,p);
+    if(!r.objIn||!r.objRails)continue; n++; const pr=T.potRails(r,p); if(!pr.graze)continue; g++; const k=PK[r.objPocket], l=r.objRailHits[r.objRailHits.length-1];
+    assert(Math.hypot(l.x-k.aim.x,l.y-k.aim.y)<0.10); assert.equal(pr.rails,r.objRails-1); }
+  assert(n>20&&g>0,'随机进袋 '+n+' 次，擦袋口 '+g+' 次'); }
+// 挡路的球：白球或目标球碰到它就算没做到，进袋也不算，并说是哪颗球碰到的
+{ const t=T.fromBank(bank.find(x=>x.id==='fandai-105'),p), r0=shootAt(t,0), op=r0.objPath, mid=op[Math.floor(op.length*0.75)];
+  const L={...t.layout,others:[{x:mid.x,y:mid.y}]}, task={...t.task,roles:['block']}, c=t.layout.cue, a=t.ans.aim, th=Math.atan2(a.y-c.y,a.x-c.x);
+  const r=F.shootAim(L,{x:Math.cos(th),y:Math.sin(th)},t.ans.tip,t.ans.v,p), j=T.judgeTask(task,L,r,p); assert(!j.ok&&/目标球碰到了挡路的球/.test(j.msg),'目标球碰挡球：'+j.msg);
+  const task2={...t.task,roles:['free']}; const j2=T.judgeTask(task2,L,r,p); assert(!/挡路/.test(j2.msg),'普通的球不该说挡路：'+j2.msg);
+  const cp=r0.cuePath, cm=cp[Math.floor(cp.length*0.6)], L3={...t.layout,others:[{x:cm.x,y:cm.y}]}, r3=F.shootAim(L3,{x:Math.cos(th),y:Math.sin(th)},t.ans.tip,t.ans.v,p), j3=T.judgeTask({...t.task,roles:['block']},L3,r3,p);
+  assert(!j3.ok&&/白球(先)?碰到了挡路的球/.test(j3.msg),'白球碰挡球：'+j3.msg+(r3.objIn?'（目标球进了）':'')); }
 console.log('Bank page PASS: '+bank.length+' tasks, miss distance and side, wrong pocket, no-bank pot');
