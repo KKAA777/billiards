@@ -345,7 +345,7 @@ function showInfo(){
   const pk=PK[S.pocket], g=F.ghostDir(S.layout,pk,P), cutA=F.cutAngle(S.layout,pk,P);
   let t='切角 <b>'+Math.round(cutA)+'°</b> · 到目标球 <b>'+g.dist.toFixed(2)+' m</b>';
   if(S.results&&!S.dirty){ const sp=S.results.sp; t+=' · 中力 <b>'+fmt(sp.medium)+' m/s</b>'; if(sp.capped)t+='（这么远中杆要 '+fmt(sp.raw)+' m/s 才能 90° 分离，按 5 m/s 封顶）';
-    if(S.mode==='free'&&S.results.sel){ const c=S.results.sel; t+='<br>'+tipName(S.tip)+' '+fmt(S.results.v)+' m/s'+(S.view==='aim'?'，放开力度条出杆':'：'+(c.cueIn?'<b style="color:#ff5c5c">白球洗袋</b>':'白球吃 <b>'+c.cueRails+'</b> 库后停下')); } }
+    if(S.mode==='free'&&S.results.sel){ const c=S.results.sel; t+='<br>'+tipName(S.tip)+' '+fmt(S.results.v)+' m/s'+(S.view==='aim'?'，放开力度条出杆':'：'+(c.cueIn?'<b style="color:#ff5c5c">白球洗袋</b>':(S.zero?'3 秒内白球吃 <b>'+c.cueRails+'</b> 库':'白球吃 <b>'+c.cueRails+'</b> 库后停下'))); } }
   else if(S.mode==='free'&&barDrag){ const sp=presets(); t+='<br>'+tipName(S.tip)+' '+fmt(curSpeed(sp))+' m/s，放开出杆'; }
   else if(S.dirty&&!drag) t+='<br>计算中…';
   if(S.zero)t+='<br>台泥摩擦为 0：白球不会停，只画 3 秒';
