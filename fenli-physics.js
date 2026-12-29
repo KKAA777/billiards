@@ -474,6 +474,7 @@ function judgeHit(task, layout, r, p) {
   const all = layout.others || [], roles = task.roles || all.map(() => 'free'), need = task.railsMin || 1, o = layout.obj, pts = r.cuePath;
   if (r.firstHit && r.firstHit.ball >= 2) return { ok: false, msg: roles[r.firstHit.ball - 2] === 'block' ? '白球碰到了挡路的球' : '白球先碰到了别的球' };
   if (!r.firstHit) {
+    if (r.cueIn) return { ok: false, msg: '白球落进了' + POCKET_NAME[r.cuePocket] + '，没碰到目标球' };
     const n = nearestOnPath(pts, q => hyp(q.x - o.x, q.y - o.y)), t = travelDir(pts, n.k);
     return { ok: false, msg: '白球没碰到目标球，离球最近还差约 ' + cm(n.d - 2 * p.R) + '，球在路线' + sideWord(t, { x: o.x - pts[n.k].x, y: o.y - pts[n.k].y }) + '边' };
   }
