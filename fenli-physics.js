@@ -737,40 +737,53 @@ function teachStart(layout, pocket, region, p) {
     return eb !== null && Math.abs(eb) < 0.002 ? b : null; }
   const potted = r => !!(r.impact && (!r.firstHit || r.firstHit.ball === 1) && r.objIn && r.objPocket === pocket.id && !r.cueIn && r.maxVn <= p.modelVn);
   function run(tip, v, th0) { const th = aim(v, tip, th0); if (th == null) return null; const r = simulate(layout, { dir: dirOf(th), speed: v, tip }, p, {}); r.th = th; return r; }
-  function evalPt(ih, is, iv) { const key = ih + ',' + is + ',' + iv; if (memo.has(key)) return memo.get(key);
-    const h = -0.5 + ih * 0.05, s = SIDE[is]; let res;
+  const objOk = r => !!(r.impact && (!r.firstHit || r.firstHit.ball === 1) && r.objIn && r.objPocket === pocket.id);
+  // 一个格点：ih 是击点高低（h = −0.5 + ih × 0.05，细查不加塞时 ih 可以是半格），is 是左右塞档，iv 是力度档
+  function evalAt(key, lk, h, s, ih, is, iv) { if (memo.has(key)) return memo.get(key); let res;
     if (hyp(h, s) > p.tipMax + 1e-9) res = { bad: true };
-    else { const v = 0.3 * Math.pow(1.05, iv), tip = { h, s }, lk = ih + ',' + is, r = run(tip, v, lastTh.has(lk) ? lastTh.get(lk) : base);
+    else { const v = 0.3 * Math.pow(1.05, iv), tip = { h, s }, r = run(tip, v, lastTh.has(lk) ? lastTh.get(lk) : base);
       if (!r) res = { ok: false, d: Infinity };
-      else { lastTh.set(lk, r.th); const pot = potted(r), d = pot ? regionOut(region, r.cueEnd) : Infinity; res = { ok: pot && d <= 0, pot, d, th: r.th, tip, v, ih, is, iv }; } }
+      else { lastTh.set(lk, r.th); const pot = potted(r), d = pot ? regionOut(region, r.cueEnd) : Infinity; res = { ok: pot && d <= 0, pot, ob: objOk(r), d, th: r.th, tip, v, ih, is, iv }; } }
     memo.set(key, res); return res; }
+  const evalPt = (ih, is, iv) => evalAt(ih + ',' + is + ',' + iv, ih + ',' + is, -0.5 + ih * 0.05, SIDE[is], ih, is, iv);
+  const evalFine = (f, iv) => evalAt('f' + f + ',' + iv, 'f' + f, -0.5 + f * 0.025, 0, f / 2, 2, iv);
   const coarse = []; for (const ih of [1, 4, 7, 10, 13, 16, 19]) for (let is = 0; is < 5; is++) for (let iv = 0; iv < NV; iv += 3) if (hyp(-0.5 + ih * 0.05, SIDE[is]) <= p.tipMax + 1e-9) coarse.push([ih, is, iv]);
-  const T = { progress: 0, out: null }; let phase = 0, ci = 0; const q = [], seen = new Set(); let groups = null, gi = 0;
-  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const T = { progress: 0, out: null };
+  const q = [], seen = new Set();
   const wide = (ih, is, iv, R) => { for (let a = ih - R; a <= ih + R; a++) for (let b = is - 1; b <= is + 1; b++) for (let c = iv - R; c <= iv + R; c++) { if (a < 0 || a > 20 || b < 0 || b > 4 || c < 0 || c >= NV) continue; const k = a + ',' + b + ',' + c; if (!seen.has(k)) { seen.add(k); q.push([a, b, c]); } } };
-  T.step = function (ms) { const t0 = now();
-    while (now() - t0 < ms) {
-      if (phase === 0) { if (ci >= coarse.length) { phase = 1; continue; } const [a, b, c] = coarse[ci++], r = evalPt(a, b, c); if (r.ok || r.d < 0.10) wide(a, b, c, 2); T.progress = 0.6 * ci / coarse.length; }
-      else if (phase === 1) { if (!q.length) { phase = 2; continue; } const [a, b, c] = q.pop(), r = evalPt(a, b, c); if (r.ok) wide(a, b, c, 1); T.progress = 0.6 + 0.25 * seen.size / (seen.size + q.length + 1); }
-      else if (phase === 2) { // 做到的打法按思路分组：高中低杆、左右塞、碰完目标球以后白球依次吃的库
-        groups = new Map(); for (const r of memo.values()) if (r.ok) { const z = simulate(layout, { dir: dirOf(r.th), speed: r.v, tip: r.tip }, p, { record: true });
-          const rails = (z.cueRailHits || []).filter(e => e.t > z.impact.t).map(e => e.rail), key = teachHeight(r.tip.h) + '|' + Math.sign(Math.round(r.tip.s * 100)) + '|' + rails.join('');
-          if (!groups.has(key)) groups.set(key, { key, rails, list: [] }); groups.get(key).list.push(r); }
-        groups = [...groups.values()]; phase = 3; }
-      else if (phase === 3) { // 每组挑邻居最多的几杆，查力度 ±5%、击点偏 1.4 毫米的 7 种打法有几种还做得到，取最稳的一杆当代表
-        if (gi >= groups.length) { phase = 4; continue; } const G = groups[gi++], L = G.list;
-        const cand = L.map(r => [L.filter(o => Math.abs(o.ih - r.ih) <= 2 && Math.abs(o.is - r.is) <= 1 && Math.abs(o.iv - r.iv) <= 2).length, r]).sort((x, y) => y[0] - x[0]).slice(0, 3);
-        for (const [, r] of cand) { let pass = 0; for (const o of variants(r.tip, r.v, p)) { const z = run(o.tip, o.v, r.th); if (z && potted(z) && regionOut(region, z.cueEnd) <= 0) pass++; }
-          if (!G.best || pass > G.pass) { G.best = r; G.pass = pass; } if (pass === 7) break; }
-        const vs = L.filter(o => o.ih === G.best.ih && o.is === G.best.is).map(o => o.v); G.vMin = Math.min(...vs); G.vMax = Math.max(...vs);
-        // 代表那一杆再用页面出杆时的瞄准（solveAim）打一遍：要进球、停进区域、吃的库一样，才列出来
-        { const z = shoot(layout, pocket, G.best.tip, G.best.v, p); G.real = potted(z) && regionOut(region, z.cueEnd) <= 0 && (z.cueRailHits || []).filter(e => e.t > z.impact.t).map(e => e.rail).join('') === G.rails.join(''); }
-        T.progress = 0.85 + 0.15 * gi / groups.length; }
-      else { const ok = groups.filter(G => G.real).sort((x, y) => y.pass - x.pass || y.list.length - x.list.length).map(G => ({ tip: G.best.tip, v: G.best.v, rails: G.rails, pass: G.pass, n: G.list.length, vMin: G.vMin, vMax: G.vMax }));
-        let near = null; if (!ok.length) for (const r of memo.values()) if (r.pot && !r.ok && (!near || r.d < near.d)) near = r;
-        T.out = { ok, near: near && { tip: near.tip, v: near.v, d: near.d }, anyPot: [...memo.values()].some(r => r.pot), sims: memo.size };
-        T.progress = 1; return true; } }
-    return false; };
+  const railsOf = (tip, v, th) => { const z = simulate(layout, { dir: dirOf(th), speed: v, tip }, p, { record: true }); return z.impact ? (z.cueRailHits || []).filter(e => e.t > z.impact.t).map(e => e.rail) : []; };
+  // 整个求解写成一个生成器，每算一杆让出一次，T.step(毫秒) 按时间片推进，哪一段都不会让画面停住
+  function* work() {
+    for (let ci = 0; ci < coarse.length; ci++) { const [a, b, c] = coarse[ci], r = evalPt(a, b, c); if (r.ok || r.d < 0.10) wide(a, b, c, 2); T.progress = 0.5 * (ci + 1) / coarse.length; yield; }
+    while (q.length) { const [a, b, c] = q.pop(), r = evalPt(a, b, c); if (r.ok) wide(a, b, c, 1); T.progress = 0.5 + 0.2 * seen.size / (seen.size + q.length + 1); yield; }
+    // 做到的打法都要加塞时，不加塞再按细格（高低每 0.025 个半径）查一遍：在做到的打法和差一点的打法附近找
+    let okNow = [...memo.values()].filter(r => r.ok);
+    if (okNow.length && !okNow.some(r => !r.bad && r.tip.s === 0)) {
+      const fq = [], fs = new Set(), add = (f, iv) => { if (f < 0 || f > 40 || iv < 0 || iv >= NV) return; const k = f + ',' + iv; if (!fs.has(k)) { fs.add(k); fq.push([f, iv]); } };
+      for (const r of memo.values()) if (!r.bad && (r.ok || r.d < 0.05)) for (let f = Math.round(r.ih * 2) - 4; f <= Math.round(r.ih * 2) + 4; f++) for (let iv = r.iv - 3; iv <= r.iv + 3; iv++) add(f, iv);
+      while (fq.length) { const [f, iv] = fq.pop(), r = evalFine(f, iv); if (r.ok) { add(f - 1, iv); add(f + 1, iv); add(f, iv - 1); add(f, iv + 1); } T.progress = 0.7 + 0.05 * fs.size / (fs.size + fq.length + 1); yield; }
+      okNow = [...memo.values()].filter(r => r.ok); }
+    // 做到的打法按思路分组：高中低杆、左右塞、碰完目标球以后白球依次吃的库
+    const gm = new Map(); for (let i = 0; i < okNow.length; i++) { const r = okNow[i], rails = railsOf(r.tip, r.v, r.th), key = teachHeight(r.tip.h) + '|' + Math.sign(Math.round(r.tip.s * 100)) + '|' + rails.join('');
+      if (!gm.has(key)) gm.set(key, { key, rails, list: [] }); gm.get(key).list.push(r); T.progress = 0.75 + 0.1 * (i + 1) / okNow.length; yield; }
+    const groups = [...gm.values()];
+    // 每组挑邻居最多的几杆，查力度 ±5%、击点偏 1.4 毫米的 7 种打法有几种还做得到，取最稳的一杆当代表
+    for (let gi = 0; gi < groups.length; gi++) { const G = groups[gi], L = G.list;
+      const cand = L.map(r => [L.filter(o => Math.abs(o.ih - r.ih) <= 2 && Math.abs(o.is - r.is) <= 1 && Math.abs(o.iv - r.iv) <= 2).length, r]).sort((x, y) => y[0] - x[0]).slice(0, 3);
+      for (const [, r] of cand) { let pass = 0; for (const o of variants(r.tip, r.v, p)) { const z = run(o.tip, o.v, r.th); if (z && potted(z) && regionOut(region, z.cueEnd) <= 0) pass++; yield; }
+        if (!G.best || pass > G.pass) { G.best = r; G.pass = pass; } if (pass === 7) break; }
+      // 力度范围：同一个击点下，和代表那一杆连着的一段（中间有到不了的就断开）
+      const ivs = new Set(L.filter(o => o.ih === G.best.ih && o.is === G.best.is).map(o => o.iv)); let lo = G.best.iv, hi = G.best.iv; while (ivs.has(lo - 1)) lo--; while (ivs.has(hi + 1)) hi++;
+      G.vMin = 0.3 * Math.pow(1.05, lo); G.vMax = 0.3 * Math.pow(1.05, hi);
+      // 代表那一杆再用页面出杆时的瞄准（solveAim）打一遍：要进球、停进区域、吃的库一样，才列出来
+      { const z = shoot(layout, pocket, G.best.tip, G.best.v, p); G.real = potted(z) && regionOut(region, z.cueEnd) <= 0 && (z.cueRailHits || []).filter(e => e.t > z.impact.t).map(e => e.rail).join('') === G.rails.join(''); }
+      T.progress = 0.85 + 0.15 * (gi + 1) / groups.length; yield; }
+    const ok = groups.filter(G => G.real).sort((x, y) => y.pass - x.pass || y.list.length - x.list.length).map(G => ({ tip: G.best.tip, v: G.best.v, rails: G.rails, pass: G.pass, n: G.list.length, vMin: G.vMin, vMax: G.vMax }));
+    let near = null; if (!ok.length) for (const r of memo.values()) if (r.pot && !r.ok && (!near || r.d < near.d)) near = r;
+    T.out = { ok, near: near && { tip: near.tip, v: near.v, d: near.d, rails: railsOf(near.tip, near.v, near.th) }, anyPot: [...memo.values()].some(r => r.pot), objPot: [...memo.values()].some(r => r.ob), sims: memo.size };
+    T.progress = 1; }
+  const gen = work(), now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  T.step = function (ms) { const t0 = now(); while (now() - t0 < ms) if (gen.next().done) return true; return false; };
   return T; }
 function teachHeight(h) { return h > 0.15 ? 1 : h < -0.15 ? -1 : 0; }
 // 库的叫法：站在白球后面朝出杆方向看（d 是出杆方向），这条库在前面、后面、左手边还是右手边，长库还是短库

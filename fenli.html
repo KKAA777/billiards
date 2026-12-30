@@ -44,7 +44,8 @@ canvas{display:block;margin:0 auto;touch-action:none;border-radius:10px}
 .qres{font-size:14px;text-align:center;min-height:0}
 .qres{min-height:2.9em}
 .teach{font-size:14px;text-align:center;line-height:1.45}
-.teach .row{margin:5px 0}.teach .row.cur{color:var(--text)}
+.teach .row{margin:3px 0;padding:5px 8px;border-radius:8px;cursor:pointer;background:rgba(255,255,255,.04)}.teach .row:hover{background:rgba(255,255,255,.09)}.teach .row.cur{background:rgba(255,216,77,.18);color:var(--text);cursor:default}
+.teach .tlist{max-height:8.6em;overflow-y:auto;margin-top:4px;text-align:left;overscroll-behavior:contain}.teach .hard{color:#ff9f43}
 .teach .bt{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:4px}
 .wrap.side .teach{text-align:left}.wrap.side .teach .bt{justify-content:flex-start}
 .plist button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--text);font:inherit;padding:7px 4px}
@@ -597,43 +598,56 @@ function teachCircle(c,r){ const m=P.R; return {kind:'circle',x:Math.min(Math.ma
 function teachDraw3D(C){ const r=F2.regionPoly(S.teach.zone,P); poly3(C,flat(r.pts,0.001),'rgba(255,216,77,.2)','rgba(255,216,77,.9)',1.5); }
 // 一种思路写成一行：击点（高中低杆、左右塞）、白球碰完目标球后依次吃的库、力度（这个击点下能到的范围）、容错
 function teachTip(t){ return tipName({h:t.h,s:0})+' + '+(Math.abs(t.s)<0.01?'不加塞':(Math.abs(t.s)<0.25?'少许':'')+(t.s>0?'左塞':'右塞')); }
-function teachLine(o,d){ const n=o.rails.length, rt=n?'白球吃 '+n+' 库（'+o.rails.map(r=>F2.railName(r,d)).join(' → ')+'）停进圈里':'白球不吃库，直接停进圈里';
-  return teachTip(o.tip)+'：'+rt+'，'+F.zoneOf(o.v)+' '+fmt(o.v)+' m/s'+(o.vMax-o.vMin>0.05?'（'+fmt(o.vMin)+'–'+fmt(o.vMax)+' 都能到）':'')+'，容错 '+o.pass+'/7'; }
+function teachRails(rails,d){ return rails.length?rails.length+' 库：'+rails.map(r=>F2.railName(r,d).replace('的','')).join(' → '):'不吃库'; }
+// 列表里的一行写短：杆法 塞 · 吃哪几库 · 力度 · 容错；选中以后再写力度范围
+function teachLine(o,d,full){ const hard=o.pass<=2?' · <span class="hard">很难打准</span>':'';
+  return teachTip(o.tip).replace(' + ',' ')+' · '+teachRails(o.rails,d)+' · '+F.zoneOf(o.v)+' '+fmt(o.v)+(full&&o.vMax-o.vMin>0.05?'（大约 '+fmt(o.vMin)+'–'+fmt(o.vMax)+' m/s 都能到）':'')+' · 容错 '+o.pass+'/7'+hard; }
+// 白球碰完目标球往哪边分开：同一个球形、同一个袋，所有打法都一样
+function teachSide(){ const o=S.layout.obj, k=PK[S.pocket], d=F.ghostDir(S.layout,k,P).dir, ox=k.aim.x-o.x, oy=k.aim.y-o.y, m=Math.hypot(ox,oy)||1, sn=(ox*-d.y+oy*d.x)/m;
+  if(Math.abs(sn)<Math.sin(2*Math.PI/180)) return {side:0,text:'这颗球几乎正对着打，白球碰完不往左右分开，往前跟或往回拉。'};
+  return {side:sn>0?-1:1,text:'白球碰完目标球都从目标球的'+(sn>0?'右':'左')+'边分开（目标球往'+(sn>0?'左':'右')+'手边进袋），分开以后怎么走看下面各种思路。'}; }
 function teachRender(){ const el=$('teach'), T=S.teach; el.classList.toggle('hide',!(S.mode==='free'&&T)); $('teachBtn').classList.toggle('on',!!T); $('teachBtn').setAttribute('aria-pressed',T?'true':'false'); if(!T){ el.innerHTML=''; return; }
   const B=(k,txt)=>'<button class="chip" data-t="'+k+'">'+txt+'</button>'; let h='', b='';
   if(T.stage==='draw'){ h='<b>老师</b>：在台面上点一下放一个圈，或按住从圈心往外拖出圈的大小，圈就是你想让白球停的地方'; b=B('quit','关掉老师'); }
   else if(T.stage==='ready'){ h='圈画好了。点“求解”，老师找能把目标球打进'+F2.POCKET_NAME[S.pocket]+'、白球停进圈里的打法'; b=B('go','求解')+B('redraw','重画')+B('quit','关掉老师'); }
   else if(T.stage==='busy'){ h='老师在算… <span id="tprog">'+Math.round(T.job.progress*100)+'%</span>'; b=B('stop','停下'); }
   else { const o=T.out;
-    if(o.ok.length){ h='找到 <b>'+o.ok.length+'</b> 种思路，最稳的在前面。容错是力度差 5%、击点偏 1.4 毫米的 7 种情况里还有几种能到；点“照着打”就按这一杆出杆';
-      o.ok.slice(0,T.more?o.ok.length:4).forEach((x,i)=>{ h+='<div class="row'+(T.cur===i?' cur':'')+'"><b>'+(i+1)+'.</b> '+teachLine(x,o.d)+' '+B('p'+i,'照着打')+'</div>'; });
-      if(o.ok.length>4&&!T.more) b+=B('more','还有 '+(o.ok.length-4)+' 种'); }
-    else if(o.near){ h='老师没找到停进这个圈的打法：目标球打进的打法里，白球最近停在离圈约 '+Math.max(1,Math.round(o.near.d*100))+' 厘米的地方（老师按格子找，很窄的打法可能漏掉）'; b+=B('pn','照着打最近的一杆'); }
-    else h='这颗球打'+F2.POCKET_NAME[S.pocket]+'，老师试过的打法都打不进，换个袋或换个位置试试';
+    if(o.ok.length&&T.cur>=0&&o.ok[T.cur]){ const x=o.ok[T.cur];
+      h='<div class="row cur"><b>'+(T.cur+1)+'.</b> '+teachLine(x,o.d,true)+'</div>'; b=B('p'+T.cur,'再打一次')+B('list','返回列表'); }
+    else if(o.ok.length){ h='找到 <b>'+o.ok.length+'</b> 种思路，最稳的在前面。'+o.side.text+'容错是力度差 5%、击点偏 1.4 毫米的 7 种情况里还有几种能到。点一行就照着打';
+      h+='<div class="tlist">'+o.ok.map((x,i)=>'<div class="row" role="button" tabindex="0" data-t="p'+i+'"><b>'+(i+1)+'.</b> '+teachLine(x,o.d,false)+'</div>').join('')+'</div>'; }
+    else if(o.near){ const n=o.near; h='老师没找到停进这个圈的打法。目标球打进的打法里，离圈最近的一杆是：'+teachTip(n.tip).replace(' + ',' ')+' · '+teachRails(n.rails,o.d)+' · '+F.zoneOf(n.v)+' '+fmt(n.v)+'，白球球心停在离圈约 '+Math.max(1,Math.round(n.d*100))+' 厘米的地方（老师按格子找，很窄的打法可能漏掉）'; b+=B('pn','照着打最近的一杆'); }
+    else if(o.objPot) h='这颗球打'+F2.POCKET_NAME[S.pocket]+'，老师试过的打法里目标球能进，但白球每次都跟着落袋，换个袋或换个位置试试';
+    else h='这颗球打'+F2.POCKET_NAME[S.pocket]+'，老师试过的打法目标球都打不进，换个袋或换个位置试试';
     b+=B('redraw','重画')+B('quit','关掉老师'); }
   el.innerHTML=h+'<div class="bt">'+b+'</div>'; }
 function teachGo(){ const T=S.teach; if(!T||!T.zone||S.stroke)return; toAim(); const pk=PK[S.pocket], d=F.ghostDir(S.layout,pk,P).dir;
-  T.job=F2.teachStart(JSON.parse(JSON.stringify(S.layout)),pk,T.zone,P); T.stage='busy'; T.more=false; T.cur=-1; teachRender();
+  T.job=F2.teachStart(JSON.parse(JSON.stringify(S.layout)),pk,T.zone,P); T.stage='busy'; T.cur=-1; teachRender();
   // 分成每次约 40 毫秒算一点，中间让页面喘口气，画面不卡、进度能更新、能按“停下”
   const tick=()=>{ if(S.teach!==T||T.stage!=='busy')return;
-    if(T.job.step(40)){ T.out=Object.assign({},T.job.out,{d}); T.job=null; T.stage='done'; teachRender(); return; }
+    if(T.job.step(40)){ T.out=Object.assign({},T.job.out,{d,side:teachSide()}); T.job=null; T.stage='done'; teachRender(); return; }
     const sp=$('tprog'); if(sp)sp.textContent=Math.round(T.job.progress*100)+'%'; setTimeout(tick,0); };
   setTimeout(tick,0); }
 // 球摆动了、换了袋：上一次的答案作废，圈留着，要重新求解
 function teachStale(){ const T=S.teach; if(T&&(T.stage==='busy'||T.stage==='done')){ T.job=null; T.out=null; T.stage='ready'; teachRender(); } }
 function teachQuit(){ S.teach=null; teachRender(); draw(); }
-function teachPlay(o){ if(S.stroke||!o)return; S.tip={...o.tip}; S.u=uOfV(o.v); syncSlider(); S.dirty=true; compute(); showInfo(); shot(); }
+function teachPlay(o){ if(S.stroke||!o)return; S.tip={...o.tip}; S.u=uOfV(o.v); syncSlider(); S.dirty=true; compute(); showInfo(); shot();
+  // 打的时候把球台滚回屏幕里（列表在下面时可能已经往下滚了）
+  const st=document.querySelector('.stage'); if(st&&st.getBoundingClientRect().top<0||st&&st.getBoundingClientRect().bottom>innerHeight) st.scrollIntoView({block:'start',behavior:'smooth'}); }
+// 出杆后画面上是球停下的位置：先回到出杆前（和点一下台面一样），上一杆的结果文字也一起换掉
+function teachUnshot(){ if(S.anim&&!S.stroke){ S.anim=null; syncViewBtn(); $('qretry').classList.add('hide'); draw(); showInfo(); } }
 // 打开老师时镜头升高一些，好在台面上画圈；之后照样可以上下拖动镜头
 $('teachBtn').onclick=()=>{ if(S.mode!=='free')return; if(S.teach){ teachQuit(); return; }
   if(S.zero)$('zeroBtn').onclick(); S.teach={zone:null,stage:'draw',job:null,out:null}; if(S.camS<0.7)S.camS=0.7; toAim(); teachRender(); draw(); };
-$('teach').onclick=e=>{ const b=e.target.closest('button'), T=S.teach; if(!b||!T)return; const k=b.dataset.t;
+$('teach').onclick=e=>{ const b=e.target.closest('button,.row[data-t]'), T=S.teach; if(!b||!T)return; const k=b.dataset.t;
   if(k==='quit')teachQuit();
-  else if(k==='redraw'){ T.job=null; T.out=null; T.zone=null; T.stage='draw'; teachRender(); draw(); }
+  else if(k==='redraw'){ teachUnshot(); T.job=null; T.out=null; T.zone=null; T.stage='draw'; teachRender(); draw(); }
+  else if(k==='list'){ T.cur=-1; teachRender(); }
   else if(k==='go')teachGo();
   else if(k==='stop'){ T.job=null; T.stage='ready'; teachRender(); }
-  else if(k==='more'){ T.more=true; teachRender(); }
   else if(k==='pn')teachPlay(T.out&&T.out.near);
   else if(k[0]==='p'&&T.out){ const i=+k.slice(1); T.cur=i; teachRender(); teachPlay(T.out.ok[i]); } };
+$('teach').onkeydown=e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches('.row[data-t]')){ e.preventDefault(); e.target.click(); } };
 // ---------- 触摸：俯视时摆球、选袋；白球视角时点白球选击点、点目标球出杆 ----------
 let drag=null, downAt=null;
 function hitPoints(sx,sy){
@@ -713,9 +727,12 @@ if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const 
         S.teach={zone:teachCircle(c.cueEnd,0.15),stage:'ready'}; const T=F2.teachStart(S.layout,PK[S.pocket],S.teach.zone,P); while(!T.step(1000)); const d=F.ghostDir(S.layout,PK[S.pocket],P).dir;
         n++; if(!T.out.ok.length){ bad++; console.warn('老师没找到打得到的圈'); }
         for(const o of T.out.ok){ n++; S.tip={...o.tip}; S.u=uOfV(o.v); S.dirty=true; compute(); const r=S.results.sel, rails=r.impact?r.cueRailHits.filter(e=>e.t>r.impact.t).map(e=>e.rail).join(''):'?', line=teachLine(o,d);
-          const wrote=o.rails.length?line.includes('吃 '+o.rails.length+' 库（'+o.rails.map(x=>F2.railName(x,d)).join(' → ')+'）'):line.includes('不吃库');
-          if(!(r.objIn&&r.objPocket===S.pocket&&!r.cueIn&&F2.regionOut(S.teach.zone,r.cueEnd)<=0)||rails!==o.rails.join('')||!wrote){ bad++; console.warn('老师：'+line); } }
-        S.teach.out=Object.assign({},T.out,{d}); S.teach.stage='done'; teachRender(); }
+          const wrote=o.rails.length?line.includes(o.rails.length+' 库：'+o.rails.map(x=>F2.railName(x,d).replace('的','')).join(' → ')):line.includes('不吃库');
+          // 白球碰完目标球往哪边分开：和列表开头那句一致（正对着打的不查）
+          const sd=teachSide(), cv=r.impact&&r.impact.cueV, sideOk=!sd.side||!cv||Math.hypot(cv.x,cv.y)<0.05||Math.sign(cv.x*-d.y+cv.y*d.x)===sd.side;
+          if(!(r.objIn&&r.objPocket===S.pocket&&!r.cueIn&&F2.regionOut(S.teach.zone,r.cueEnd)<=0)||rails!==o.rails.join('')||!wrote||!sideOk){ bad++; console.warn('老师：'+line+(sideOk?'':' 分开的方向和说的不一致')); } }
+        S.teach.out=Object.assign({},T.out,{d,side:teachSide()}); S.teach.stage='done'; S.teach.cur=-1; teachRender();
+        { const rows=(($('teach').innerHTML||'').match(/class="row" role="button"/g)||[]).length; { n++; if(rows!==T.out.ok.length){ bad++; console.warn('老师：列表行数不对'); } } } }
       n++; if(!found){ bad++; console.warn('老师：没摆出能测的球型'); } S.teach=null; teachRender(); }
     setMode('quiz'); setTimeout(()=>{ openBall(); drawBall(); closeBall(); draw(); if(S.prac.t){ $('qref').onclick(); } setMode('free');
       S.note='<b style="color:#3ddc84">自检完成</b>：'+n+' 杆，坏轨迹 '+bad+' 条，用时 '+((performance.now()-t0)/1000).toFixed(1)+' 秒'; showInfo(); },600);
