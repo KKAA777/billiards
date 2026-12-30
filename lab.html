@@ -159,7 +159,7 @@ function simulate(s,quality='full'){
  const tilt=s.effectSwerve===false?0:cb.side*Math.tan(rad(s.elevation))*s.swerve;
  cb.rx+=a.cue.y*tilt;cb.ry-=a.cue.x*tilt;
  let time=0, stopped=false, events=[], frames=[], trail=balls.map(b=>[v(b.x,b.y)]), prev=balls.map(b=>v(b.x,b.y));
- let firstImpact=null, firstRail=null, pocketed=[], minTarget=distance(cb,s.target), targetAtTime=0, maxSlip=0, objectClosest=Infinity, cueAtImpact=null;
+ let firstImpact=null, firstRail=null, pocketed=[], minTarget=distance(cb,s.target), targetAtTime=0, objectClosest=Infinity, cueAtImpact=null;
  const rolling=s.muRoll??t.roll, limit=25;
  const spinStages=[],initialSpin=spinState(cb);let wasBack=initialSpin.long<-.001,wasRoll=initialSpin.slip<.005;
  function snapshot(){if(quality!=='full')return; frames.push({t:time,balls:balls.map(b=>({x:b.x,y:b.y,active:b.active,side:b.side,rx:b.rx,ry:b.ry,vx:b.vx,vy:b.vy,spinAngle:b.spinAngle,mx:b.mx,my:b.my,mz:b.mz,rails:b.rails}))});}

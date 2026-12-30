@@ -462,7 +462,7 @@ async function getRegistration(){
  return (await navigator.serviceWorker.getRegistration())||navigator.serviceWorker.register('./sw.js');
 }
 async function checkCache(reg){
- const key='billiards-offline-v3-'+new URL(reg.scope).pathname;
+ const key='billiards-offline-v4-'+new URL(reg.scope).pathname;
  for(let i=0;i<100;i++){
   if(reg.active&&(await caches.keys()).includes(key)){const c=await caches.open(key);if(await c.match(new URL('./index.html',reg.scope).href)){cacheStatus.textContent='离线缓存已就绪';return true;}}
   await new Promise(r=>setTimeout(r,200));

@@ -70,7 +70,6 @@ dialog .close{float:right}
 .vbtns{position:absolute;top:8px;right:8px;display:flex;gap:6px}
 .vbtns .chip{background:#0b1412cc;color:var(--text)}
 #mb{position:absolute;left:8px;bottom:8px;width:52px;height:52px;border-radius:50%;box-shadow:0 1px 4px #0008}
-.powers{display:flex;gap:6px;justify-content:center;align-items:center}
 #ballPop{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:5}
 #ballPop canvas{border-radius:50%}
 #ballPop .hint{color:var(--mute);font-size:13px;text-align:center;max-width:300px}
@@ -155,7 +154,7 @@ let P=F.makeParams(false), PK=F.pockets(P);
 const stdTip=k=>{const [h,s]=k.split('_').map(Number);return F.tipOffset(P,h,s);};
 
 // ---------- 布局（俯视图不做镜像：x 向右、y 向上的右手坐标） ----------
-let view={sc:1,ox:0,oy:0,portrait:true,cw:0,ch:0};
+let view={cw:0,ch:0};
 // 排版怎么分：CW、CH 是窗口大小，pad 是 body 四边留给刘海和底部横条的空（要先扣掉），barH 是顶上一行的高。
 // 横屏时比一比：文字放球台下面（给文字留约 300 像素高）和放球台右边（右边栏至少 220 像素宽），哪样球台大就用哪样。单独写成函数，自检能拿手机尺寸来算
 function layoutPlan(CW,CH,pad,barH){ const VW=CW-pad.l-pad.r, vh=CH-pad.t-pad.b, vw=Math.min(VW,1400)-16-62, portrait=vh>VW;
@@ -166,7 +165,7 @@ function layoutPlan(CW,CH,pad,barH){ const VW=CW-pad.l-pad.r, vh=CH-pad.t-pad.b,
 function bodyPad(){ const bs=getComputedStyle(document.body); return {l:parseFloat(bs.paddingLeft)||0,r:parseFloat(bs.paddingRight)||0,t:parseFloat(bs.paddingTop)||0,b:parseFloat(bs.paddingBottom)||0}; }
 function layout(){
   const L=layoutPlan(document.documentElement.clientWidth,document.documentElement.clientHeight,bodyPad(),document.querySelector('.bar').offsetHeight||34);
-  const VW=L.VW, vh=L.vh, vw=L.vw, portrait=L.portrait, panel=L.panel, side=L.side, barH=L.barH;
+  const vh=L.vh, vw=L.vw, portrait=L.portrait, panel=L.panel, side=L.side, barH=L.barH;
   document.querySelector('.wrap').classList.toggle('side',side);
   // 台面下面的说明先留够行数（竖屏 3 行、横屏 4 行），打完出结果时文字多一两行，球台不跟着缩小；超过这么多行才缩
   $('info').style.minHeight=side?'0px':Math.ceil((portrait?3:4)*13*1.4)+'px';
@@ -176,10 +175,8 @@ function layout(){
   let sc=portrait?Math.min(vw/TH,avail/TW):side?Math.min((vw-10-panel)/TW,Math.max(150,vh-barH-22)/TH):Math.min(vw/TW,avail/TH); sc=Math.max(sc,90);
   const cw=portrait?TH*sc:TW*sc, ch=portrait?TW*sc:TH*sc, dpr=window.devicePixelRatio||1;
   cv.width=Math.round(cw*dpr); cv.height=Math.round(ch*dpr); cv.style.width=cw+'px'; cv.style.height=ch+'px';
-  ctx.setTransform(dpr,0,0,dpr,0,0); view={sc,ox:rail*sc,oy:rail*sc,portrait,cw,ch}; syncSlider(); draw();
+  ctx.setTransform(dpr,0,0,dpr,0,0); view={cw,ch}; syncSlider(); draw();
 }
-function w2s(x,y){ return view.portrait?[view.ox+y*view.sc, view.oy+x*view.sc]:[view.ox+x*view.sc, view.oy+(P.H-y)*view.sc]; }
-function s2w(sx,sy){ return view.portrait?{x:(sy-view.oy)/view.sc,y:(sx-view.ox)/view.sc}:{x:(sx-view.ox)/view.sc,y:P.H-(sy-view.oy)/view.sc}; }
 // ---------- 计算 ----------
 const SPD=F.SPEED, vOfU=F.speedOfU, uOfV=F.uOfSpeed;
 function curSpeed(){ return S.big||vOfU(S.u); }
@@ -203,7 +200,7 @@ function roundRect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,
 const CAM={hfov:60, ahead:1.2, r0:Math.hypot(1.62,0.26), phi0:Math.atan2(0.26,1.62), s0:0.157}; // s0 ≈ 镜头高 62 cm
 const ZC=0.037, ZR=0.045, RAILW=0.05, FRAME=0.17;
 const v3=(x,y,z)=>({x,y,z}), sub=(a,b)=>v3(a.x-b.x,a.y-b.y,a.z-b.z), dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
-const cross=(a,b)=>v3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x), neg=a=>v3(-a.x,-a.y,-a.z);
+const cross=(a,b)=>v3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
 const norm=a=>{const l=Math.hypot(a.x,a.y,a.z)||1;return v3(a.x/l,a.y/l,a.z/l);};
 const ease=t=>t*t*(3-2*t);
 // 横屏时画面又宽又矮：只按宽度定焦距，白球和球杆会跑到画面下面外头，所以再按高度限一下
@@ -218,18 +215,6 @@ function aimCam(){ if(S.frozenCam)return S.frozenCam;
   const phi=CAM.phi0+(Math.PI/2-CAM.phi0)*s, r=CAM.r0+(rTop-CAM.r0)*e;
   const E=v3(T.x-d.x*r*Math.cos(phi), T.y-d.y*r*Math.cos(phi), r*Math.sin(phi));
   return lookCam(E, T, norm(v3(d.x,d.y,1)), view.cw/2, view.ch*(0.25+0.25*e)); }
-function topCam(){ const f=focal(), [cx,cy]=w2s(P.W/2,P.H/2); return lookCam(v3(P.W/2,P.H/2,f/view.sc), v3(P.W/2,P.H/2,0), view.portrait?v3(-1,0,0):v3(0,1,0), cx, cy); }
-function m2q(r){ const m00=r[0].x,m01=r[0].y,m02=r[0].z,m10=r[1].x,m11=r[1].y,m12=r[1].z,m20=r[2].x,m21=r[2].y,m22=r[2].z, tr=m00+m11+m22; let s;
-  if(tr>0){s=Math.sqrt(tr+1)*2; return [s/4,(m21-m12)/s,(m02-m20)/s,(m10-m01)/s];}
-  if(m00>m11&&m00>m22){s=Math.sqrt(1+m00-m11-m22)*2; return [(m21-m12)/s,s/4,(m01+m10)/s,(m02+m20)/s];}
-  if(m11>m22){s=Math.sqrt(1+m11-m00-m22)*2; return [(m02-m20)/s,(m01+m10)/s,s/4,(m12+m21)/s];}
-  s=Math.sqrt(1+m22-m00-m11)*2; return [(m10-m01)/s,(m02+m20)/s,(m12+m21)/s,s/4]; }
-function q2m(q){ const [w,x,y,z]=q; return [v3(1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)), v3(2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)), v3(2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y))]; }
-function slerp(a,b,t){ let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]; if(d<0){b=b.map(v=>-v);d=-d;}
-  if(d>0.9995){const r=a.map((v,i)=>v+(b[i]-v)*t), l=Math.hypot(...r); return r.map(v=>v/l);}
-  const th=Math.acos(d), s=Math.sin(th), wa=Math.sin((1-t)*th)/s, wb=Math.sin(t*th)/s; return a.map((v,i)=>v*wa+b[i]*wb); }
-function mixCam(A,B,t){ const m=q2m(slerp(m2q([A.Rt,A.U,neg(A.F)]),m2q([B.Rt,B.U,neg(B.F)]),t)), L=(a,b)=>a+(b-a)*t;
-  return {E:v3(L(A.E.x,B.E.x),L(A.E.y,B.E.y),L(A.E.z,B.E.z)),Rt:m[0],U:m[1],F:neg(m[2]),f:A.f,cx:L(A.cx,B.cx),cy:L(A.cy,B.cy)}; }
 const NEAR=0.02;
 function toCam(C,p){ const d=sub(p,C.E); return v3(dot(d,C.Rt),dot(d,C.U),dot(d,C.F)); }
 function scr(C,c){ return [C.cx+C.f*c.x/c.z, C.cy-C.f*c.y/c.z]; }
@@ -245,7 +230,6 @@ function line3(C,pts,col,w,d){
     if(a.z<NEAR){a=cut(a,b);pen=false;} let cb=false; if(b.z<NEAR){b=cut(a,b);cb=true;}
     if(!pen){const A=scr(C,a);ctx.moveTo(A[0],A[1]);} const B=scr(C,b); ctx.lineTo(B[0],B[1]); pen=!cb; }
   ctx.stroke(); ctx.setLineDash([]); }
-const flat=(pts,z)=>pts.map(p=>v3(p.x,p.y,z));
 function circ(x,y,z,r,n){ const a=[]; for(let i=0;i<n;i++){const t=i/n*2*Math.PI;a.push(v3(x+r*Math.cos(t),y+r*Math.sin(t),z));} return a; }
 function rect(x0,y0,x1,y1,z){ return [v3(x0,y0,z),v3(x1,y0,z),v3(x1,y1,z),v3(x0,y1,z)]; }
 function ball3(C,p,c0,c1){ const c=toCam(C,v3(p.x,p.y,P.R)); if(c.z<NEAR+P.R)return;
@@ -264,7 +248,6 @@ function text3(C,p,t,col,size){ const c=toCam(C,p); if(c.z<0.3)return; let [x,y]
   // 字的位置在画面里、但字太长伸出边上时，往里挪到画面内
   { const w=ctx.measureText(t).width; if(x>0&&x<view.cw) x=Math.max(w/2+3,Math.min(view.cw-w/2-3,x)); }
   ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.65)'; ctx.strokeText(t,x,y); ctx.fillStyle=col; ctx.fillText(t,x,y); ctx.textAlign='start'; ctx.textBaseline='alphabetic'; }
-const railName=r=>r===0||r===2?'长库':'短库';
 const f1=v=>(Math.round(v*10)/10).toFixed(1);
 function c5Now(){ return S.mode==='free'&&S.c5?T5.corner5(S.layout.cue,shotDir(),P):null; }
 function draw3D(C){
@@ -486,7 +469,7 @@ $('pbar').addEventListener('pointerdown',e=>{ if(!canShoot())return; clearResult
   const q=barU(e); barGrab=Math.abs(q.u-S.u)*q.H/2<=24?{u0:q.u,k:S.u,moved:false}:null;
   barDrag=true; $('pbar').setPointerCapture(e.pointerId); S.anim=null; syncViewBtn(); barSet(e); showInfo(); draw(); });
 $('pbar').addEventListener('pointermove',e=>{ if(barDrag)barSet(e); });
-$('pbar').addEventListener('pointerup',e=>{ if(barDrag){ barDrag=false; const off=barOffNow; barOffNow=false; barHint(); if(typeof barSnapU==='function')barSnapU(barU(e).H); barGrab=null; compute(); showInfo(); if(off)draw(); else shot(); } });
+$('pbar').addEventListener('pointerup',e=>{ if(barDrag){ barDrag=false; const off=barOffNow; barOffNow=false; barHint(); barGrab=null; compute(); showInfo(); if(off)draw(); else shot(); } });
 $('pbar').addEventListener('pointercancel',()=>{barDrag=false; barGrab=null; barOffNow=false; barHint();});
 for(const b of $('bigRow').querySelectorAll('button')) b.onclick=()=>{ if(!canShoot()||S.mode!=='free')return; S.big=+b.dataset.v; syncSlider(); S.dirty=true; compute(); showInfo(); shot(); };
 const turn=deg=>{ if(S.stroke)return; if(S.anim){ if(!S.anim.done)return; toAim(); clearResult(); } S.ang+=deg*Math.PI/180; S.dirty=true; draw(); showInfo(); recalc(false); };
@@ -539,7 +522,7 @@ function pracEnd(){ const pr=S.prac, n=pr.list.length, d=pr.list.filter(t=>pr.do
   $('qref').classList.add('hide'); $('qnext').classList.add('hide'); $('qretry').classList.add('hide');
   $('qrestart').classList.remove('hide'); $('qundone').classList.toggle('hide',d>=n); }
 function pracText(){ const pr=S.prac, t=pr.t; if(!t)return;
-  const tag=t.review.status==='passed'?'':' <small style="color:var(--bad)">待审</small>', nf=pr.list.filter(x=>pr.first.has(x.id)).length;
+  const tag=t.review.status==='passed'?'':' <small style="color:var(--bad)">待审</small>';
   $('qtext').innerHTML='<small>'+t.id+tag+' · '+(pr.idx+1)+'/'+pr.list.length+(pr.done.has(t.id)?' · 做到过':'')+'</small><br><b>'+t.title+'</b>';
   let r='';
   if(pr.res) r=(pr.res.ref?'参考打法：':'')+(pr.res.ok?'<b style="color:var(--ok)">做到了</b>，':'<b style="color:var(--bad)">没做到</b>：')+pr.res.msg;

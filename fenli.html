@@ -74,7 +74,6 @@ dialog .close{float:right}
 .vbtns{position:absolute;top:8px;right:8px;display:flex;gap:6px}
 .vbtns .chip{background:#0b1412cc;color:var(--text)}
 #mb{position:absolute;left:8px;bottom:8px;width:52px;height:52px;border-radius:50%;box-shadow:0 1px 4px #0008}
-.powers{display:flex;gap:6px;justify-content:center;align-items:center}
 #ballPop{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:5}
 #ballPop canvas{border-radius:50%}
 #ballPop .hint{color:var(--mute);font-size:13px;text-align:center;max-width:300px}
@@ -154,7 +153,7 @@ const S={layout:{cue:{x:1.05,y:0.80},obj:{x:1.95,y:0.42}},pocket:2,tip:{h:0,s:0}
 let P=F.makeParams(false), PK=F.pockets(P);
 const stdTip=k=>{const [h,s]=k.split('_').map(Number);return F.tipOffset(P,h,s);};
 // ---------- 布局（俯视图不做镜像：x 向右、y 向上的右手坐标） ----------
-let view={sc:1,ox:0,oy:0,portrait:true,cw:0,ch:0};
+let view={cw:0,ch:0};
 // 排版怎么分：CW、CH 是窗口大小，pad 是 body 四边留给刘海和底部横条的空（要先扣掉），barH 是顶上一行的高。
 // 横屏时比一比：文字放球台下面（给文字留约 300 像素高）和放球台右边（右边栏至少 220 像素宽），哪样球台大就用哪样。单独写成函数，自检能拿手机尺寸来算
 function layoutPlan(CW,CH,pad,barH){ const VW=CW-pad.l-pad.r, vh=CH-pad.t-pad.b, vw=Math.min(VW,1400)-16-62, portrait=vh>VW;
@@ -165,7 +164,7 @@ function layoutPlan(CW,CH,pad,barH){ const VW=CW-pad.l-pad.r, vh=CH-pad.t-pad.b,
 function bodyPad(){ const bs=getComputedStyle(document.body); return {l:parseFloat(bs.paddingLeft)||0,r:parseFloat(bs.paddingRight)||0,t:parseFloat(bs.paddingTop)||0,b:parseFloat(bs.paddingBottom)||0}; }
 function layout(){
   const L=layoutPlan(document.documentElement.clientWidth,document.documentElement.clientHeight,bodyPad(),document.querySelector('.bar').offsetHeight||34);
-  const VW=L.VW, vh=L.vh, vw=L.vw, portrait=L.portrait, panel=L.panel, side=L.side, barH=L.barH;
+  const vh=L.vh, vw=L.vw, portrait=L.portrait, panel=L.panel, side=L.side, barH=L.barH;
   document.querySelector('.wrap').classList.toggle('side',side);
   // 台面下面的说明先留够行数（竖屏 3 行、横屏 4 行），打完出结果时文字多一两行，球台不跟着缩小；超过这么多行才缩
   $('info').style.minHeight=side?'0px':Math.ceil((portrait?3:4)*13*1.4)+'px';
@@ -175,10 +174,8 @@ function layout(){
   let sc=portrait?Math.min(vw/TH,avail/TW):side?Math.min((vw-10-panel)/TW,Math.max(150,vh-barH-22)/TH):Math.min(vw/TW,avail/TH); sc=Math.max(sc,90);
   const cw=portrait?TH*sc:TW*sc, ch=portrait?TW*sc:TH*sc, dpr=window.devicePixelRatio||1;
   cv.width=Math.round(cw*dpr); cv.height=Math.round(ch*dpr); cv.style.width=cw+'px'; cv.style.height=ch+'px';
-  ctx.setTransform(dpr,0,0,dpr,0,0); view={sc,ox:rail*sc,oy:rail*sc,portrait,cw,ch}; syncSlider(); draw();
+  ctx.setTransform(dpr,0,0,dpr,0,0); view={cw,ch}; syncSlider(); draw();
 }
-function w2s(x,y){ return view.portrait?[view.ox+y*view.sc, view.oy+x*view.sc]:[view.ox+x*view.sc, view.oy+(P.H-y)*view.sc]; }
-function s2w(sx,sy){ return view.portrait?{x:(sy-view.oy)/view.sc,y:(sx-view.ox)/view.sc}:{x:(sx-view.ox)/view.sc,y:P.H-(sy-view.oy)/view.sc}; }
 // ---------- 计算 ----------
 // 力度条：u∈[−1,1]，正中 2.0 m/s，顶端 6.0，底端 0.3；换算和分区在公用程序里（F.speedOfU / F.zoneOf）
 const SPD=F.SPEED, vOfU=F.speedOfU, uOfV=F.uOfSpeed;
@@ -249,15 +246,11 @@ function animPos(){ let cuePos=S.layout.cue,objPos=S.layout.obj, others=(S.layou
     others=others.map((o,k)=>isNaN(f[4+2*k])?null:{x:f[4+2*k],y:f[5+2*k]}); }
   return {cuePos,objPos,others}; }
 function roundRect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
-function dash(pts,col,w,d){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(d);ctx.beginPath();pts.forEach((p,i)=>{const [x,y]=w2s(p.x,p.y);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();ctx.setLineDash([]);}
-function path(pts,col,w,al,d){ if(!pts||pts.length<2)return; ctx.globalAlpha=al; ctx.strokeStyle=col; ctx.lineWidth=w; ctx.lineJoin='round'; ctx.lineCap=d.length?'butt':'round'; ctx.setLineDash(d); ctx.beginPath(); pts.forEach((p,i)=>{const [x,y]=w2s(p.x,p.y);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1; }
-function endDot(r,col,al){ ctx.globalAlpha=al; if(r.cueIn){ const k=PK[r.cuePocket]; const [x,y]=w2s(k.x,k.y); ctx.strokeStyle='#ff5c5c'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-5,y-5);ctx.lineTo(x+5,y+5);ctx.moveTo(x+5,y-5);ctx.lineTo(x-5,y+5);ctx.stroke(); } else { const [x,y]=w2s(r.cueEnd.x,r.cueEnd.y); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,3.2,0,7); ctx.fill(); } ctx.globalAlpha=1; }
-function ball(p,col){ const [x,y]=w2s(p.x,p.y), r=Math.max(P.R*view.sc,6); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=1; ctx.stroke(); }
 // ---------- 第一人称（打之前，永远从白球后面看） ----------
 const CAM={hfov:60, ahead:1.2, r0:Math.hypot(1.62,0.26), phi0:Math.atan2(0.26,1.62), s0:0.157}; // s0 ≈ 镜头高 62 cm
 const ZC=0.037, ZR=0.045, RAILW=0.05, FRAME=0.17;
 const v3=(x,y,z)=>({x,y,z}), sub=(a,b)=>v3(a.x-b.x,a.y-b.y,a.z-b.z), dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
-const cross=(a,b)=>v3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x), neg=a=>v3(-a.x,-a.y,-a.z);
+const cross=(a,b)=>v3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
 const norm=a=>{const l=Math.hypot(a.x,a.y,a.z)||1;return v3(a.x/l,a.y/l,a.z/l);};
 const ease=t=>t*t*(3-2*t);
 function shotDir(){ return S.aimDir||F.ghostDir(S.layout,PK[S.pocket],P).dir; }
@@ -273,18 +266,6 @@ function aimCam(){ if(S.frozenCam)return S.frozenCam;
   const phi=CAM.phi0+(Math.PI/2-CAM.phi0)*s, r=CAM.r0+(rTop-CAM.r0)*e;
   const E=v3(T.x-d.x*r*Math.cos(phi), T.y-d.y*r*Math.cos(phi), r*Math.sin(phi));
   return lookCam(E, T, norm(v3(d.x,d.y,1)), view.cw/2, view.ch*(0.25+0.25*e)); }
-function topCam(){ const f=focal(), [cx,cy]=w2s(P.W/2,P.H/2); return lookCam(v3(P.W/2,P.H/2,f/view.sc), v3(P.W/2,P.H/2,0), view.portrait?v3(-1,0,0):v3(0,1,0), cx, cy); }
-function m2q(r){ const m00=r[0].x,m01=r[0].y,m02=r[0].z,m10=r[1].x,m11=r[1].y,m12=r[1].z,m20=r[2].x,m21=r[2].y,m22=r[2].z, tr=m00+m11+m22; let s;
-  if(tr>0){s=Math.sqrt(tr+1)*2; return [s/4,(m21-m12)/s,(m02-m20)/s,(m10-m01)/s];}
-  if(m00>m11&&m00>m22){s=Math.sqrt(1+m00-m11-m22)*2; return [(m21-m12)/s,s/4,(m01+m10)/s,(m02+m20)/s];}
-  if(m11>m22){s=Math.sqrt(1+m11-m00-m22)*2; return [(m02-m20)/s,(m01+m10)/s,s/4,(m12+m21)/s];}
-  s=Math.sqrt(1+m22-m00-m11)*2; return [(m10-m01)/s,(m02+m20)/s,(m12+m21)/s,s/4]; }
-function q2m(q){ const [w,x,y,z]=q; return [v3(1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)), v3(2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)), v3(2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y))]; }
-function slerp(a,b,t){ let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]; if(d<0){b=b.map(v=>-v);d=-d;}
-  if(d>0.9995){const r=a.map((v,i)=>v+(b[i]-v)*t), l=Math.hypot(...r); return r.map(v=>v/l);}
-  const th=Math.acos(d), s=Math.sin(th), wa=Math.sin((1-t)*th)/s, wb=Math.sin(t*th)/s; return a.map((v,i)=>v*wa+b[i]*wb); }
-function mixCam(A,B,t){ const m=q2m(slerp(m2q([A.Rt,A.U,neg(A.F)]),m2q([B.Rt,B.U,neg(B.F)]),t)), L=(a,b)=>a+(b-a)*t;
-  return {E:v3(L(A.E.x,B.E.x),L(A.E.y,B.E.y),L(A.E.z,B.E.z)),Rt:m[0],U:m[1],F:neg(m[2]),f:A.f,cx:L(A.cx,B.cx),cy:L(A.cy,B.cy)}; }
 const NEAR=0.02;
 function toCam(C,p){ const d=sub(p,C.E); return v3(dot(d,C.Rt),dot(d,C.U),dot(d,C.F)); }
 function scr(C,c){ return [C.cx+C.f*c.x/c.z, C.cy-C.f*c.y/c.z]; }
@@ -516,7 +497,7 @@ $('pbar').addEventListener('pointerdown',e=>{ if(S.stroke||(S.mode==='quiz'&&!(S
   const q=barU(e); barGrab=Math.abs(q.u-S.u)*q.H/2<=24?{u0:q.u,k:S.u,moved:false}:null;
   barDrag=true; $('pbar').setPointerCapture(e.pointerId); S.anim=null; syncViewBtn(); barSet(e); showInfo(); draw(); });
 $('pbar').addEventListener('pointermove',e=>{ if(barDrag)barSet(e); });
-$('pbar').addEventListener('pointerup',e=>{ if(barDrag){ barDrag=false; const off=barOffNow; barOffNow=false; barHint(); if(typeof barSnapU==='function')barSnapU(barU(e).H); barGrab=null; compute(); showInfo(); if(off)draw(); else shot(); } });
+$('pbar').addEventListener('pointerup',e=>{ if(barDrag){ barDrag=false; const off=barOffNow; barOffNow=false; barHint(); barGrab=null; compute(); showInfo(); if(off)draw(); else shot(); } });
 $('pbar').addEventListener('pointercancel',()=>{barDrag=false; barGrab=null; barOffNow=false; barHint();});
 $('allBtn').onclick=()=>{ S.all=!S.all; $('allBtn').classList.toggle('on',S.all); if(S.all&&S.results&&!S.results.full){S.dirty=true;compute();} draw(); showInfo(); };
 $('zeroBtn').onclick=()=>{ if(!S.zero&&S.teach)teachQuit(); S.zero=!S.zero; $('zeroBtn').classList.toggle('on',S.zero); P=F.makeParams(S.zero); PK=F.pockets(P); S.dirty=true; S.anim=null; recalc(false); };
@@ -561,7 +542,7 @@ function pracEnd(){ const pr=S.prac, n=pr.list.length, d=pr.list.filter(t=>pr.do
   $('qref').classList.add('hide'); $('qnext').classList.add('hide'); $('qretry').classList.add('hide');
   $('qrestart').classList.remove('hide'); $('qundone').classList.toggle('hide',d>=n); }
 function pracText(){ const pr=S.prac, t=pr.t; if(!t)return;
-  const tag=t.review.status==='passed'?'':' <small style="color:var(--bad)">待审</small>', nf=pr.list.filter(x=>pr.first.has(x.id)).length;
+  const tag=t.review.status==='passed'?'':' <small style="color:var(--bad)">待审</small>';
   let h='<small>'+t.id+tag+' · '+(pr.idx+1)+'/'+pr.list.length+(pr.done.has(t.id)?' · 做到过':'')+'</small><br><b>'+t.title+'</b>';
   // 结果和参考打法单独一行，放在按钮上面，窄屏也看得全
   let r='';
@@ -742,7 +723,7 @@ if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const 
   }catch(err){ S.note='<b style="color:#ff5c5c">自检出错：'+err.message+'</b>'; showInfo(); } },300); }
 // ?insetcheck：逐题打参考打法，看出杆前和球停后小图有没有盖住目标球、下一颗球、库边的球、袋口（给审查和自查用）
 if(/[?&]insetcheck/.test(location.search)){ setMode('quiz'); const run=()=>{ const pr=S.prac; if(!pr.loaded){ setTimeout(run,200); return; } const out=[];
-    for(let i=0;i<pr.list.length;i++){ pracOpen(i); const t=pr.t; draw(); const pre=S.insetAt, preCov=insetCorner(aimCam(),pre.box);
+    for(let i=0;i<pr.list.length;i++){ pracOpen(i); const t=pr.t; draw(); const pre=S.insetAt;
       const coverAt=(at)=>{ const C=aimCam(), {objPos,others}=animPos(), pts=[]; const add=(q,z)=>{ const c=toCam(C,v3(q.x,q.y,z||P.R)); if(c.z>NEAR)pts.push(scr(C,c)); };
         if(objPos)add(objPos); for(const o of others) if(o)add(o); if(t.next)add(t.next); if(PK[S.pocket])add(PK[S.pocket],0);
         return pts.some(([x,y])=>x>at.x-6&&x<at.x+at.box+6&&y>at.y-6&&y<at.y+at.box+6); };
@@ -750,7 +731,7 @@ if(/[?&]insetcheck/.test(location.search)){ setMode('quiz'); const run=()=>{ con
       S.tip={...t.ans.tip}; S.u=uOfV(t.ans.v); S.dirty=true; compute(); const c=S.results.sel; S.anim={r:c,frames:c.frames,i:c.frames.length,t0:0,done:true}; draw(); const post=S.insetAt, c1=coverAt(post); S.anim=null;
       out.push(t.id.replace('fenli-','')+(pre.big?'前大':'')+(c0?'前挡':'')+(post.big?'后大':'')+(c1?'后挡':'')); }
     pracOpen(0); S.note='<b>小图检查</b> '+innerWidth+'×'+innerHeight+'：'+out.join(' '); showInfo(); }; setTimeout(run,300); }
-window.__fenli={S,F,get P(){return P},compute,openBall,closeBall,pracOpen,pracJudge,setMode,shot,draw3D,aimCam,topCam,mixCam};
+window.__fenli={S,F,get P(){return P},compute,openBall,closeBall,pracOpen,pracJudge,setMode,shot,draw3D,aimCam};
 })();
 </script>
 </body>

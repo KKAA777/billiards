@@ -303,10 +303,8 @@ function collide(A, B, p) {
   let sx = uAx - uBx, sy = uAy - uBy, sz = uAz - uBz;
   const sn = sx * nx + sy * ny; sx -= sn * nx; sy -= sn * ny;
   const s = hyp(sx, sy, sz);
-  let Jt = 0;
   if (s > 1e-6) {
-    const mu = p.throwA + p.throwB * Math.exp(-p.throwC * s);
-    Jt = Math.min(mu * Jn, s / 7);
+    const mu = p.throwA + p.throwB * Math.exp(-p.throwC * s), Jt = Math.min(mu * Jn, s / 7);
     const ex = sx / s, ey = sy / s, ez = sz / s;
     A.vx -= Jt * ex; A.vy -= Jt * ey; B.vx += Jt * ex; B.vy += Jt * ey;
     // Δω = 2.5/R · n × (−Jt ŝ)，两球相同
@@ -534,7 +532,7 @@ function potRails(r, p) {
 }
 function potWord(r, p) { const g = potRails(r, p); return (g.rails ? '目标球吃 ' + g.rails + ' 库' + (g.graze ? '，进袋前擦到袋口边的库，' : '') : g.graze ? '目标球擦到袋口边的库，' : '目标球') + '进了' + POCKET_NAME[r.objPocket]; }
 function judgePot(task, layout, r, p) {
-  const pks = pockets(p), k = pks[task.pocket], need = task.bankRails || 0, d = r.dir || { x: 1, y: 0 };
+  const pks = pockets(p), k = pks[task.pocket], need = task.bankRails || 0;
   // 挡路的球（role 为 block）：白球或目标球碰到它就算没做到，并说是哪颗球碰到的
   const roles = task.roles || [], blk = roles.map((ro, i) => ro === 'block' ? i + 2 : -1).filter(i => i >= 0);
   const bname = b => blk.length > 1 ? '挡路的第 ' + (blk.indexOf(b) + 1) + ' 颗球' : '挡路的球';
@@ -818,7 +816,7 @@ function teachStart(layout, pocket, region, p) {
       T.progress = 0.85 + 0.15 * (gi + 1) / groups.length; yield; }
     const ok = groups.filter(G => G.real).sort((x, y) => y.pass - x.pass || y.list.length - x.list.length).map(G => ({ tip: G.best.tip, v: G.best.v, rails: G.rails, pass: G.pass, n: G.list.length, vMin: G.vMin, vMax: G.vMax }));
     let near = null; if (!ok.length) for (const r of memo.values()) if (r.pot && !r.ok && (!near || r.d < near.d)) near = r;
-    T.out = { ok, near: near && { tip: near.tip, v: near.v, d: near.d, rails: railsOf(near.tip, near.v, near.th) }, anyPot: [...memo.values()].some(r => r.pot), objPot: [...memo.values()].some(r => r.ob), sims: memo.size };
+    T.out = { ok, near: near && { tip: near.tip, v: near.v, d: near.d, rails: railsOf(near.tip, near.v, near.th) }, anyPot: [...memo.values()].some(r => r.pot), objPot: [...memo.values()].some(r => r.ob) };
     T.progress = 1; }
   T.step = stepper(work());
   return T; }
@@ -901,7 +899,7 @@ function bankTeachStart(layout, pk, NR, p) {
     rows.sort((x, y) => y.pass - x.pass || x.R.length - y.R.length || y.n - x.n);
     let nr = null; if (!rows.length && near) { const r = run(near.th, near.v, near.tip); const j = judgePot({ type: 'pot', pocket: pk.id, bankRails: near.R.length }, layout, r, p);
       nr = { th: near.th, v: near.v, tip: near.tip, R: near.R, msg: j.ok && r.maxVn > p.modelVn ? '撞库太快，超出模型范围' : j.ok && potRails(r, p).rails !== near.R.length ? potWord(r, p) : j.msg, ok: j.ok }; }
-    T.out = { ok: rows, near: nr, routes: routes.map(q => q.R), sims: null }; T.progress = 1; }
+    T.out = { ok: rows, near: nr, routes: routes.map(q => q.R) }; T.progress = 1; }
   T.step = stepper(work());
   return T; }
 function teachHeight(h) { return h > 0.15 ? 1 : h < -0.15 ? -1 : 0; }
@@ -909,5 +907,5 @@ function teachHeight(h) { return h > 0.15 ? 1 : h < -0.15 ? -1 : 0; }
 function railName(rail, d) { const n = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }][rail], f = n.x * d.x + n.y * d.y, l = n.x * -d.y + n.y * d.x;
   return (Math.abs(f) >= Math.abs(l) ? (f > 0 ? '前面' : '身后') : (l > 0 ? '左手边' : '右手边')) + '的' + (rail % 2 ? '短库' : '长库'); }
 root.FenliTasks = { regionOut, regionPoly, judgeTask, railAngles, variants, fromBank, verifyTask, DIAMOND, BW, railReadings, aimReading, corner5, judgePot, potRails, potWord, objReadings, POCKET_NAME, teachStart, teachHeight, railName, bankTeachStart, bankMiss, bankOk, BANK_VMAX };
-root.FenliPhysics = { BASE, CUE, pocketGeo, CUE_SQUIRT, minElevation, potWindow, scanWindowGen, scanWindow, potOk, makeParams, pockets, tipOffset, railHit, stunTip, SPEED, speedOfU, uOfSpeed, zoneOf, simulate, ghostDir, cutAngle, solveAim, shoot, shootAim, clampTip, HEIGHTS, SIDES };
+root.FenliPhysics = { pocketGeo, CUE_SQUIRT, minElevation, potWindow, scanWindowGen, scanWindow, potOk, makeParams, pockets, tipOffset, railHit, stunTip, SPEED, speedOfU, uOfSpeed, zoneOf, simulate, ghostDir, cutAngle, solveAim, shoot, shootAim, clampTip, HEIGHTS, SIDES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
