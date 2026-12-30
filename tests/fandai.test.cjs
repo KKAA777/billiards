@@ -79,4 +79,10 @@ for(const id of ['fandai-101','fandai-105','fandai-110']){ const t=T.fromBank(ba
     assert(x.v<=T.BANK_VMAX); if(i) assert(o1.ok[i-1].pass>=x.pass,'容错没从高到低排'); }
   const o2=run(2); assert.equal(o2.ok.length,0); assert(o2.near&&o2.near.msg,'没给最接近的一杆');
   const n=o2.near, r=F.shootAim(L,{x:Math.cos(n.th),y:Math.sin(n.th)},n.tip,n.v,p); assert(!T.bankOk(L,PK[1],(r.objRailHits||[]).slice(0,2).map(h=>h.rail),r,p),'最接近的一杆其实能翻进'); }
+// 老师（翻袋）：力度范围是瞄准不动、只换力度还能翻进的一段——范围两头和中间每 0.1 m/s 照同一个瞄准打都要进
+// 审查找出的漏找例子：中杆时白球会再碰目标球，只用中杆扫路线会说没找到；低杆约 2.5 m/s 翻上长库能进
+{ const PK=F.pockets(p), L={cue:{x:1.6176,y:0.1248},obj:{x:1.4113,y:0.9871},others:[]}, J=T.bankTeachStart(L,PK[1],1,p); while(!J.step(1e6));
+  assert(J.out.ok.length>=1,'漏找：这个 1 库翻下中袋的摆位应该找得到');
+  for(const x of J.out.ok){ assert(x.vMin<=x.v+1e-9&&x.v<=x.vMax+1e-9,'力度不在自己的范围里');
+    for(let v=x.vMin;v<=x.vMax+1e-9;v+=0.1){ const r=F.shootAim(L,{x:Math.cos(x.th),y:Math.sin(x.th)},x.tip,v,p); assert(T.bankOk(L,PK[1],x.R,r,p),'瞄准不动打 '+v.toFixed(2)+' m/s 没翻进（范围 '+x.vMin+'–'+x.vMax+'）'); } } }
 console.log('Bank page PASS: '+live.length+' tasks ('+(bank.length-live.length)+' withdrawn), miss distance and side, wrong pocket, no-bank pot');
