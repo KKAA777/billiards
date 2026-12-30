@@ -423,8 +423,10 @@ function cmp3(C){ const G=zGeo(); if(!G||!G.hit||!G.cmp)return; const a=G.cmp, o
   text3(C,v3(a.x+(a.rail===1?0.06:a.rail===3?-0.06:0),a.y+(a.rail===0?-0.06:a.rail===2?0.06:0),ZR+0.001),f1(a.at),'#ffb347',13); }
 // 右边栏里的小窗（横屏有右边栏时）
 function drawSideZoom(){ const zc=$('zc'); if(!zc)return; const side=document.querySelector('.wrap').classList.contains('side'); zc.classList.toggle('hide',!side); if(!side)return;
-  const Z=Math.round(Math.max(150,Math.min(240,($('info').clientWidth||240)-4))), dpr=window.devicePixelRatio||1;
-  const ZH=zH(Z); if(zc.width!==Math.round(Z*dpr)){ zc.width=Math.round(Z*dpr); zc.height=Math.round(ZH*dpr); zc.style.width=Z+'px'; zc.style.height=ZH+'px'; }
+  // 右边栏剩多高就画多大，不让整页多出滚动条
+  const room=(window.innerHeight||800)-zc.getBoundingClientRect().top-10;
+  const Z=Math.round(Math.max(110,Math.min(240,($('info').clientWidth||240)-4,room/1.18))), dpr=window.devicePixelRatio||1;
+  const ZH=zH(Z); if(zc.width!==Math.round(Z*dpr)||zc.height!==Math.round(zH(Z)*dpr)){ zc.width=Math.round(Z*dpr); zc.height=Math.round(ZH*dpr); zc.style.width=Z+'px'; zc.style.height=ZH+'px'; }
   const g2=zc.getContext('2d'); g2.setTransform(dpr,0,0,dpr,0,0); g2.clearRect(0,0,Z,ZH); drawZoom(g2,0,0,Z); }
 function draw3D(C){
   const {cw,ch}=view, W=P.W, H=P.H; ctx.clearRect(0,0,cw,ch);
