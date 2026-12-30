@@ -32,6 +32,11 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .seg button.on{background:#244039;color:var(--text)}
 .chip{background:none;border:1px solid var(--line);color:var(--mute);border-radius:9px;padding:6px 10px;font:inherit;font-size:14px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .chip.on{border-color:#5f8f82;color:var(--text);background:#1e3631}
+.teach{font-size:14px;text-align:center;line-height:1.45}
+.teach .row{margin:3px 0;padding:5px 8px;border-radius:8px;cursor:pointer;background:rgba(255,255,255,.04)}.teach .row:hover{background:rgba(255,255,255,.09)}.teach .row.cur{background:rgba(255,216,77,.18);color:var(--text);cursor:default}
+.teach .tlist{max-height:8.6em;overflow-y:auto;margin-top:4px;text-align:left;overscroll-behavior:contain}.teach .hard{color:#ff9f43}
+.teach .bt{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:4px}
+.wrap.side .teach{text-align:left}.wrap.side .teach .bt{justify-content:flex-start}
 canvas{display:block;margin:0 auto;touch-action:none;border-radius:10px}
 .info{min-height:20px;font-size:13px;color:var(--mute);text-align:center}
 .info b{color:var(--text);font-weight:600}
@@ -87,6 +92,7 @@ dialog .close{float:right}
   </div>
   <div class="stage"><div class="cvwrap"><canvas id="cv" role="img" aria-label="球台：左右拖动转球杆，上下拖动调镜头高度，点台面或目标球就瞄那一点"></canvas><div class="vbtns"><button class="chip hide" id="replayBtn">重放</button></div><canvas id="mb" aria-label="白球击点：红点是击点；点一下放大"></canvas></div><div class="pbar" id="pbar" aria-label="力度：中间是中力，往上越大，往下越小"><div class="track"></div><div class="tick" id="tkL">大</div><div class="tick" id="tkM">中</div><div class="tick" id="tkS">小</div><div class="zb" id="zbH"></div><div class="zb" id="zbL"></div><div class="knob" id="knob"></div><div class="val" id="pval" style="top:-2px"></div><div class="hint" id="pbhint"></div></div></div>
   <div class="info" id="info"></div>
+  <div class="teach hide" id="teach" aria-live="polite"></div>
   <div class="qres hide" id="qres"></div>
   <div class="quizbar hide" id="quizbar"><div class="q" id="qtext"></div><button class="chip" id="qpick">选题</button><button class="chip hide" id="qretry">重打</button><button class="chip" id="qref">参考打法</button><button class="big" id="qnext">下一题</button><button class="chip hide" id="qrestart">从头再练</button><button class="big hide" id="qundone">只练没做到的</button></div>
   <div class="foot">
@@ -94,6 +100,7 @@ dialog .close{float:right}
     <button class="chip" id="aimR" aria-label="球杆往右转 0.05 度，按住连续转">0.05° ▶</button>
     <button class="chip" id="pkBtn">目标袋</button>
     <button class="chip" id="mirBtn">镜像点</button>
+    <button class="chip" id="teachBtn" aria-label="老师：选目标球吃几库，找出把目标球翻进目标袋的打法">老师</button>
     <button class="chip" id="routeBtn">显示路线</button>
     <button class="chip" id="helpBtn">说明与出处</button>
   </div>
@@ -117,6 +124,9 @@ dialog .close{float:right}
   <h3>镜像点</h3>
   <p>最常用的翻袋想法：把目标袋“照镜子”翻到库的外面，目标球对着这个镜像点走，碰库以后就朝目标袋去（入射角等于反射角）。注意镜子是球心碰库的那条线，在库边鼻子往里一个球半径的地方。按“镜像点”后，台上画出镜像点、碰库点和线路，旁边写碰库点在第几颗星。</p>
   <p>真实的球不会正好按镜像走：力度、厚薄（薄打时目标球会带上旋转）、白球加塞传过去的旋转、库边的软硬都会让它偏。这一页的路线是按真实的物理算的，打一杆就能看出它和镜像线差多少、往哪边差，这正是要练的判断。</p>
+  <h3>老师</h3>
+  <p>在摆球看里按“老师”，老师先找能让目标球吃 1 库翻进目标袋（黄圈）的打法；按“2 库”“3 库”就换着找。每一行写：目标球依次碰哪几条库、碰库点正对第几颗星；球杆指向第几颗星（读到两位小数，翻袋差一点就不进）；杆法和加塞；力度；容错。高杆、低杆是击点偏离中心约 0.9 厘米；加塞是偏离中心约 1 厘米，少许是约 0.5 厘米。容错是把这一杆的力度差 5%、击点偏 1.4 毫米各打一遍，连原来的一共 7 杆里进几杆；最稳的排在前面，只进 2 杆以下的写“很难打准”。先列 4 行，按“还有几种”列全。点一行，球杆、击点和力度就照它设好并打一杆，路线留在台面上，可以重放。摆动了球或换了目标袋，要重新求解。</p>
+  <p>老师只用正常翻袋的力度，最大 4.5 m/s（大力，但不到开球的力）。3 库翻袋常常要很大力撞库，超出库边模型的范围（垂直撞库 2.5 m/s 以内），这样的打法老师不列，所以 3 库常常找不到。老师按格子找（力度 10 档、杆法高中低 3 档、塞 5 档），很窄的打法可能漏掉；找不到时会给出最接近的一杆，并说它差在哪里。</p>
   <h3>球台差别（重要）</h3>
   <p>翻袋非常依赖球台。台呢新旧、库边胶条的软硬和高度都会改变反弹角度：换了新台呢或新库边，同一个翻袋可能要把瞄准修正不到 1°，修正的方向不变。所以这一页的数是参考，到自己常打的台子上先打几杆，看那张台是偏长还是偏短，再按那个差去修。</p>
   <p><b>练习：</b>一题一个摆位，自己瞄准、选击点和力度出杆。目标球要先碰库（至少几库写在题目里），再进黄圈的目标袋；白球落袋算没做到。没做到时可以“重打”（击点、力度、瞄准都保留），也可以看“参考打法”（瞄准方向、击点、力度和打法提示都在里面），或者跳过。每道题都经过审查，参考打法在力度差 5%、击点偏 1.4 毫米时也能进。做过的题和第一杆就做到的题记在这台手机上；“第一杆”是指这道题第一次自己打就做到，先看了参考打法不算。</p>
@@ -508,7 +518,7 @@ for(const [id,dg] of [['aimL',0.05],['aimR',-0.05]]){ const el=$(id); let tm=0, 
   el.addEventListener('pointerdown',e=>{ e.preventDefault(); stop(); turn(dg); tm=setTimeout(()=>{ iv=setInterval(()=>turn(dg),80); },500); });
   for(const ev of ['pointerup','pointercancel','pointerleave']) el.addEventListener(ev,stop);
   el.addEventListener('click',e=>{ if(e.detail===0)turn(dg); }); }
-$('pkBtn').onclick=()=>{ if(S.mode!=='free')return; S.pocket=(S.pocket+1)%6; syncPk(); if(S.anim&&S.anim.done){} draw(); showInfo(); };
+$('pkBtn').onclick=()=>{ if(S.mode!=='free')return; S.pocket=(S.pocket+1)%6; syncPk(); teachStale(); if(S.anim&&S.anim.done){} draw(); showInfo(); };
 function syncPk(){ $('pkBtn').textContent='目标袋：'+PN[S.pocket]; }
 $('routeBtn').onclick=()=>{ S.route=!S.route; $('routeBtn').classList.toggle('on',S.route); if(S.route&&!S.anim&&!S.stroke){ S.dirty=true; compute(); } draw(); };
 $('mirBtn').onclick=()=>{ S.mirror=!S.mirror; $('mirBtn').classList.toggle('on',S.mirror); draw(); showInfo(); };
@@ -517,7 +527,8 @@ $('modeSeg').onclick=e=>{ const b=e.target.closest('button'); if(b&&b.dataset.m!
 function setMode(m){
   S.mode=m; S.anim=null; S.stroke=null; for(const x of $('modeSeg').children)x.classList.toggle('on',x.dataset.m===m);
   $('quizbar').classList.toggle('hide',m!=='quiz'); $('qres').classList.toggle('hide',m!=='quiz');
-  for(const id of ['pkBtn','mirBtn'])$(id).classList.toggle('hide',m==='quiz');
+  for(const id of ['pkBtn','mirBtn','teachBtn'])$(id).classList.toggle('hide',m==='quiz');
+  if(m==='quiz')teachQuit();
   toAim();
   if(m==='quiz'){ S.big=null; S.saved={layout:JSON.parse(JSON.stringify(S.layout)),ang:S.ang,tip:S.tip,u:S.u}; pracStart(); }
   else { S.prac.t=null; if(S.saved){S.layout=S.saved.layout;S.ang=S.saved.ang;S.tip=S.saved.tip;S.u=S.saved.u;} S.note=''; S.dirty=true; recalc(false); }
@@ -593,6 +604,56 @@ $('pickClose').onclick=()=>$('pick').close();
 $('qrestart').onclick=()=>$('pickRestart').onclick(); $('qundone').onclick=()=>$('pickUndone').onclick();
 $('pickRestart').onclick=()=>{ const pr=S.prac; pr.only=null; pr.done.clear(); pr.first.clear(); pr.tried.clear(); pr.seen.clear(); pracSave(); $('pick').close(); pracOpen(0); };
 $('pickUndone').onclick=()=>{ const pr=S.prac; pr.only=true; $('pick').close(); const i=pr.list.findIndex(t=>!pr.done.has(t.id)); pracOpen(i<0?pr.list.length:i); };
+// ---------- 老师（摆球看）：选目标球吃几库（默认 1 库），老师找能把目标球翻进目标袋的打法，给出路线、瞄准、杆法、塞和力度（求解在 fenli-physics.js 的 bankTeachStart） ----------
+S.teach=null;
+function teachTip(t){ return tipName({h:t.h,s:0})+' '+(Math.abs(t.s)<0.01?'不加塞':(Math.abs(t.s)<0.25?'少许':'')+(t.s>0?'左塞':'右塞')); }
+// 一行：吃哪几库（目标球碰库点正对的颗星）· 球杆指哪 · 杆法和塞 · 力度 · 容错；选中以后再写力度范围
+function teachLine(o,full){ const a=T5.aimReading(S.layout.cue,{x:Math.cos(o.th),y:Math.sin(o.th)},P), hard=o.pass<=2?' · <span class="hard">很难打准</span>':'';
+  return o.R.length+' 库：'+o.reads.map(q=>RAILW4[q.rail]+' '+f1(q.at)).join(' → ')+' · 球杆指 '+(a?RAILW4[a.rail]+' <b>'+a.at.toFixed(2)+'</b> 颗星':'—')+' · '+teachTip(o.tip)+' · '+speedWord(o.v)
+    +(full&&o.vMax-o.vMin>0.05?'（大约 '+fmt(o.vMin)+'–'+fmt(o.vMax)+' m/s 都能进）':'')+' · 容错 '+o.pass+'/7'+hard; }
+function teachRender(){ const el=$('teach'), T=S.teach; el.classList.toggle('hide',!(S.mode==='free'&&T)); $('teachBtn').classList.toggle('on',!!T); $('teachBtn').setAttribute('aria-pressed',T?'true':'false'); if(!T){ el.innerHTML=''; return; }
+  const B=(k,txt,on)=>'<button class="chip'+(on?' on':'')+'" data-t="'+k+'">'+txt+'</button>', seg=[1,2,3].map(n=>B('n'+n,n+' 库',T.n===n)).join(''), pn=PN[S.pocket], nk=T.n+' 库';
+  let h='', b='';
+  if(T.stage==='pick'){ h='<b>老师</b>：选目标球要吃几库，点“求解”，老师找能把目标球'+nk+'翻进'+pn+'的打法'; b=seg+B('go','求解')+B('quit','关掉老师'); }
+  else if(T.stage==='busy'){ h='老师在算'+nk+'翻进'+pn+'… <span id="tprog">'+Math.round(T.job.progress*100)+'%</span>'; b=B('stop','停下'); }
+  else { const o=T.out;
+    if(o.ok.length&&T.cur>=0&&o.ok[T.cur]){ h='<div class="row cur"><b>'+(T.cur+1)+'.</b> '+teachLine(o.ok[T.cur],true)+'</div>'; b=B('p'+T.cur,'再打一次')+B('list','返回列表'); }
+    else if(o.ok.length){ const k=T.more?o.ok.length:Math.min(4,o.ok.length);
+      h='找到 <b>'+o.ok.length+'</b> 种'+nk+'翻进'+pn+'的打法，最稳的在前面。点一行，球杆、击点和力度就照它设好并打一杆';
+      h+='<div class="tlist">'+o.ok.slice(0,k).map((x,i)=>'<div class="row" role="button" tabindex="0" data-t="p'+i+'"><b>'+(i+1)+'.</b> '+teachLine(x,false)+'</div>').join('')+'</div>';
+      if(k<o.ok.length) b=B('more','还有 '+(o.ok.length-k)+' 种'); }
+    else { const n=o.near; h='老师没找到'+nk+'翻进'+pn+'的打法。';
+      if(n){ h+='最接近的一杆：球杆指 '+(()=>{ const a=T5.aimReading(S.layout.cue,{x:Math.cos(n.th),y:Math.sin(n.th)},P); return a?RAILW4[a.rail]+' '+a.at.toFixed(2)+' 颗星':'—'; })()+' · '+teachTip(n.tip)+' · '+speedWord(n.v)+'，'+n.msg+'。'; b=B('pn','照着打最近的一杆'); }
+      else h+='试过的打法里，目标球都没有按'+nk+'走到袋口附近。';
+      h+='可以换成别的库数试试（老师按格子找，很窄的打法可能漏掉）'; }
+    b+=seg+B('quit','关掉老师'); }
+  el.innerHTML=h+'<div class="bt">'+b+'</div>'; }
+function teachGo(){ const T=S.teach; if(!T||S.stroke)return; toAim();
+  T.job=T5.bankTeachStart(JSON.parse(JSON.stringify(S.layout)),PK[S.pocket],T.n,P); T.stage='busy'; T.cur=-1; T.more=false; teachRender();
+  // 分成每次约 40 毫秒算一点，中间让页面喘口气，画面不卡、进度能更新、能按“停下”
+  const tick=()=>{ if(S.teach!==T||T.stage!=='busy')return;
+    if(T.job.step(40)){ T.out=T.job.out; T.job=null; T.stage='done'; teachRender(); return; }
+    const sp=$('tprog'); if(sp)sp.textContent=Math.round(T.job.progress*100)+'%'; setTimeout(tick,0); };
+  setTimeout(tick,0); }
+// 球摆动了、换了袋：上一次的答案作废，要重新求解
+function teachStale(){ const T=S.teach; if(T&&(T.stage==='busy'||T.stage==='done')){ T.job=null; T.out=null; T.stage='pick'; teachRender(); } }
+function teachQuit(){ S.teach=null; teachRender(); }
+// 照着一行打：球杆转到那个方向，击点、力度设好，出杆（路线留在台面上，可以重放）
+function teachSet(o){ S.ang=o.th; S.tip={...o.tip}; S.u=uOfV(o.v); S.big=null; syncSlider(); S.dirty=true; compute(); }
+function teachPlay(o){ if(S.stroke||!o)return; teachSet(o); showInfo(); shot();
+  const st=document.querySelector('.stage'); if(st&&(st.getBoundingClientRect().top<0||st.getBoundingClientRect().bottom>innerHeight)) st.scrollIntoView({block:'start',behavior:'smooth'}); }
+// 打开老师就按 1 库开始算；点“2 库”“3 库”马上换着算
+$('teachBtn').onclick=()=>{ if(S.mode!=='free')return; if(S.teach){ teachQuit(); return; } S.teach={n:1,stage:'pick',job:null,out:null,cur:-1,more:false}; teachGo(); };
+$('teach').onclick=e=>{ const b=e.target.closest('button,.row[data-t]'), T=S.teach; if(!b||!T)return; const k=b.dataset.t;
+  if(k==='quit')teachQuit();
+  else if(k[0]==='n'){ T.n=+k.slice(1); if(T.stage==='pick')teachRender(); else teachGo(); }
+  else if(k==='go')teachGo();
+  else if(k==='stop'){ T.job=null; T.stage='pick'; teachRender(); }
+  else if(k==='list'){ T.cur=-1; teachRender(); }
+  else if(k==='more'){ T.more=true; teachRender(); }
+  else if(k==='pn')teachPlay(T.out&&T.out.near);
+  else if(k[0]==='p'&&T.out){ const i=+k.slice(1); T.cur=i; teachRender(); teachPlay(T.out.ok[i]); } };
+$('teach').onkeydown=e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches('.row[data-t]')){ e.preventDefault(); e.target.click(); } };
 // ---------- 触摸：点台面或库边 = 瞄那一点；左右拖 = 慢慢转球杆；上下拖 = 镜头高低；摆球看里拖白球 = 摆位置；点白球 = 选击点 ----------
 let drag=null, downAt=null;
 function rayDir(C,sx,sy){ const X=(sx-C.cx)/C.f, Y=-(sy-C.cy)/C.f; return v3(C.Rt.x*X+C.U.x*Y+C.F.x, C.Rt.y*X+C.U.y*Y+C.F.y, C.Rt.z*X+C.U.z*Y+C.F.z); }
@@ -629,14 +690,14 @@ cv.addEventListener('pointermove',e=>{
 const up=()=>{ if(!downAt)return; const d=downAt; downAt=null;
   if(S.camDrag){ S.camDrag=false; draw(); return; }
   if(S.aimDrag){ S.aimDrag=false; recalc(false); return; }
-  if(d.moved){ drag=null; S.frozenCam=null; recalc(false); return; }
+  if(d.moved){ drag=null; S.frozenCam=null; teachStale(); recalc(false); return; }
   if(S.anim){ if(S.anim.done){ S.anim=null; syncViewBtn(); clearResult(); draw(); showInfo(); } return; }
   if(d.cue){ openBall(); return; }
   if(S.mode==='quiz'&&!S.prac.t)return;
   const q=aimPoint(aimCam(),d.x,d.y); if(q){ aimAt(q); S.dirty=true; recalc(false); } };
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',()=>{downAt=null;drag=null;S.frozenCam=null;S.camDrag=false;S.aimDrag=false;draw();});
 // ---------- 启动 ----------
-window.addEventListener('resize',layout); { let lastH=-1, tm=0; const ro=new ResizeObserver(()=>{ const h=document.querySelector('.wrap').offsetHeight-document.querySelector('.stage').offsetHeight; if(h===lastH)return; lastH=h; clearTimeout(tm); tm=setTimeout(layout,30); }); for(const id of ['qres','quizbar','info'])ro.observe($(id)); } syncViewBtn(); syncPk(); layout(); recalc(false);
+window.addEventListener('resize',layout); { let lastH=-1, tm=0; const ro=new ResizeObserver(()=>{ const h=document.querySelector('.wrap').offsetHeight-document.querySelector('.stage').offsetHeight; if(h===lastH)return; lastH=h; clearTimeout(tm); tm=setTimeout(layout,30); }); for(const id of ['qres','quizbar','info','teach'])ro.observe($(id)); } syncViewBtn(); syncPk(); layout(); recalc(false);
 if('serviceWorker' in navigator&&location.protocol!=='file:'){ navigator.serviceWorker.getRegistration().then(r=>r||navigator.serviceWorker.register('./sw.js')).catch(()=>{}); }
 // ?selftest：随机摆白球和目标球、随机方向、9 个击点 × 3 种力度，查轨迹、没进时的说法和镜像点；再把每道题的参考打法打一遍
 if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const t0=performance.now(), probs=[];
@@ -664,6 +725,18 @@ if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const 
         if(!same(t1.cue,c.cuePath)||!same(t1.obj,c.objPath||[])||!t2.cue.every(q=>on(q,c.cuePath))) { bad++; probs.push('出杆后的实线和路线对不上'); } }
       S.anim=null; } }
     S.route=keepR; S.tip={h:0,s:0}; S.u=0; S.dirty=true; compute(); }
+    // 老师：两个摆位按 1 库和 2、3 库各求一次；列出的每一行照着打（和点那一行一样走 teachSet → compute），目标球要按那一行写的库翻进目标袋、白球不落袋、
+    // 写的碰库点和瞄准颗星就是这一杆的；只列 4 行、点“还有”列全；没找到时，最接近的一杆照着打也不能是一杆按要求翻进的（否则就是漏了）
+    { const ly=[[{cue:{x:1.67005,y:0.555625},obj:{x:1.5875,y:0.9525},others:[]},1,[1,2]],[{cue:{x:0.4445,y:0.41275},obj:{x:0.381,y:0.76374625},others:[]},0,[1,3]]]; let rowsAll=0;
+      for(const [L0,pk,ns] of ly) for(const nr of ns){ S.layout=JSON.parse(JSON.stringify(L0)); S.pocket=pk; const J=T5.bankTeachStart(S.layout,PK[pk],nr,P); while(!J.step(1000));
+        S.teach={n:nr,stage:'done',job:null,out:J.out,cur:-1,more:false}; teachRender(); const o=J.out, cnt=()=>(($('teach').innerHTML||'').match(/class="row" role="button"/g)||[]).length;
+        n++; if(cnt()!==Math.min(4,o.ok.length)){ bad++; probs.push('老师：列表行数'); } if(o.ok.length>4){ S.teach.more=true; teachRender(); n++; if(cnt()!==o.ok.length){ bad++; probs.push('老师：还有几种'); } }
+        for(const x of o.ok){ rowsAll++; teachSet(x); const r=S.results.sel, line=teachLine(x,true), rd=T5.objReadings(r,P).slice(0,nr), a=T5.aimReading(S.layout.cue,shotDir(),P); n++;
+          const ok=r.objIn&&r.objPocket===pk&&!r.cueIn&&r.maxVn<=P.modelVn&&T5.potRails(r,P).rails===nr&&T5.judgePot({type:'pot',pocket:pk,bankRails:nr},S.layout,r,P).ok&&x.R.every((q,i)=>r.objRailHits[i]&&r.objRailHits[i].rail===q);
+          const wrote=line.includes(nr+' 库：'+rd.map(q=>RAILW4[q.rail]+' '+f1(q.at)).join(' → '))&&a&&line.includes(RAILW4[a.rail]+' <b>'+a.at.toFixed(2)+'</b>')&&line.includes(teachTip(x.tip))&&line.includes('容错 '+x.pass+'/7');
+          if(!ok||!wrote){ bad++; probs.push('老师：'+line.replace(/<[^>]+>/g,'')); } }
+        if(!o.ok.length){ n++; if(!o.near){ bad++; probs.push('老师：没找到也没给最接近的一杆'); } else { teachSet(o.near); const r=S.results.sel; if(T5.bankOk(S.layout,PK[pk],(r.objRailHits||[]).slice(0,nr).map(h=>h.rail),r,P)){ bad++; probs.push('老师：最接近的一杆其实能翻进'); } } } }
+      n++; if(!rowsAll){ bad++; probs.push('老师：一行都没有'); } S.teach=null; teachRender(); }
     S.mirror=false; S.camS=0.157; S.tip={h:0,s:0}; S.u=0;
     let keep=null; try{ keep=localStorage.getItem(PKEY); }catch(e){} setMode('quiz'); const go=()=>{ if(!S.prac.loaded){ setTimeout(go,200); return; } let ok=0; const all=S.prac.list.length;
       for(let i=0;i<all;i++){ pracOpen(i); const t=S.prac.t;

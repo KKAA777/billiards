@@ -71,4 +71,12 @@ for(const id of ['fandai-101','fandai-105','fandai-110']){ const t=T.fromBank(ba
   const task2={...t.task,roles:['free']}; const j2=T.judgeTask(task2,L,r,p); assert(!/挡路/.test(j2.msg),'普通的球不该说挡路：'+j2.msg);
   const cp=r0.cuePath, cm=cp[Math.floor(cp.length*0.6)], L3={...t.layout,others:[{x:cm.x,y:cm.y}]}, r3=F.shootAim(L3,{x:Math.cos(th),y:Math.sin(th)},t.ans.tip,t.ans.v,p), j3=T.judgeTask({...t.task,roles:['block']},L3,r3,p);
   assert(!j3.ok&&/白球(先)?碰到了挡路的球/.test(j3.msg),'白球碰挡球：'+j3.msg+(r3.objIn?'（目标球进了）':'')); }
+// 老师（翻袋）：fandai-101 的摆位 1 库能找到、每一行照着打都按那一行的库翻进、容错从高到低排；2 库找不到，但给出最接近的一杆，而且那一杆真的没翻进
+{ const PK=F.pockets(p), L={cue:{x:1.67005,y:0.555625},obj:{x:1.5875,y:0.9525},others:[]}, run=n=>{ const J=T.bankTeachStart(L,PK[1],n,p); while(!J.step(1e6)); return J.out; };
+  const o1=run(1); assert(o1.ok.length>=4,'1 库应该找到好几种：'+o1.ok.length);
+  for(let i=0;i<o1.ok.length;i++){ const x=o1.ok[i], r=F.shootAim(L,{x:Math.cos(x.th),y:Math.sin(x.th)},x.tip,x.v,p);
+    assert(T.bankOk(L,PK[1],x.R,r,p),'第 '+(i+1)+' 行照着打没按 1 库翻进'); assert.equal(x.R.length,1); assert.deepEqual(T.objReadings(r,p).slice(0,1).map(q=>q.rail),x.reads.map(q=>q.rail));
+    assert(x.v<=T.BANK_VMAX); if(i) assert(o1.ok[i-1].pass>=x.pass,'容错没从高到低排'); }
+  const o2=run(2); assert.equal(o2.ok.length,0); assert(o2.near&&o2.near.msg,'没给最接近的一杆');
+  const n=o2.near, r=F.shootAim(L,{x:Math.cos(n.th),y:Math.sin(n.th)},n.tip,n.v,p); assert(!T.bankOk(L,PK[1],(r.objRailHits||[]).slice(0,2).map(h=>h.rail),r,p),'最接近的一杆其实能翻进'); }
 console.log('Bank page PASS: '+live.length+' tasks ('+(bank.length-live.length)+' withdrawn), miss distance and side, wrong pocket, no-bank pot');

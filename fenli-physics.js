@@ -395,6 +395,8 @@ function simulate(layout, shot, p, opts) {
     if (!moving) break;
     if ((opts.untilImpact || opts.untilFirstHit) && t > 6) break;
     if (opts.maxRails && cb.rails > opts.maxRails && !firstHit) break;
+    // 只看目标球怎么走时（老师找翻袋瞄准）：目标球落袋、停下或吃的库超过 objStop 就不往下算
+    if (opts.objStop && impact && ob && (!ob.on || ob.rails > opts.objStop || (ob.vx === 0 && ob.vy === 0))) break;
   }
   if (opts.untilFirstHit) return { firstHit: null, cueRailHits: cb.log };
   if (rec) { const f = []; for (const b of balls) { if (b && b.on) f.push(b.x, b.y); else f.push(NaN, NaN); } frames.push(f); // 最后一帧：球停下或落袋后的样子
@@ -814,13 +816,92 @@ function teachStart(layout, pocket, region, p) {
     let near = null; if (!ok.length) for (const r of memo.values()) if (r.pot && !r.ok && (!near || r.d < near.d)) near = r;
     T.out = { ok, near: near && { tip: near.tip, v: near.v, d: near.d, rails: railsOf(near.tip, near.v, near.th) }, anyPot: [...memo.values()].some(r => r.pot), objPot: [...memo.values()].some(r => r.ob), sims: memo.size };
     T.progress = 1; }
-  const gen = work(), now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  T.step = function (ms) { const t0 = now(); while (now() - t0 < ms) if (gen.next().done) return true; return false; };
+  T.step = stepper(work());
+  return T; }
+// 老师的求解写成生成器，每算一杆让出一次；step(毫秒) 按时间片推进，算完返回 true
+function stepper(gen) { const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  return function (ms) { const t0 = now(); while (now() - t0 < ms) if (gen.next().done) return true; return false; }; }
+// ---------- 翻袋老师：摆好白球、目标球，选好袋，找出把目标球翻进这个袋的常规打法（目标球吃 1 到 3 库，力度不超过 BANK_VMAX） ----------
+// 先用中杆、中力偏大把瞄准从目标球左边薄切扫到右边薄切（按厚薄每 2 度一杆），看目标球依次吃哪几条库、吃完以后离袋口偏左还是偏右，
+// 偏的方向变号的地方就是一条能翻进的路线；再对每条路线，在击点（高中低杆 × 不加塞、少许左右塞、左右塞）和力度格子上，
+// 用割线法找让目标球吃完这几库以后正对袋口走的瞄准方向，打一杆看进没进。能进的按“路线、杆法高中低、塞左右无”分组，
+// 每组挑邻居最多的几杆查容错（力度差 5%、击点偏 1.4 毫米的 7 种），最稳的当代表。白球停哪不管，但白球落袋不算。
+const BANK_VMAX = 4.5, BANK_V = [0.8, 0.95, 1.15, 1.4, 1.7, 2.05, 2.5, 3.0, 3.6, 4.5], BANK_H = [-0.3, 0, 0.3], BANK_S = [-0.35, -0.175, 0, 0.175, 0.35];
+// 目标球按路线 R（依次碰的库）吃完以后，离袋口中心的有向距离：路线上离袋口最近的一点，按目标球走的方向看袋口在左（正）还是右（负）；
+// 只量到下一次碰库或碰袋角为止（给了 out 时 out.d 是那一点离袋口中心的直线距离）。碰的库和 R 对不上返回 null
+function bankMiss(r, R, pk, out) {
+  const h = r.objRailHits || []; if (!r.impact || h.length < R.length) return null; for (let i = 0; i < R.length; i++) if (h[i].rail !== R[i]) return null;
+  const pts = r.objPath || []; if (!pts.length) return null;
+  const idx = q => { let b = Infinity, k = 0; for (let j = 0; j < pts.length; j++) { const d = hyp(pts[j].x - q.x, pts[j].y - q.y); if (d < b) { b = d; k = j; } } return k; };
+  const from = idx(h[R.length - 1]), nx = h[R.length], jw = (r.objJawHits || []).find(j => j.rails === R.length);
+  let to = nx ? idx(nx) + 1 : pts.length; if (jw) to = Math.min(to, idx(jw) + 1); if (to <= from) return null;
+  let bd = Infinity, bk = from; for (let j = from; j < to; j++) { const d = hyp(pts[j].x - pk.aim.x, pts[j].y - pk.aim.y); if (d < bd) { bd = d; bk = j; } }
+  const a = pts[Math.max(from, bk - 2)], b = pts[Math.min(to - 1, bk + 2)]; let tx = b.x - a.x, ty = b.y - a.y; const m = hyp(tx, ty); if (!(m > 0)) return null; tx /= m; ty /= m;
+  const q = pts[bk]; if (out) out.d = bd; return tx * (pk.aim.y - q.y) - ty * (pk.aim.x - q.x); }
+// 一杆算不算按路线翻进：目标球进这个袋、吃的库数（擦袋口边的不算）正好是路线的库数、碰的库和路线一样，白球没落袋，没超出模型范围
+function bankOk(layout, pk, R, r, p) {
+  if (!r || r.maxVn > p.modelVn || r.cueIn) return false;
+  if (!judgePot({ type: 'pot', pocket: pk.id, bankRails: R.length }, layout, r, p).ok || potRails(r, p).rails !== R.length) return false;
+  const h = r.objRailHits || []; for (let i = 0; i < R.length; i++) if (!h[i] || h[i].rail !== R[i]) return false; return true; }
+// 用法同 teachStart：const T = bankTeachStart(layout, pocket, N, p)（N 是要目标球吃几库：1、2 或 3）；反复调 T.step(毫秒)；结果在 T.out
+function bankTeachStart(layout, pk, NR, p) {
+  const T = { progress: 0, out: null }, c = layout.cue, o = layout.obj, D = hyp(o.x - c.x, o.y - c.y), b0 = Math.atan2(o.y - c.y, o.x - c.x);
+  const run = (th, v, tip, stop) => simulate(layout, { dir: { x: Math.cos(th), y: Math.sin(th) }, speed: v, tip }, p, stop ? { record: true, objStop: stop } : { record: true });
+  // 最接近的一杆：吃对了库以后离袋口中心最近（直线距离）的那一杆
+  let near = null; const seeNear = (r, R, th, v, tip) => { const o = {}, e = bankMiss(r, R, pk, o); if (e != null && (!near || o.d < near.d)) near = { d: o.d, R, th, v, tip }; };
+  // 割线法：从 th0 起找 bankMiss 为 0 的瞄准方向；给了 th1、e0、e1 就从这两点起
+  function solve(R, v, tip, th0, e0, th1, e1) {
+    const go = th => { const r = run(th, v, tip, R.length + 1); seeNear(r, R, th, v, tip); return { r, e: bankMiss(r, R, pk) }; };
+    let x0 = th0, z0 = null; if (e0 == null) { z0 = go(x0); e0 = z0.e; } if (e0 == null) return null; if (Math.abs(e0) < 0.002 && z0) return { th: x0, r: z0.r };
+    let x1 = th1 != null ? th1 : x0 - Math.sign(e0) * 2e-4, z1 = null; if (e1 == null) { z1 = go(x1); e1 = z1.e; }
+    for (let i = 0; i < 8; i++) { if (e1 == null) return null; if (Math.abs(e1) < 0.002) return { th: x1, r: z1 ? z1.r : go(x1).r };
+      let x2 = x1 - e1 * (x1 - x0) / (e1 - e0); if (!isFinite(x2)) return null; x2 = Math.max(x1 - 0.02, Math.min(x1 + 0.02, x2)); x0 = x1; e0 = e1; x1 = x2; z1 = go(x1); e1 = z1.e; }
+    return null; }
+  function* work() {
+    // 1. 扫路线：吃 1 库用 3 m/s，2 库 3.6 m/s，3 库 4.5 m/s（库多路长，力小了走不到）
+    const V0 = NR === 1 ? 3.0 : NR === 2 ? 3.6 : 4.5;
+    const scan = []; for (let ph = -80; ph <= 80; ph += 2) { const th = b0 + Math.asin(Math.min(1, 2 * p.R * Math.sin(ph * Math.PI / 180) / D)), r = run(th, V0, { h: 0, s: 0 }, NR + 1), rails = (r.objRailHits || []).map(x => x.rail);
+      scan.push({ th, r, rails }); if (rails.length >= NR) seeNear(r, rails.slice(0, NR), th, V0, { h: 0, s: 0 }); T.progress = 0.15 * scan.length / 81; yield; }
+    const routes = [];
+    for (let i = 0; i + 1 < scan.length; i++) for (const N of [NR]) { const A = scan[i], B = scan[i + 1]; if (A.rails.length < N || B.rails.length < N) continue;
+      const R = A.rails.slice(0, N); if (R.join('') !== B.rails.slice(0, N).join('')) continue; const ea = bankMiss(A.r, R, pk), eb = bankMiss(B.r, R, pk);
+      if (ea == null || eb == null || Math.sign(ea) === Math.sign(eb) || Math.abs(ea) > 0.3 || Math.abs(eb) > 0.3) continue;
+      const s0 = solve(R, V0, { h: 0, s: 0 }, A.th, ea, B.th, eb); if (!s0 || routes.some(q => q.R.join('') === R.join('') && Math.abs(q.th - s0.th) < 0.02)) continue; routes.push({ R, th: s0.th }); }
+    // 旁边一杆的路线不一样、找不到变号的地方时：离袋口不到 5 厘米的扫描杆也从那里找一次
+    for (const A of scan) { if (A.rails.length < NR) continue; const R = A.rails.slice(0, NR), e = bankMiss(A.r, R, pk); if (e == null || Math.abs(e) > 0.05) continue;
+      if (routes.some(q => q.R.join('') === R.join('') && Math.abs(q.th - A.th) < 0.03)) continue; const s0 = solve(R, V0, { h: 0, s: 0 }, A.th); yield;
+      if (s0 && !routes.some(q => q.R.join('') === R.join('') && Math.abs(q.th - s0.th) < 0.02)) routes.push({ R, th: s0.th }); }
+    // 2. 每条路线在击点、力度格子上找瞄准、打一杆
+    const okPts = [], NT = routes.length * BANK_H.length * BANK_S.length || 1, start = BANK_V.indexOf(V0); let done = 0;
+    for (let ri = 0; ri < routes.length; ri++) { const rt = routes[ri];
+      for (let ih = 0; ih < BANK_H.length; ih++) for (let is = 0; is < BANK_S.length; is++) { const tip = { h: BANK_H[ih], s: BANK_S[is] };
+        if (hyp(tip.h, tip.s) > p.tipMax + 1e-9) { done++; continue; }
+        // 从扫路线的力度往上、再往下，每一档从相邻一档找到的瞄准开始找
+        for (const dir of [1, -1]) { let last = rt.th; for (let iv = dir > 0 ? start : start - 1; iv >= 0 && iv < BANK_V.length; iv += dir) { const v = BANK_V[iv], s = solve(rt.R, v, tip, last); yield;
+          if (!s) continue; last = s.th; if (bankOk(layout, pk, rt.R, s.r, p)) okPts.push({ ri, ih, is, iv, th: s.th, tip, v }); } }
+        done++; T.progress = 0.15 + 0.6 * done / NT; } }
+    // 3. 分组：路线、高中低杆、左右塞；每组挑邻居最多的 3 杆查容错，最稳的当代表
+    const gm = new Map(); for (const q of okPts) { const k = q.ri + '|' + teachHeight(q.tip.h) + '|' + Math.sign(q.tip.s); if (!gm.has(k)) gm.set(k, []); gm.get(k).push(q); }
+    const groups = [...gm.values()], rows = [];
+    for (let gi = 0; gi < groups.length; gi++) { const L = groups[gi]; let best = null, bp = -1, bestR = null;
+      const cand = L.map(q => [L.filter(z => Math.abs(z.ih - q.ih) <= 1 && Math.abs(z.is - q.is) <= 1 && Math.abs(z.iv - q.iv) <= 1).length, q]).sort((x, y) => y[0] - x[0]).slice(0, 3);
+      for (const [, q] of cand) { const R = routes[q.ri].R, rr = run(q.th, q.v, q.tip); if (!bankOk(layout, pk, R, rr, p)) { yield; continue; }
+        let pass = 0; for (const z of variants(q.tip, q.v, p)) { if (bankOk(layout, pk, R, run(q.th, z.v, z.tip), p)) pass++; yield; }
+        if (pass > bp) { bp = pass; best = q; bestR = rr; } if (pass === 7) break; }
+      if (best) { const ivs = new Set(L.filter(z => z.ih === best.ih && z.is === best.is).map(z => z.iv)); let lo = best.iv, hi = best.iv; while (ivs.has(lo - 1)) lo--; while (ivs.has(hi + 1)) hi++;
+        // reads：目标球每次碰库的点（正对的颗星），只取路线上的那几库
+        rows.push({ R: routes[best.ri].R, th: best.th, tip: best.tip, v: best.v, pass: bp, n: L.length, vMin: BANK_V[lo], vMax: BANK_V[hi], reads: objReadings(bestR, p).slice(0, routes[best.ri].R.length) }); }
+      T.progress = 0.75 + 0.25 * (gi + 1) / groups.length; }
+    rows.sort((x, y) => y.pass - x.pass || x.R.length - y.R.length || y.n - x.n);
+    let nr = null; if (!rows.length && near) { const r = run(near.th, near.v, near.tip); const j = judgePot({ type: 'pot', pocket: pk.id, bankRails: near.R.length }, layout, r, p);
+      nr = { th: near.th, v: near.v, tip: near.tip, R: near.R, msg: j.ok && r.maxVn > p.modelVn ? '撞库太快，超出模型范围' : j.ok && potRails(r, p).rails !== near.R.length ? potWord(r, p) : j.msg, ok: j.ok }; }
+    T.out = { ok: rows, near: nr, routes: routes.map(q => q.R), sims: null }; T.progress = 1; }
+  T.step = stepper(work());
   return T; }
 function teachHeight(h) { return h > 0.15 ? 1 : h < -0.15 ? -1 : 0; }
 // 库的叫法：站在白球后面朝出杆方向看（d 是出杆方向），这条库在前面、后面、左手边还是右手边，长库还是短库
 function railName(rail, d) { const n = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }][rail], f = n.x * d.x + n.y * d.y, l = n.x * -d.y + n.y * d.x;
   return (Math.abs(f) >= Math.abs(l) ? (f > 0 ? '前面' : '身后') : (l > 0 ? '左手边' : '右手边')) + '的' + (rail % 2 ? '短库' : '长库'); }
-root.FenliTasks = { regionOut, regionPoly, judgeTask, railAngles, variants, fromBank, verifyTask, DIAMOND, BW, railReadings, aimReading, corner5, judgePot, potRails, potWord, objReadings, POCKET_NAME, teachStart, teachHeight, railName };
+root.FenliTasks = { regionOut, regionPoly, judgeTask, railAngles, variants, fromBank, verifyTask, DIAMOND, BW, railReadings, aimReading, corner5, judgePot, potRails, potWord, objReadings, POCKET_NAME, teachStart, teachHeight, railName, bankTeachStart, bankMiss, bankOk, BANK_VMAX };
 root.FenliPhysics = { BASE, CUE, pocketGeo, CUE_SQUIRT, minElevation, potWindow, scanWindowGen, scanWindow, potOk, makeParams, pockets, tipOffset, railHit, stunTip, SPEED, speedOfU, uOfSpeed, zoneOf, simulate, ghostDir, cutAngle, solveAim, shoot, shootAim, clampTip, HEIGHTS, SIDES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
