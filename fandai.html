@@ -385,11 +385,12 @@ function inset(C){
       q.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke(); } }
   else { const c=S.layout.cue, a=T5.aimReading(c,d,P); ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=lw; ctx.beginPath(); ctx.moveTo(c.x,c.y); if(a)ctx.lineTo(a.x,a.y); ctx.stroke(); }
   // 开着“显示路线”、还没出杆：小图里也画同样的路线和停球圈（主画面里路线常常绕到白球身后看不见）
-  if(S.route&&!S.anim&&!S.stroke&&S.results&&!S.dirty&&S.results.sel){ const r=S.results.sel, pl=(q,col,w)=>{ if(!q||q.length<2)return; ctx.strokeStyle=col; ctx.lineWidth=w*lw; ctx.setLineDash([5*lw,3*lw]); ctx.beginPath(); q.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke(); ctx.setLineDash([]); },
+  // 出杆后路线照样留着、变淡，和大图一样，看球是不是顺着它走
+  if(S.route&&!S.stroke&&S.results&&!S.dirty&&S.results.sel){ ctx.globalAlpha=S.anim?0.45:1; const r=S.results.sel, pl=(q,col,w)=>{ if(!q||q.length<2)return; ctx.strokeStyle=col; ctx.lineWidth=w*lw; ctx.setLineDash([5*lw,3*lw]); ctx.beginPath(); q.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke(); ctx.setLineDash([]); },
       ring=(e,col)=>{ ctx.strokeStyle=col; ctx.lineWidth=1.2*lw; ctx.beginPath(); ctx.arc(e.x,e.y,br,0,7); ctx.stroke(); };
     for(const q of r.otherPaths||[]) if(q.length>1&&Math.hypot(q[q.length-1].x-q[0].x,q[q.length-1].y-q[0].y)>0.002) pl(q,'#ffd84d',1);
     pl(r.objPath,'#ff8a7a',1.3); pl(r.cuePath,COLORS[hKey(S.tip)],1.4);
-    if(!r.objIn&&r.objEnd&&r.objPath&&r.objPath.length>1) ring(r.objEnd,'#ff8a7a'); if(!r.cueIn&&r.cueEnd) ring(r.cueEnd,'#ffffff'); }
+    if(!r.objIn&&r.objEnd&&r.objPath&&r.objPath.length>1) ring(r.objEnd,'#ff8a7a'); if(!r.cueIn&&r.cueEnd) ring(r.cueEnd,'#ffffff'); ctx.globalAlpha=1; }
   const {cuePos,objPos,others}=animPos(), roles=(S.prac&&S.prac.t&&S.mode==='quiz')?S.prac.t.task.roles:[];
   others.forEach((o,k)=>{ if(o) dot(o,roles[k]==='block'?'#b59cff':'#ffd84d'); });
   if(objPos) dot(objPos,'#e2483d'); if(cuePos) dot(cuePos,'#f7f5ee');

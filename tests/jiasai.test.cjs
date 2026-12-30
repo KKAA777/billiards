@@ -27,12 +27,18 @@ console.log('jiasai PASS: '+js.length+' 题');
     assert.ok(s.includes('id="routeBtn"')&&s.includes('const live=S.route&&!S.anim&&!S.stroke;')&&s.includes('if(live&&S.dirty)')&&s.includes('function trail(n)')&&s.includes('S.anim={r:c,frames:c.frames,')&&s.includes('if(S.route&&R.sel)'), f+' 少了显示路线');
     assert.ok(/function play\(replay\)\{ if\(!S\.results\|\|S\.dirty\)compute\(\); const c=S\.results\.sel;/.test(s), f+' 出杆不是用画路线的那次计算'); }
   assert.ok(!fs.readFileSync(__dirname+'/../jiasai.html','utf8').includes('id="routeBtn"'),'加塞瞄准不加显示路线');
+  for(const f of ['chiku','fandai']) assert.ok(fs.readFileSync(__dirname+'/../'+f+'.html','utf8').includes('if(S.route&&!S.stroke&&S.results&&!S.dirty&&S.results.sel){ ctx.globalAlpha=S.anim?0.45:1;'), f+' 出杆后小图的路线没留着变淡');
   for(const f of ['fenli','jiasai']) assert.ok(!fs.readFileSync(__dirname+'/../'+f+'.html','utf8').includes('i+=2){ const f=S.anim.frames'), f+' 出杆后的实线还在隔帧取点');
   require('../fenli-physics.js'); const F=globalThis.FenliPhysics, p=F.makeParams(false);
   const L={cue:{x:0.6,y:0.4},obj:{x:1.6,y:0.9},others:[]}, same=(a,b)=>a.length===b.length&&a.every((q,i)=>q.x===b[i].x&&q.y===b[i].y);
   for(const [a,tip,v] of [[0.4,{h:0,s:0},2],[0.45,{h:0.3,s:-0.3},3],[1.2,{h:-0.3,s:0.3},1.2],[2.5,{h:0.2,s:0.2},4]]){ const d={x:Math.cos(a),y:Math.sin(a)};
     const r1=F.shootAim(L,d,tip,v,p), r2=F.shootAim(L,d,tip,v,p), f=r1.frames[r1.frames.length-1];
     assert.ok(same(r1.cuePath,r2.cuePath)&&same(r1.objPath,r2.objPath),'同一杆算两次路线不一样');
-    const N=r1.frames.length-1, L=r1.frameLen[N]; assert.ok(r1.frameLen.length===r1.frames.length&&L[0]===r1.cuePath.length&&L[1]===r1.objPath.length,'最后一帧的路线点数不对');
+    const N=r1.frames.length-1, fl=r1.frameLen[N]; assert.ok(r1.frameLen.length===r1.frames.length&&fl[0]===r1.cuePath.length&&fl[1]===r1.objPath.length,'最后一帧的路线点数不对');
     if(!r1.cueIn) assert.ok(Math.abs(f[0]-r1.cueEnd.x)<1e-9&&Math.abs(f[1]-r1.cueEnd.y)<1e-9,'动画终点不在路线终点'); }
   console.log('route toggle PASS'); }
+{ // 近看目标球的小窗只在加塞瞄准页；翻袋页不带这些
+  const j=fs.readFileSync(__dirname+'/../jiasai.html','utf8'), fd=fs.readFileSync(__dirname+'/../fandai.html','utf8');
+  for(const k of ['function zGeo(','function drawZoom(','function breakdown(r,th,tip,v,el)','function solveAimPot(','function cmp3(','id="zc"','drawZoom(ctx,zr.x,zr.y,zr.Z)','cmp3(C);']) assert.ok(j.includes(k),'加塞瞄准少了 '+k);
+  for(const k of ['function zGeo(','function drawZoom(','id="zc"']) assert.ok(!fd.includes(k),'翻袋页不该有 '+k);
+  console.log('close-up window PASS'); }
