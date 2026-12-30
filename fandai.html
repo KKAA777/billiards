@@ -110,7 +110,7 @@ dialog .close{float:right}
   <button class="chip close" id="helpClose">关闭</button>
   <h3>怎么用</h3>
   <p><b>视角：</b>镜头始终在白球后面，朝球杆指的方向看。在台面上上下拖动调镜头高度，最高是正上方往下看，画面仍然是出杆方向朝上。镜头放低时左上角有一张俯视小图；球滚到画面外时小图会放大。黄圈是目标袋。</p>
-  <p><b>瞄准要很细：</b>翻袋的瞄准只容得下约 0.3° 到 0.6° 的误差（中式八球袋口窄），所以这一页的瞄准分得很细，程序不帮你瞄。三种办法可以一起用：点台面上一点或点目标球，球杆就对准那一点；在台面上左右拖动，球杆慢慢转（每移 1 像素转 0.05°）；点下面的“◀ 0.05°”“0.05° ▶”，每点一下转 0.05°，按住不放会连续转。开题时球杆从目标球正中转开约 3 度（不是答案），要打多厚自己转；练习时上面会写球杆从目标球正中往左或往右转了几度，重打时保留。</p>
+  <p><b>瞄准要很细：</b>这一页的题，参考打法能进的瞄准范围一共只有约 0.25° 到 0.3°（中式八球袋口窄，球还会被袋角弹出来），所以这一页的瞄准分得很细，程序不帮你瞄。三种办法可以一起用：点台面上一点或点目标球，球杆就对准那一点；在台面上左右拖动，球杆慢慢转（每移 1 像素转 0.05°）；点下面的“◀ 0.05°”“0.05° ▶”，每点一下转 0.05°，按住不放会连续转。开题时球杆从目标球正中转开约 3 度（不是答案），要打多厚自己转；练习时上面会写球杆从目标球正中往左或往右转了几度，重打时保留。</p>
   <p><b>出杆：</b>点白球放大，点击球位置；右边的力度条上下拖，放开就出杆；手指往左（球台那边）滑开约 60 像素再松手，只调力度、不出杆。球全部停下以后路线留在台面上：红色粗线是目标球，细线是白球；目标球每次碰库的地方按正对的颗星标出来。点右上角“重放”再看一遍，点一下台面回到出杆前。摆球看里按住白球或目标球可以拖动摆位置，“目标袋”换袋。</p>
   <p><b>显示路线：</b>打开后，出杆前就按现在的瞄准、击点、加塞和力度，把白球和目标球的完整路线画成虚线（白球按击点高低着色，目标球红色），一直画到球停下，空心圆是停下的位置。改任何一样，路线马上跟着变，用来看左塞换右塞、加力减力时路线怎么变；进不进都照实画。出杆后球就沿这条线走。路线绕到白球身后、主画面看不见时，看左上角的小图，小图里也画了同样的路线。镜像点照旧，是进袋的那条线；显示路线是这一杆实际会怎么走。摆球看和练习里都能用，默认关。</p>
   <p><b>没进时说什么：</b>程序会说目标球离目标袋的袋口中心还差多少厘米、偏到了哪一边（中袋说偏向哪一头的角袋，角袋说偏到长库那边还是短库那边），也会说力度不够停在半路、进了别的袋、没吃库就直接进了、碰到袋角没进。目标球还没到袋口就先撞到了别的库时，会说撞在哪条库、离袋口多远（距离只量到下一次碰库为止）。白球又碰到目标球、把它撞偏了，会直接说出来，这时不是瞄准偏，是白球没让开，要换力度或击点。题目里紫色的是挡路的球，白球或目标球碰到它就算没做到，进袋也不算。进袋前最后擦到组成袋口的库（离袋口中心不到 10 厘米）不算吃一库，会写成“进袋前擦到袋口边的库”。差几厘米、每次偏同一边，多半是瞄准差一点；差几十厘米，多半是翻袋的线路想错了。</p>
@@ -123,14 +123,14 @@ dialog .close{float:right}
   <h3>参数与出处</h3>
   <table>
     <tr><td>台面内沿</td><td>2540 × 1270 mm，球直径 57.15 mm（<a href="https://forums.azbilliards.com/threads/%EF%BC%882%EF%BC%89world-chinese-8-ball-masters-rules-standard-rules-for-the-chinese-eight-ball-game.454319">世界中式八球大师赛规则</a>）</td></tr>
-    <tr><td>袋口</td><td>底袋口宽约 85 mm、中袋口宽约 90 mm，是近似值，没查到权威出处；真台的袋口还有角度，本页按简化的袋口算</td></tr>
+    <tr><td>袋口</td><td>底袋口宽 85 mm、中袋口宽 90 mm（两段袋角圆弧最近处的距离），袋角圆弧半径 25 mm；都是估计值，没查到中式八球的出处，没在真台上核对</td></tr>
     <tr><td>库边</td><td>碰撞按 Mathavan 等 2010 的库边模型算（DOI 10.1243/09544062JMES1964），上下旋、侧旋都会改变反弹。库边摩擦 0.25 是按公开的加塞颗星数拟合的，不是实测值；恢复系数 0.90（<a href="https://drdavepoolinfo.com/?p=2349">Dr. Dave 范围 0.6–0.9</a>）</td></tr>
     <tr><td>球和球</td><td>球与球之间的摩擦会让目标球带一点旋转、方向偏一点（throw），按 Dr. Dave 公开的数据范围算</td></tr>
     <tr><td>翻袋教学</td><td>题目和打法提示来自 Dr. Dave 在 Billiards Digest 上的翻袋文章等，原文按美式台讲，袋口比中式八球宽；每题的出处写在题库里</td></tr>
     <tr><td>台泥</td><td>滑动摩擦 0.20，滚动阻力 0.010（<a href="https://drdavepoolinfo.com/?p=2349">Dr. Dave 的范围表</a>）</td></tr>
     <tr><td>击球速度</td><td>球速 0.3–6.0 m/s，正中 2.0；小力 &lt; 0.9、中力 0.9–3.2、大力 &gt; 3.2（<a href="https://drdavepoolinfo.com/?p=2486">Dr. Dave：常见球速</a>）</td></tr>
   </table>
-  <p><b>没有算进去的：</b>球杆抬高造成的弧线（按平杆算）、吃库时球跳起、袋角的真实形状、台泥方向性；库边模型的作者说明它只适用于垂直撞库速度 2.5 m/s 以内，超过时画面上会写“这么大力撞库，路线只作参考”。袋口按简化算：程序只看球心有没有越过袋口线，没算袋角反弹，所以擦着袋角进的球，真台上可能不进，尤其是中袋。</p>
+  <p><b>没有算进去的：</b>球杆抬高造成的弧线（按平杆算）、吃库时球跳起、台泥方向性；库边模型的作者说明它只适用于垂直撞库速度 2.5 m/s 以内，超过时画面上会写“这么大力撞库，路线只作参考”。袋口：每个袋两边的袋角按一段圆弧算，球碰到袋角会像碰库边一样弹开，球心越过两段圆弧之间最窄的地方才算进袋。底袋口宽 85 毫米、中袋口宽 90 毫米（都是两段圆弧最近处的距离），圆弧半径 25 毫米；这三个尺寸都是估计的，没查到中式八球的出处，也没在真台上量过，真台的袋口可能更松或更紧。</p>
 </dialog>
 
 <script src="./fenli-physics.js"></script>
@@ -301,7 +301,8 @@ function draw3D(C){
     poly3(C,circ(mi.m.x,mi.m.y,z,0.014,14),null,'rgba(255,216,77,.6)',1.4); poly3(C,circ(mi.b.x,mi.b.y,z,0.012,12),'#ffd84d');
     text3(C,v3(mi.lb.x,mi.lb.y,ZR+0.002),'镜像 '+f1(mi.at),'#ffd84d',14); }
   paths3(C);
-  const cg=P.cornerMouth/Math.SQRT2, hs=P.sideMouth/2, items=[];
+  // 库边在袋角圆弧的切点断开（圆弧大小和物理里一样）
+  const PG=F.pocketGeo(P), cg=PG.e, hs=PG.hs, items=[];
   const segX=(a,b,y,o)=>items.push({m:v3((a+b)/2,y,0),seg:{p:[v3(a,y,0),v3(b,y,0),v3(b,y,ZC),v3(a,y,ZC)],t:[v3(a,y,ZC),v3(b,y,ZC),v3(b,y+o*RAILW,ZR),v3(a,y+o*RAILW,ZR)]}});
   const segY=(a,b,x,o)=>items.push({m:v3(x,(a+b)/2,0),seg:{p:[v3(x,a,0),v3(x,b,0),v3(x,b,ZC),v3(x,a,ZC)],t:[v3(x,a,ZC),v3(x,b,ZC),v3(x+o*RAILW,b,ZR),v3(x+o*RAILW,a,ZR)]}});
   for(const [y,o] of [[0,-1],[H,1]]){ segX(cg,W/2-hs,y,o); segX(W/2+hs,W-cg,y,o); }
@@ -310,8 +311,10 @@ function draw3D(C){
       c=Math.atan2(k.y>0?-1:1,corner?(k.x>0?-1:1):0), a0=c+span, a1=c+2*Math.PI-span, pts=[v3(k.x,k.y,ZR+0.001)];
     for(let i=0;i<=18;i++){ const t=a0+(a1-a0)*i/18; pts.push(v3(k.x+r*Math.cos(t),k.y+r*Math.sin(t),ZR+0.001)); }
     items.push({m:v3(k.x,k.y,0),hole:pts}); }
+  // 袋角：库边鼻子到袋口的圆弧，球碰到它会弹开
+  for(const g of PG.list) for(const c of g.jaws) items.push({m:v3(c.x,c.y,0),jaw:circ(c.x,c.y,ZC,P.jawR,16)});
   const dist=m=>Math.hypot(m.x-C.E.x,m.y-C.E.y); items.sort((a,b)=>dist(b.m)-dist(a.m));
-  for(const it of items){ if(it.seg){ poly3(C,it.seg.p,'#0f4a37'); poly3(C,it.seg.t,'#125540'); } else poly3(C,it.hole,'#030504'); }
+  for(const it of items){ if(it.jaw){ poly3(C,it.jaw,'#125540'); } else if(it.seg){ poly3(C,it.seg.p,'#0f4a37'); poly3(C,it.seg.t,'#125540'); } else poly3(C,it.hole,'#030504'); }
   const {cuePos,objPos,others}=animPos(), bs=[], roles=(S.prac&&S.prac.t&&S.mode==='quiz')?S.prac.t.task.roles:[];
   if(objPos) bs.push({p:objPos,c0:'#ff8a7e',c1:'#9e2219'}); if(cuePos) bs.push({p:cuePos,c0:'#ffffff',c1:'#b9b3a2'});
   others.forEach((o,k)=>{ if(o) bs.push(roles[k]==='block'?{p:o,c0:'#d6c2ff',c1:'#6b4fa8'}:{p:o,c0:'#ffe680',c1:'#b08a00'}); });

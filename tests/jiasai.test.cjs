@@ -9,13 +9,13 @@ const ids=new Set();
 for(const e of js){ assert(!ids.has(e.id),'题号重复 '+e.id); ids.add(e.id);
   const t=T.fromBank(e,P); assert.equal(t.task.type,'pot',e.id+' 要是打进题'); assert(t.ans,e.id+' 没有参考击点和力度');
   assert(t.elevation==null||(t.elevation>=0&&t.elevation<=15),e.id+' 抬杆要在 0 到 15 度');
-  assert(['passed','pending'].includes(t.review.status),e.id+' 审查状态'); }
+  assert(['passed','pending','withdrawn'].includes(t.review.status),e.id+' 审查状态'); }
 const html=fs.readFileSync(path.join(base,'jiasai.html'),'utf8'),sw=fs.readFileSync(path.join(base,'sw.js'),'utf8');
 assert(html.includes("fetch('./tasks/jiasai.json'"),'页面要读 tasks/jiasai.json');
 assert(html.includes('<script src="./fenli-physics.js"></script>'),'页面要用公用的物理程序');
 for(const a of ["'./jiasai.html'","'./tasks/jiasai.json'"]) assert(sw.includes(a),'离线缓存缺 '+a);
 assert(!/Claude|Anthropic/i.test(html),'页面里不出现 Claude 或 Anthropic');
-console.log('jiasai PASS: '+js.length+' 题');
+console.log('jiasai PASS: '+js.filter(e=>e.review.status!=='withdrawn').length+' 题（下架 '+js.filter(e=>e.review.status==='withdrawn').length+'）');
 // 四页共用的操作：力度条滑开不出杆（提示 pbhint）、矮的横屏文字放右边（.wrap.side）
 { const fs=require('node:fs'); for(const f of ['fenli','chiku','fandai','jiasai']){ const s=fs.readFileSync(__dirname+'/../'+f+'.html','utf8');
   assert.ok(s.includes('id="pbhint"')&&s.includes('barOffNow'), f+' 少了力度条滑开不出杆');

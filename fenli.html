@@ -124,7 +124,7 @@ dialog .close{float:right}
   <table>
     <tr><td>台面内沿</td><td>2540 × 1270 mm（中式八球规则，<a href="https://forums.azbilliards.com/threads/%EF%BC%882%EF%BC%89world-chinese-8-ball-masters-rules-standard-rules-for-the-chinese-eight-ball-game.454319">世界中式八球大师赛规则</a>）</td></tr>
     <tr><td>球直径</td><td>57.15 mm（同上）</td></tr>
-    <tr><td>袋口宽</td><td>底袋 85 mm、中袋 90 mm，近似值，没有查到权威出处</td></tr>
+    <tr><td>袋口</td><td>底袋口宽 85 mm、中袋口宽 90 mm（两段袋角圆弧最近处的距离），袋角圆弧半径 25 mm；都是估计值，没查到中式八球的出处，没在真台上核对</td></tr>
     <tr><td>滑动摩擦</td><td>0.20（常见范围 0.15–0.4）</td></tr>
     <tr><td>滚动阻力</td><td>0.010（范围 0.005–0.015）</td></tr>
     <tr><td>侧旋衰减</td><td>10 rad/s²（范围 5–15）</td></tr>
@@ -136,7 +136,7 @@ dialog .close{float:right}
     <tr><td>杆位</td><td>高、低杆离中心 0.45R，左右塞 0.35R，两者合起来不超过 0.5R（防呲杆）；放大的白球上虚线圈就是 0.5R</td></tr>
   </table>
   <p>摩擦、恢复系数的范围出自 <a href="https://drdavepoolinfo.com/?p=2349">Dr. Dave 的球具物理参数表</a>。</p>
-  <p><b>没有算进去的：</b>球杆抬高造成的弧线（按平杆算）、吃库时球跳起、袋角弹出、台泥方向性；这个库边模型的作者说明它只适用于垂直撞库速度 2.5 m/s 以内；更快时真实的球撞库会跳起，库边也压得更深，这些都没算。所以只要有一次撞库的垂直速度超过 2.5 m/s，画面上会写“这么大力撞库，路线只作参考”，练习也不出这种题。不同球台的台泥和库边差别很大，路线是参考，真实的远近要在自己常打的台子上体会。袋口按简化算：程序只看球心有没有越过袋口线，没算袋角反弹，所以擦着袋角进的球，真台上可能不进，尤其是中袋。</p>
+  <p><b>没有算进去的：</b>球杆抬高造成的弧线（按平杆算）、吃库时球跳起、台泥方向性；这个库边模型的作者说明它只适用于垂直撞库速度 2.5 m/s 以内；更快时真实的球撞库会跳起，库边也压得更深，这些都没算。所以只要有一次撞库的垂直速度超过 2.5 m/s，画面上会写“这么大力撞库，路线只作参考”，练习也不出这种题。不同球台的台泥和库边差别很大，路线是参考，真实的远近要在自己常打的台子上体会。袋口：每个袋两边的袋角按一段圆弧算，球碰到袋角会像碰库边一样弹开，球心越过两段圆弧之间最窄的地方才算进袋。底袋口宽 85 毫米、中袋口宽 90 毫米（都是两段圆弧最近处的距离），圆弧半径 25 毫米；这三个尺寸都是估计的，没查到中式八球的出处，也没在真台上量过，真台的袋口可能更松或更紧。</p>
 </dialog>
 <script src="./fenli-physics.js"></script>
 <script>
@@ -332,7 +332,8 @@ function draw3D(C){
   if(S.mode==='free'&&S.teach&&S.teach.zone) teachDraw3D(C);
   paths3(C);
   // 库边按袋口断开成 6 段；袋口黑洞只画在库外那一侧，和库边一起由远到近画
-  const cg=P.cornerMouth/Math.SQRT2, hs=P.sideMouth/2, items=[];
+  // 库边在袋角圆弧的切点断开（圆弧大小和物理里一样）
+  const PG=F.pocketGeo(P), cg=PG.e, hs=PG.hs, items=[];
   const segX=(a,b,y,o)=>items.push({m:v3((a+b)/2,y,0),seg:{p:[v3(a,y,0),v3(b,y,0),v3(b,y,ZC),v3(a,y,ZC)],t:[v3(a,y,ZC),v3(b,y,ZC),v3(b,y+o*RAILW,ZR),v3(a,y+o*RAILW,ZR)]}});
   const segY=(a,b,x,o)=>items.push({m:v3(x,(a+b)/2,0),seg:{p:[v3(x,a,0),v3(x,b,0),v3(x,b,ZC),v3(x,a,ZC)],t:[v3(x,a,ZC),v3(x,b,ZC),v3(x+o*RAILW,b,ZR),v3(x+o*RAILW,a,ZR)]}});
   for(const [y,o] of [[0,-1],[H,1]]){ segX(cg,W/2-hs,y,o); segX(W/2+hs,W-cg,y,o); }
@@ -341,9 +342,11 @@ function draw3D(C){
       c=Math.atan2(k.y>0?-1:1,corner?(k.x>0?-1:1):0), a0=c+span, a1=c+2*Math.PI-span, pts=[v3(k.x,k.y,ZR+0.001)];
     for(let i=0;i<=18;i++){ const t=a0+(a1-a0)*i/18; pts.push(v3(k.x+r*Math.cos(t),k.y+r*Math.sin(t),ZR+0.001)); }
     items.push({m:v3(k.x,k.y,0),hole:pts,sel:k.id===S.pocket,k,r}); }
+  // 袋角：库边鼻子到袋口的圆弧，球碰到它会弹开
+  for(const g of PG.list) for(const c of g.jaws) items.push({m:v3(c.x,c.y,0),jaw:circ(c.x,c.y,ZC,P.jawR,16)});
   const dist=m=>Math.hypot(m.x-C.E.x,m.y-C.E.y); items.sort((a,b)=>dist(b.m)-dist(a.m));
   const face=S.zero?'#173b4c':'#0f4a37', top=S.zero?'#1a4558':'#125540';
-  for(const it of items){ if(it.seg){ poly3(C,it.seg.p,face); poly3(C,it.seg.t,top); } else { poly3(C,it.hole,'#030504');
+  for(const it of items){ if(it.jaw){ poly3(C,it.jaw,top); } else if(it.seg){ poly3(C,it.seg.p,face); poly3(C,it.seg.t,top); } else { poly3(C,it.hole,'#030504');
     if(it.sel&&pre) poly3(C,circ(it.k.x,it.k.y,ZR+0.0015,it.r+0.006,22),null,'#ffd84d',2); } }
   if(pre){ const gc=toCam(C,v3(g.ghost.x,g.ghost.y,P.R)); if(gc.z>NEAR+P.R){ const [x,y]=scr(C,gc); ctx.strokeStyle='rgba(255,255,255,.4)'; ctx.setLineDash([2,3]); ctx.lineWidth=1; ctx.beginPath(); ctx.arc(x,y,C.f*P.R/gc.z,0,7); ctx.stroke(); ctx.setLineDash([]); } }
   const {cuePos,objPos,others}=animPos(), bs=[];
@@ -476,7 +479,7 @@ function toAim(){ S.anim=null; S.stroke=null; syncViewBtn(); }
 // 球停下以后才出现“重放”
 function syncViewBtn(){ $('replayBtn').classList.toggle('hide',!(S.anim&&S.anim.done&&!S.stroke)); }
 const fmt=v=>v.toFixed(1);
-function tipName(t){ const h=t.h>0.15?'高杆':t.h<-0.15?'低杆':t.h>0.05?'中杆略高':t.h<-0.05?'中杆略低':'中杆', s=t.s>0.1?'左塞':t.s<-0.1?'右塞':''; return h+s; }
+function tipName(t){ const h=t.h>0.15?'高杆':t.h<-0.15?'低杆':t.h>0.05?'中杆略高':t.h<-0.05?'中杆略低':'中杆', s=t.s>0.1?(t.s<0.25?'少许左塞':'左塞'):t.s<-0.1?(t.s>-0.25?'少许右塞':'右塞'):''; return h+s; }
 function showInfo(){
   drawMini();
   const pk=PK[S.pocket], g=F.ghostDir(S.layout,pk,P), cutA=F.cutAngle(S.layout,pk,P);
@@ -614,7 +617,7 @@ function teachRender(){ const el=$('teach'), T=S.teach; el.classList.toggle('hid
   else { const o=T.out;
     if(o.ok.length&&T.cur>=0&&o.ok[T.cur]){ const x=o.ok[T.cur];
       h='<div class="row cur"><b>'+(T.cur+1)+'.</b> '+teachLine(x,o.d,true)+'</div>'; b=B('p'+T.cur,'再打一次')+B('list','返回列表'); }
-    else if(o.ok.length){ h='找到 <b>'+o.ok.length+'</b> 种思路，最稳的在前面。'+o.side.text+'容错是力度差 5%、击点偏 1.4 毫米的 7 种情况里还有几种能到。点一行就照着打';
+    else if(o.ok.length){ h='找到 <b>'+o.ok.length+'</b> 种思路，最稳的在前面。'+o.side.text+'点一行就照着打';
       h+='<div class="tlist">'+o.ok.map((x,i)=>'<div class="row" role="button" tabindex="0" data-t="p'+i+'"><b>'+(i+1)+'.</b> '+teachLine(x,o.d,false)+'</div>').join('')+'</div>'; }
     else if(o.near){ const n=o.near; h='老师没找到停进这个圈的打法。目标球打进的打法里，离圈最近的一杆是：'+teachTip(n.tip).replace(' + ',' ')+' · '+teachRails(n.rails,o.d)+' · '+F.zoneOf(n.v)+' '+fmt(n.v)+'，白球球心停在离圈约 '+Math.max(1,Math.round(n.d*100))+' 厘米的地方（老师按格子找，很窄的打法可能漏掉）'; b+=B('pn','照着打最近的一杆'); }
     else if(o.objPot) h='这颗球打'+F2.POCKET_NAME[S.pocket]+'，老师试过的打法里目标球能进，但白球每次都跟着落袋，换个袋或换个位置试试';

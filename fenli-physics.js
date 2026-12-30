@@ -9,6 +9,7 @@ const BASE = {
   R: 0.028575,               // 球直径 57.15 mm
   cornerMouth: 0.085,        // 底袋口宽（近似值，未查到权威出处）
   sideMouth: 0.090,          // 中袋口宽（近似值，未查到权威出处）
+  jawR: 0.025,               // 袋角圆弧半径：中式台和斯诺克台一样，库边鼻子到袋口处是一段圆弧；这个半径没查到出处，25 mm 是估计
   muS: 0.20,                 // 球与台泥滑动摩擦系数（典型 0.2，范围 0.15–0.4）
   muR: 0.010,                // 滚动阻力系数（范围 0.005–0.015）
   spinDecay: 10,             // 侧旋（绕竖直轴）衰减 rad/s²（范围 5–15）
@@ -97,7 +98,7 @@ function strike(b, dir, speed, tip, p) {
 // 这个摆法、这个击点最少要把杆抬多高（度）：杆身要越过白球后面的库边和挡在后面的球。
 // 杆当作一根锥形的棍：皮头附近半径约 6.5 毫米，往后每 1 米粗约 12 毫米（最粗按 15 毫米）。库边胶顶按 40 毫米、木边按 44 毫米。这几个数都是估计值，没有查到出处。
 // 返回 0 表示放平就打得到；超过 maxDeg（默认 15°）返回 Infinity，页面写“这个击点打不到”。
-const CUE = { tipR: 0.0065, taper: 0.012, maxR: 0.015, railTop: 0.044, cushTop: 0.040, len: 1.47, pocketBack: 0.06, cornerOpen: BASE.cornerMouth / Math.SQRT2 };
+const CUE = { tipR: 0.0065, taper: 0.012, maxR: 0.015, railTop: 0.044, cushTop: 0.040, len: 1.47, pocketBack: 0.06 };
 function minElevation(layout, dir, tip, p, maxDeg) {
   maxDeg = maxDeg == null ? 15 : maxDeg;
   const R = p.R, c0 = layout.cue, back = { x: -dir.x, y: -dir.y };
@@ -117,11 +118,12 @@ function minElevation(layout, dir, tip, p, maxDeg) {
     // 库边：鼻子那里按库边胶顶约 40 毫米，往后 5 厘米的木边按 44 毫米
     // 杆往后正对袋口时，那里没有胶边，杆要越过的是袋洞后面的木边：按离库边线 6 厘米、44 毫米高估算（没有查到出处）。
     // 不这样算，白球离袋口 20 厘米以内时会多抬 1 度以上（贴着袋口时中杆多约 20 度）
-    const hx = P0.x + back.x * xr, hy = P0.y + back.y * xr, ec = 1e-6;
+    // 库边鼻子在袋角圆弧的切点断开（和球碰袋角用的是同一套尺寸）
+    const hx = P0.x + back.x * xr, hy = P0.y + back.y * xr, ec = 1e-6, PG = pocketGeo(p);
     const atPocket = isFinite(xr) && (
-      ((hy < ec || hy > p.H - ec) && Math.abs(hx - p.W / 2) < p.sideMouth / 2) ||
-      ((hx < ec || hx > p.W - ec) && (hy < CUE.cornerOpen || hy > p.H - CUE.cornerOpen)) ||
-      ((hy < ec || hy > p.H - ec) && (hx < CUE.cornerOpen || hx > p.W - CUE.cornerOpen)));
+      ((hy < ec || hy > p.H - ec) && Math.abs(hx - p.W / 2) < PG.hs) ||
+      ((hx < ec || hx > p.W - ec) && (hy < PG.e || hy > p.H - PG.e)) ||
+      ((hy < ec || hy > p.H - ec) && (hx < PG.e || hx > p.W - PG.e)));
     if (xr < CUE.len) {
       if (atPocket) { if (lowAt(Math.max(0, xr) + CUE.pocketBack) < CUE.railTop) return false; }
       else if (lowAt(Math.max(0, xr)) < CUE.cushTop || lowAt(Math.max(0, xr) + 0.05) < CUE.railTop) return false;
@@ -241,33 +243,51 @@ function railHit(b, n, p) {
   b.wx = ox * ax + oy * n.x; b.wy = ox * ay + oy * n.y; b.wz = oz;
   b.rails++;
 }
+// 袋口：每个袋两个袋角，袋角是一段半径 jawR 的圆弧，和库边鼻子线相切（圆心在鼻子线外 jawR 处）。
+// 袋口宽（cornerMouth、sideMouth）按两段圆弧之间最近的距离算（斯诺克台的量法）。
+// 球碰到袋角，按库边模型反弹（法向取球心到圆心），不算吃库；球心越过两个圆心的连线（袋口最窄处）才算掉进去。
+function pocketGeo(p) {
+  if (p._pg) return p._pg;
+  const r = p.jawR, e = (p.cornerMouth + 2 * r) / Math.SQRT2 - r, hs = p.sideMouth / 2 + r, list = [];
+  for (const k of pockets(p)) {
+    if (k.kind === 'corner') { const sx = k.x > 0 ? -1 : 1, sy = k.y > 0 ? -1 : 1, c1 = { x: k.x + sx * e, y: k.y - sy * r }, c2 = { x: k.x - sx * r, y: k.y + sy * e };
+      list.push({ id: k.id, m: { x: (c1.x + c2.x) / 2, y: (c1.y + c2.y) / 2 }, a: { x: -sx / Math.SQRT2, y: -sy / Math.SQRT2 }, jaws: [c1, c2] }); }
+    else { const sy = k.y > 0 ? -1 : 1;
+      list.push({ id: k.id, m: { x: k.x, y: k.y - sy * r }, a: { x: 0, y: -sy }, jaws: [{ x: k.x + hs, y: k.y - sy * r }, { x: k.x - hs, y: k.y - sy * r }] }); } }
+  const g = { e, hs, list };
+  Object.defineProperty(p, '_pg', { value: g, enumerable: false }); return g;
+}
 // 库边编号：0 = y=0 一侧，1 = x=W 一侧，2 = y=H 一侧，3 = x=0 一侧
 function walls(b, p, pks, t) {
-  const R = p.R, d = p.cornerMouth / Math.SQRT2, hs = p.sideMouth / 2;
+  const R = p.R, PG = pocketGeo(p), d = PG.e, hs = PG.hs;
   const inCornerX = b.x < d || b.x > p.W - d, inCornerY = b.y < d || b.y > p.H - d;
   const inSide = Math.abs(b.x - p.W / 2) < hs;
   const hit = (rail, n) => { const r0 = b.rails; railHit(b, n, p); if (b.log && b.rails > r0) b.log.push({ rail, x: b.x, y: b.y, t: t || 0, vn: b.lastVn }); };
+  // 袋口附近：先查袋角，再看掉没掉进去
+  for (const g of PG.list) {
+    if (hyp(b.x - g.m.x, b.y - g.m.y) > 0.16) continue;
+    const rr = R + p.jawR;
+    for (const c of g.jaws) {
+      const dd = hyp(b.x - c.x, b.y - c.y);
+      if (dd < rr && dd > 1e-9) { const n = { x: (c.x - b.x) / dd, y: (c.y - b.y) / dd }; b.x = c.x - n.x * rr; b.y = c.y - n.y * rr; const r0 = b.rails; railHit(b, n, p); b.rails = r0; }
+    }
+    if ((b.x - g.m.x) * g.a.x + (b.y - g.m.y) * g.a.y > 0) return pocketIt(b, g.id);
+  }
   if (b.y < R) {
-    if (inCornerX || inSide) return pocketIt(b, pks);
-    b.y = 2 * R - b.y; hit(0, { x: 0, y: -1 });
+    if (!(inCornerX || inSide)) { b.y = 2 * R - b.y; hit(0, { x: 0, y: -1 }); }
   } else if (b.y > p.H - R) {
-    if (inCornerX || inSide) return pocketIt(b, pks);
-    b.y = 2 * (p.H - R) - b.y; hit(2, { x: 0, y: 1 });
+    if (!(inCornerX || inSide)) { b.y = 2 * (p.H - R) - b.y; hit(2, { x: 0, y: 1 }); }
   }
   if (b.x < R) {
-    if (inCornerY) return pocketIt(b, pks);
-    b.x = 2 * R - b.x; hit(3, { x: -1, y: 0 });
+    if (!inCornerY) { b.x = 2 * R - b.x; hit(3, { x: -1, y: 0 }); }
   } else if (b.x > p.W - R) {
-    if (inCornerY) return pocketIt(b, pks);
-    b.x = 2 * (p.W - R) - b.x; hit(1, { x: 1, y: 0 });
+    if (!inCornerY) { b.x = 2 * (p.W - R) - b.x; hit(1, { x: 1, y: 0 }); }
   }
+  // 万一球心跑出台面很远（不该发生），按掉进最近的袋算
+  if (b.x < -0.1 || b.x > p.W + 0.1 || b.y < -0.1 || b.y > p.H + 0.1) { let best = 0, bd = Infinity; for (const k of pks) { const q = hyp(b.x - k.x, b.y - k.y); if (q < bd) { bd = q; best = k.id; } } return pocketIt(b, best); }
   return false;
 }
-function pocketIt(b, pks) {
-  let best = 0, bd = Infinity;
-  for (const k of pks) { const dd = hyp(b.x - k.x, b.y - k.y); if (dd < bd) { bd = dd; best = k.id; } }
-  b.on = false; b.pocket = best; b.vx = b.vy = 0; return true;
-}
+function pocketIt(b, id) { b.on = false; b.pocket = id; b.vx = b.vy = 0; return true; }
 function collide(A, B, p) {
   const R = p.R;
   let nx = B.x - A.x, ny = B.y - A.y; const dist = hyp(nx, ny); nx /= dist; ny /= dist;
@@ -790,5 +810,5 @@ function teachHeight(h) { return h > 0.15 ? 1 : h < -0.15 ? -1 : 0; }
 function railName(rail, d) { const n = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }][rail], f = n.x * d.x + n.y * d.y, l = n.x * -d.y + n.y * d.x;
   return (Math.abs(f) >= Math.abs(l) ? (f > 0 ? '前面' : '身后') : (l > 0 ? '左手边' : '右手边')) + '的' + (rail % 2 ? '短库' : '长库'); }
 root.FenliTasks = { regionOut, regionPoly, judgeTask, railAngles, variants, fromBank, verifyTask, DIAMOND, BW, railReadings, aimReading, corner5, judgePot, potRails, potWord, objReadings, POCKET_NAME, teachStart, teachHeight, railName };
-root.FenliPhysics = { BASE, CUE, CUE_SQUIRT, minElevation, potWindow, scanWindowGen, scanWindow, potOk, makeParams, pockets, tipOffset, railHit, stunTip, SPEED, speedOfU, uOfSpeed, zoneOf, simulate, ghostDir, cutAngle, solveAim, shoot, shootAim, clampTip, HEIGHTS, SIDES };
+root.FenliPhysics = { BASE, CUE, pocketGeo, CUE_SQUIRT, minElevation, potWindow, scanWindowGen, scanWindow, potOk, makeParams, pockets, tipOffset, railHit, stunTip, SPEED, speedOfU, uOfSpeed, zoneOf, simulate, ghostDir, cutAngle, solveAim, shoot, shootAim, clampTip, HEIGHTS, SIDES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
