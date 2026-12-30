@@ -267,13 +267,13 @@ function curPocket(){ return S.mode==='quiz'?(S.prac&&S.prac.t?S.prac.t.pocket:-
 // 目标球对着镜像点走，碰库点就在连线和那条线的交点上。入射角等于反射角，是最简单的几何算法；真实的球会偏，偏多少看下面的路线
 function mirrorNow(){ if(S.mode!=='free'||!S.mirror||!S.layout.obj)return null; const k=PK[S.pocket], o=S.layout.obj, R=P.R, W=P.W, H=P.H;
   // 挑一条库：不挨着目标袋的库里，镜像线最先碰到的那条（通常就是正对的长库或另一头的短库）。
-  // 中袋：进袋方向离袋口正中（垂直于长库）超过 65 度的线基本进不去，不要；能用对面长库时优先用对面长库
+  // 中袋：进袋方向离袋口正中（垂直于长库）超过 48 度的线，对着袋口瞄点走进不去（袋角会挡住），不要；能用对面长库时优先用对面长库
   let best=null, opp=null;
   for(const rl of [0,1,2,3]){ const adj=(rl===0&&k.y===0)||(rl===2&&k.y===H)||(rl===1&&k.x===W)||(rl===3&&k.x===0); if(adj)continue;
     const horiz=rl===0||rl===2, c=rl===0?R:rl===2?H-R:rl===1?W-R:R, m=horiz?{x:k.aim.x,y:2*c-k.aim.y}:{x:2*c-k.aim.x,y:k.aim.y};
     const dx=m.x-o.x, dy=m.y-o.y, t=horiz?(c-o.y)/dy:(c-o.x)/dx; if(!(t>0&&t<1))continue; const b={x:o.x+dx*t,y:o.y+dy*t};
     if(b.x<R||b.x>W-R||b.y<R||b.y>H-R)continue; const L=Math.hypot(dx,dy);
-    if(k.kind==='side'){ const ex=k.aim.x-b.x, ey=k.aim.y-b.y, off=Math.acos(Math.min(1,Math.abs(ey)/Math.hypot(ex,ey)))*180/Math.PI; if(off>65)continue;
+    if(k.kind==='side'){ const ex=k.aim.x-b.x, ey=k.aim.y-b.y, off=Math.acos(Math.min(1,Math.abs(ey)/Math.hypot(ex,ey)))*180/Math.PI; if(off>48)continue;
       if(horiz){ const at=b.x/D, lb=rl===0?{x:b.x,y:-BW-0.08}:{x:b.x,y:H+BW+0.08}; opp={rail:rl,o,b,m,k:k.aim,L,at,lb}; } }
     if(!best||L<best.L){ const at=(horiz?b.x:b.y)/D, lb=rl===0?{x:b.x,y:-BW-0.08}:rl===2?{x:b.x,y:H+BW+0.08}:rl===1?{x:W+BW+0.08,y:b.y}:{x:-BW-0.08,y:b.y};
       best={rail:rl,o,b,m,k:k.aim,L,at,lb}; } }
@@ -643,8 +643,8 @@ if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const 
   { for(const [w,h,pd] of [[956,440,{l:62,r:62,t:0,b:21}],[844,390,{l:47,r:47,t:0,b:21}],[932,430,{l:59,r:59,t:0,b:21}],[390,844,{l:0,r:0,t:47,b:34}]]){ const L=layoutPlan(w,h,pd,34); n++; if(L.portrait?L.side:!(L.side&&L.textW>=200)){ bad++; probs.push('排版：'+w+'×'+h+' 右边栏只有 '+Math.round(L.textW)+' 像素'); } } } // 手机横放带刘海留空时，右边文字栏要有 200 像素以上
   try{ for(let L=0;L<8;L++){ const cue={x:0.15+Math.random()*(P.W-0.3),y:0.15+Math.random()*(P.H-0.3)}; let obj; do{ obj={x:0.15+Math.random()*(P.W-0.3),y:0.15+Math.random()*(P.H-0.3)}; }while(Math.hypot(obj.x-cue.x,obj.y-cue.y)<0.15);
       S.layout={cue,obj,others:[]}; aimAt(obj); S.ang+=(Math.random()-0.5)*0.3; S.pocket=L%6; S.mirror=true;
-      // 中袋的镜像线：进袋方向离袋口正中不超过 65 度
-      { const mi=mirrorNow(), k=PK[S.pocket]; n++; if(mi&&k.kind==='side'){ const ex=mi.k.x-mi.b.x, ey=mi.k.y-mi.b.y; if(Math.acos(Math.abs(ey)/Math.hypot(ex,ey))*180/Math.PI>65.01){bad++;probs.push('中袋镜像线超过 65 度');} } }
+      // 中袋的镜像线：进袋方向离袋口正中不超过 48 度
+      { const mi=mirrorNow(), k=PK[S.pocket]; n++; if(mi&&k.kind==='side'){ const ex=mi.k.x-mi.b.x, ey=mi.k.y-mi.b.y; if(Math.acos(Math.abs(ey)/Math.hypot(ex,ey))*180/Math.PI>48.01){bad++;probs.push('中袋镜像线超过 48 度');} } }
       for(const u of [uOfV(0.6),0,1]){ S.u=u;
         for(const t of STD){ S.tip=stdTip(t.key); S.dirty=true; compute(); const r=S.results.sel; n++;
           if(!r.cuePath.length||r.cuePath.some(p=>!isFinite(p.x)||!isFinite(p.y))||(r.objPath||[]).some(p=>!isFinite(p.x)||!isFinite(p.y))){bad++;probs.push('轨迹');}

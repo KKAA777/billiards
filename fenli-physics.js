@@ -263,13 +263,16 @@ function walls(b, p, pks, t) {
   const inCornerX = b.x < d || b.x > p.W - d, inCornerY = b.y < d || b.y > p.H - d;
   const inSide = Math.abs(b.x - p.W / 2) < hs;
   const hit = (rail, n) => { const r0 = b.rails; railHit(b, n, p); if (b.log && b.rails > r0) b.log.push({ rail, x: b.x, y: b.y, t: t || 0, vn: b.lastVn }); };
-  // 袋口附近：先查袋角，再看掉没掉进去
-  for (const g of PG.list) {
+  // 袋口附近：先查袋角，再看掉没掉进去。六个袋都在上下长库上，离两条长库都超过 0.16 米就不用查
+  if (b.y < 0.16 || b.y > p.H - 0.16) for (const g of PG.list) {
     if (hyp(b.x - g.m.x, b.y - g.m.y) > 0.16) continue;
     const rr = R + p.jawR;
-    for (const c of g.jaws) {
-      const dd = hyp(b.x - c.x, b.y - c.y);
-      if (dd < rr && dd > 1e-9) { const n = { x: (c.x - b.x) / dd, y: (c.y - b.y) / dd }; b.x = c.x - n.x * rr; b.y = c.y - n.y * rr; const r0 = b.rails; railHit(b, n, p); b.rails = r0; }
+    for (let j = 0; j < g.jaws.length; j++) {
+      const c = g.jaws[j], dd = hyp(b.x - c.x, b.y - c.y);
+      if (dd < rr && dd > 1e-9) { const n = { x: (c.x - b.x) / dd, y: (c.y - b.y) / dd };
+        // 记下碰袋角（哪个袋、哪一边、碰到时球心在哪、之前吃了几库）；碰袋角不算吃库
+        if (b.jawLog && b.vx * n.x + b.vy * n.y > 0) b.jawLog.push({ pocket: g.id, jaw: j, x: c.x - n.x * rr, y: c.y - n.y * rr, t: t || 0, rails: b.rails });
+        b.x = c.x - n.x * rr; b.y = c.y - n.y * rr; const r0 = b.rails; railHit(b, n, p); b.rails = r0; }
     }
     if ((b.x - g.m.x) * g.a.x + (b.y - g.m.y) * g.a.y > 0) return pocketIt(b, g.id);
   }
@@ -324,7 +327,7 @@ function simulate(layout, shot, p, opts) {
   const balls = [cb]; if (ob) balls.push(ob); else balls.push(null);
   for (const o of (layout.others || [])) balls.push(ballState(o.x, o.y));
   const rec = opts.record;
-  for (const b of balls) if (b) b.log = rec ? [] : null;
+  for (const b of balls) if (b) { b.log = rec ? [] : null; b.jawLog = rec ? [] : null; }
   strike(cb, shot.dir, shot.speed, shot.tip, p);
   const tMax = opts.tMax || (p.muS === 0 ? 3.0 : 25);
   const cuePath = [{ x: cb.x, y: cb.y }], objPath = ob ? [{ x: ob.x, y: ob.y }] : [], otherPaths = balls.slice(2).map(b => [{ x: b.x, y: b.y }]), frames = [], frameLen = []; // frameLen[i]：第 i 帧时每条路线已有几个点，画出杆后的实线用
@@ -402,7 +405,7 @@ function simulate(layout, shot, p, opts) {
     impact, recontact, firstHit, cuePath, objPath, otherPaths, frames, frameLen, rollAt,
     cueEnd: { x: cb.x, y: cb.y }, cueIn: !cb.on, cuePocket: cb.pocket,
     objIn: ob ? !ob.on : false, objPocket: ob ? ob.pocket : -1, objEnd: ob ? { x: ob.x, y: ob.y } : null,
-    cueRails: cb.rails, objRails: ob ? ob.rails : 0, cueRailHits: cb.log, objRailHits: ob ? ob.log : null,
+    cueRails: cb.rails, objRails: ob ? ob.rails : 0, cueRailHits: cb.log, objRailHits: ob ? ob.log : null, objJawHits: ob ? ob.jawLog : null,
     othersEnd: balls.slice(2).map(b => ({ x: b.x, y: b.y, in: !b.on })), cueTouched: [...cueTouched], objTouched: [...objTouched],
     cueMaxVn: cb.maxVn || 0, objMaxVn: ob ? ob.maxVn || 0 : 0, maxVn: Math.max(...balls.filter(Boolean).map(q => q.maxVn || 0)),
     stopped: t < tMax, time: t
@@ -515,8 +518,8 @@ function objReadings(r, p) {
   return (r.objRailHits || []).map(h => ({ rail: h.rail, at: (h.rail === 0 || h.rail === 2 ? h.x : h.y) / DIAMOND, x: h.x, y: h.y }));
 }
 // 目标球进袋前最后一次碰库，离进的那个袋口中心不到约 10 厘米、而且是组成这个袋口的库：
-// 这是擦到袋口边的库，不算吃库数。道理：袋角尖沿库边离角点约 6 厘米，球碰库的点离袋角尖不到一个球半径（约 2.9 厘米）时，
-// 擦的是袋角旁边那一小段库，沿库算约 9 厘米，取整 10 厘米。这是这个程序的约定，不是查到的规则；随机球位里这类碰库的距离是连续的，没有明显的分界
+// 这是擦到袋口边的库，不算吃库数。道理：库边在袋角圆弧的切点断开，角袋这一点沿库边离角点约 7 厘米，球碰库的点离它不到一个球半径（约 2.9 厘米）时，
+// 擦的是袋角旁边那一小段库，沿库算约 10 厘米。这是这个程序的约定，不是查到的规则；随机球位里这类碰库的距离是连续的，没有明显的分界
 const MOUTH_GRAZE = 0.10;
 function potRails(r, p) {
   const n = r.objRails || 0, hits = r.objRailHits || [];
@@ -566,6 +569,15 @@ function judgePot(task, layout, r, p) {
     const nb = hits.slice(need).find(h => (h.rail === longR || h.rail === shortR) && hyp(h.x - k.x, h.y - k.y) < 2 * DIAMOND);
     side = POCKET_NAME[task.pocket] + '旁边的' + RN[nb ? nb.rail : rx > ry ? longR : shortR] + '那一边'; }
   const toward = (-ox * t.x - oy * t.y) / (hyp(ox, oy) || 1);
+  // 吃够库以后、下一次碰库以前碰到了目标袋的袋角：偏的方向就是碰到的那个袋角，距离按碰到那一刻量
+  // （不能用离袋口最近的点：球被袋角弹开以后，最近点常常跑到对面）
+  const jw = (r.objJawHits || []).find(j => j.pocket === task.pocket && j.rails === need);
+  if (jw) {
+    let js;
+    if (k.kind === 'side') js = POCKET_NAME[task.pocket] + '往' + POCKET_NAME[k.y > 0 ? (jw.jaw === 0 ? 3 : 5) : (jw.jaw === 0 ? 2 : 0)] + '那一边';
+    else js = POCKET_NAME[task.pocket] + '旁边的' + RN[jw.jaw === 0 ? (k.y > 0 ? 2 : 0) : (k.x > 0 ? 1 : 3)] + '那一边';
+    return { ok: false, msg: '目标球到了袋口，碰到袋角没进，偏到了' + js + '，碰袋角时离袋口中心约 ' + cm(hyp(jw.x - k.aim.x, jw.y - k.aim.y)), jaw: jw };
+  }
   if (nx && n.k >= after.length - 3) {
     // 离袋口最近的地方就是下一次碰库的地方：球还没到袋口就先撞到了库
     if (k.kind === 'side') side = POCKET_NAME[task.pocket] + '往' + POCKET_NAME[k.y > 0 ? (nx.x < k.x ? 5 : 3) : (nx.x < k.x ? 0 : 2)] + '那一边';
@@ -574,7 +586,6 @@ function judgePot(task, layout, r, p) {
   }
   if (n.k >= after.length - 3 && dist > 0.03) return { ok: false, msg: toward > 0.7 ? '目标球力度不够，停在离' + POCKET_NAME[task.pocket] + '约 ' + cm(dist) + '的地方'
     : '目标球停在离' + POCKET_NAME[task.pocket] + '约 ' + cm(dist) + '的地方，走的方向也偏到了' + side };
-  if (dist < (k.kind === 'side' ? p.sideMouth : p.cornerMouth) / 2) return { ok: false, msg: '目标球到了袋口，碰到袋角没进，偏到了' + side + '，离袋口中心约 ' + cm(dist) };
   return { ok: false, msg: '目标球偏到了' + side + '，离袋口中心约 ' + cm(dist) };
 }
 // 自己瞄准的一杆：dir 是球杆方向（加塞的偏移照样算）

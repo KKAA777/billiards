@@ -25,6 +25,17 @@ for(const e of live){ const t=T.fromBank(e,p);
   // 力度只有一半：说力度不够或停在哪
   const jw=T.judgeTask(t.task,t.layout,shootAt(t,0,0.5),p); if(!jw.ok) assert(/停在|力度不够|厘米/.test(jw.msg),e.id+' 轻打的说法：'+jw.msg);
 }
+// 碰到袋角没进：偏到哪一边按第一次碰到的袋角说，不能被弹开以后的路线带反。
+// fandai-101 往同一边一格一格转，四次说的边必须一样；两边转说的边要相反；说“碰到袋角”就一定真的碰了目标袋的袋角
+{ const t=T.fromBank(bank.find(x=>x.id==='fandai-101'),p), sideOf=m=>(m.match(/往(.)(下|上)角袋/)||[])[1];
+  const L=[],Rr=[];
+  for(const dg of [0.15,0.20,0.25,0.30]){ for(const [sg,arr] of [[1,L],[-1,Rr]]){ const r=shootAt(t,sg*dg), j=T.judgeTask(t.task,t.layout,r,p);
+    if(j.ok) continue; assert(/碰到袋角/.test(j.msg),'fandai-101 偏 '+(sg*dg)+'° 应该碰到袋角：'+j.msg); arr.push(sideOf(j.msg)); } }
+  assert(L.length>=3&&Rr.length>=3,'fandai-101 往两边转都要有碰袋角没进的'); assert.equal(new Set(L).size,1,'往一边转说的边不一样：'+L); assert.equal(new Set(Rr).size,1,'往另一边转说的边不一样：'+Rr);
+  assert.notEqual(L[0],Rr[0],'两边转说成同一边');
+  let said=0; for(let i=-60;i<=60;i++){ const r=shootAt(t,i*0.02), j=T.judgeTask(t.task,t.layout,r,p);
+    if(/碰到袋角/.test(j.msg)){ said++; assert((r.objJawHits||[]).some(q=>q.pocket===t.task.pocket&&q.rails===1),'没碰袋角却说碰到了：'+j.msg); } }
+  assert(said>4,'扫一遍应该有好几杆碰到袋角'); }
 // 角袋题：偏到长库一边和短库一边要说得出来
 { const e=bank.find(x=>x.id==='fandai-105'); if(e){ const t=T.fromBank(e,p);
   const a=T.judgeTask(t.task,t.layout,shootAt(t,-0.6),p).msg, b=T.judgeTask(t.task,t.layout,shootAt(t,0.6),p).msg;
