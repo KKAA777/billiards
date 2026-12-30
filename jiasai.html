@@ -120,7 +120,7 @@ dialog small{color:var(--mute)}
   <p><b>视角：</b>镜头始终在白球后面，朝球杆指的方向看。在台面上上下拖动调镜头高度，最高是正上方往下看，画面仍然是出杆方向朝上。镜头放低时左上角有一张俯视小图；球滚到画面外时小图会放大。黄圈是目标袋。</p>
   <p><b>中杆瞄准点：</b>台上的白色虚线圈是不加塞时白球要碰到目标球的位置（假想球）。真台上人人先看中杆怎么瞄，再想加了塞要让多少，所以它不是答案。台面下面写着现在的瞄准比中杆瞄准点偏左或偏右几格（一格是 1/8 个球，约 7.1 毫米），括号里是毫米数（在假想球那里量，站在白球后面看）。在“我的球杆”里可以关掉它，关掉后更像真台，下面改写球杆从目标球正中往哪边转了几度。</p>
   <p><b>进球线：</b>主台上的白色长虚线直接对着袋口，从中杆瞄准点 A 经过目标球球心通到袋口（关了中杆瞄准点时从目标球球心画起）。橙色虚线是加了塞以后的补偿线，两条线一起看，就知道比直接瞄袋口让了多少。底部的“进球线”按钮可以开关，记在这台手机上，练习里也能用。</p>
-  <p><b>目标球近看：</b>竖屏时台面画面右下角有一个小窗；横屏时台面下面有空就画在台面下面，没空就画在台面画面里，一般在右下角；画面很矮（手机横放）时小窗缩小到 100–130 像素，挑一个不盖住袋口和两颗球的角。小窗只画目标球附近，远台近台都一样大，方向和大画面一样，瞄准方向朝上。</p>
+  <p><b>目标球近看：</b>竖屏时台面画面右下角有一个小窗；横屏时台面下面有空就画在台面下面，没空就画在台面画面里，一般在右下角，右下角会盖住袋口或两颗球时换一个角；画面很矮（手机横放）时小窗缩小到 100–130 像素。小窗只画目标球附近，远台近台都一样大，方向和大画面一样，瞄准方向朝上。</p>
   <ul>
     <li><b>白色虚线圈 A</b>：中杆瞄准点，要进、不算投掷时白球碰到目标球那一刻的位置。白色虚线是进球线，从 A 经过目标球球心通到袋口。</li>
     <li><b>橙色圈 B</b>：现在这根瞄线碰到目标球时白球的位置（白球不偏、不弯时）。B 永远贴着目标球，转球杆时它绕着目标球挪。橙色虚线是补偿线，从 B 经过目标球球心一直到库边，主台上橙色圈标出它碰到库边的地方和颗星读数，小窗左上角也写着。加了塞，瞄的是补偿点，进的是袋口。</li>
@@ -441,13 +441,12 @@ function drawZoom(g2,x0,y0,Z){ const G=zGeo(), ZH=zH(Z); g2.save(); g2.fillStyle
 function sideBelow(){ if(!document.querySelector('.wrap').classList.contains('side'))return null; const cv=$('cv'); if(!cv)return null;
   const rc=cv.getBoundingClientRect(), room=(window.innerHeight||800)-rc.bottom-6-6-10, Z=Math.floor(Math.min(220,rc.width,room/1.18));
   return Z>=130?{Z,left:rc.left+(window.scrollX||0),top:rc.bottom+(window.scrollY||0)+6}:null; }
-// 主画面里小窗放哪：竖屏、或横屏台面下面放不下时，画在台面画面右下角，一直在那里不挪（不挡右上的回放按钮和远处的颗星），宽度不小于 130 像素
-// 画面矮（手机横放，台面画面不到 300 像素高）时小窗缩到 100–130 像素，并且挑一个不盖住袋口和两颗球的角：右下、右上（让开回放按钮）、左上、左下（让开小地图）；
+// 主画面里小窗放哪：竖屏、或横屏台面下面放不下时，画在台面画面里，宽度不小于 130 像素；画面矮（手机横放，台面画面不到 300 像素高）时缩到 100–130 像素。
+// 平时在右下角（不挡右上的回放按钮和远处的颗星）；右下角会盖住袋口或两颗球时，按右上（让开回放按钮）、左上、左下（让开小地图）的顺序挑盖得最少的角，目标袋和两颗球最要紧；
 // 只看摆好的球和镜头，出杆前后镜头不动，所以一杆里小窗不会跳
 function zoomRect(C){ if(sideBelow())return null;
   const pad=8, W=view.cw, H=view.ch;
-  if(H>=300){ const Z=Math.round(Math.max(130,Math.min(170,W*0.42,H*0.42,(H-2*pad)/1.18))), ZH=zH(Z); return S.zAt={x:W-Z-pad,y:H-ZH-pad,Z}; }
-  const Z=Math.round(Math.max(100,Math.min(130,H*0.45))), ZH=zH(Z), spots=[], at=(p,z,r,w)=>{ const c=toCam(C,v3(p.x,p.y,z)); if(c.z<NEAR)return; const [x,y]=scr(C,c); spots.push({x,y,r:Math.max(6,C.f*r/c.z),w}); };
+  const Z=H>=300?Math.round(Math.max(130,Math.min(170,W*0.42,H*0.42,(H-2*pad)/1.18))):Math.round(Math.max(100,Math.min(130,H*0.45))), ZH=zH(Z), spots=[], at=(p,z,r,w)=>{ const c=toCam(C,v3(p.x,p.y,z)); if(c.z<NEAR)return; const [x,y]=scr(C,c); spots.push({x,y,r:Math.max(6,C.f*r/c.z),w}); };
   for(const k of PK) at(k,ZR,(k.kind==='corner'?P.cornerMouth:P.sideMouth)/2,k.id===curPocket()?100:1);
   for(const b of [S.layout.cue,S.layout.obj]) if(b) at(b,P.R,P.R*1.5,100);
   const cand=[[W-Z-pad,H-ZH-pad],[W-Z-pad,pad+36],[pad,pad],[pad,H-ZH-pad-64]]; let best=null;
