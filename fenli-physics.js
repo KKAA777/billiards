@@ -551,7 +551,9 @@ function judgePot(task, layout, r, p) {
     if (!hits.length) return { ok: false, msg: '目标球没碰到库' + (r.objEnd ? '，停在离' + POCKET_NAME[task.pocket] + '约 ' + cm(hyp(r.objEnd.x - k.aim.x, r.objEnd.y - k.aim.y)) : '') };
   }
   // 白球又碰到了目标球：在目标球走完要吃的库、到袋口以前碰的，就是被撞偏的
-  if (r.recontact && r.recontact.objRails <= need) return { ok: false, msg: '白球又碰到了目标球，把它撞偏了', recontact: true };
+  // 吃够库以后、下一次碰库以前第一次碰到目标袋的袋角（碰袋角不算吃库）。目标球先碰袋角没进、弹回来才被白球碰到，按碰袋角说，不算被白球撞偏
+  const jw = (r.objJawHits || []).find(j => j.pocket === task.pocket && j.rails === need);
+  if (r.recontact && r.recontact.objRails <= need && !(jw && jw.t < r.recontact.t)) return { ok: false, msg: '白球又碰到了目标球，把它撞偏了', recontact: true };
   const idxOf = h => { let bd = Infinity, at = 0; pts.forEach((q, j) => { const dd = hyp(q.x - h.x, q.y - h.y); if (dd < bd) { bd = dd; at = j; } }); return at; };
   const h = need ? hits[need - 1] : null;
   const from = h ? idxOf(h) : 0;
@@ -571,7 +573,6 @@ function judgePot(task, layout, r, p) {
   const toward = (-ox * t.x - oy * t.y) / (hyp(ox, oy) || 1);
   // 吃够库以后、下一次碰库以前碰到了目标袋的袋角：偏的方向就是碰到的那个袋角，距离按碰到那一刻量
   // （不能用离袋口最近的点：球被袋角弹开以后，最近点常常跑到对面）
-  const jw = (r.objJawHits || []).find(j => j.pocket === task.pocket && j.rails === need);
   if (jw) {
     let js;
     if (k.kind === 'side') js = POCKET_NAME[task.pocket] + '往' + POCKET_NAME[k.y > 0 ? (jw.jaw === 0 ? 3 : 5) : (jw.jaw === 0 ? 2 : 0)] + '那一边';

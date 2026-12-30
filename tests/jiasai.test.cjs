@@ -5,6 +5,10 @@ require('../fenli-physics.js');
 const F=globalThis.FenliPhysics,T=globalThis.FenliTasks,base=path.resolve(__dirname,'..'),P=F.makeParams(false);
 const js=JSON.parse(fs.readFileSync(path.join(base,'tasks/jiasai.json'),'utf8'));
 assert(Array.isArray(js),'题库要是数组');
+// 目标球先碰袋角没进、弹回来才被白球碰到：说碰到袋角，不说被白球撞偏（jiasai-105 参考瞄准偏 0.4°、1.6 m/s）
+{ const e=js.find(x=>x.id==='jiasai-105'), p=F.makeParams(false), t=T.fromBank(e,p); p.elevDeg=t.elevation!=null?t.elevation:5;
+  const c=t.layout.cue, a=Math.atan2(t.ans.aim.y-c.y,t.ans.aim.x-c.x)+0.4*Math.PI/180, r=F.shootAim(t.layout,{x:Math.cos(a),y:Math.sin(a)},t.ans.tip,1.6,p), m=T.judgeTask(t.task,t.layout,r,p).msg;
+  assert(r.recontact,'jiasai-105 这一杆白球应该又碰到目标球'); assert(/碰到袋角/.test(m)&&!/撞偏/.test(m),'先碰袋角再被白球碰到，说法不对：'+m); }
 const ids=new Set();
 for(const e of js){ assert(!ids.has(e.id),'题号重复 '+e.id); ids.add(e.id);
   const t=T.fromBank(e,P); assert.equal(t.task.type,'pot',e.id+' 要是打进题'); assert(t.ans,e.id+' 没有参考击点和力度');
