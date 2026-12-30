@@ -161,7 +161,7 @@ dialog small{color:var(--mute)}
   <h3>我的球杆</h3>
   <div class="setrow">球杆偏出（打半个球半径的侧塞时白球偏出的角度）：<br><div class="seg" id="cueSeg"><button data-c="low">低偏移 1.8°</button><button data-c="normal">普通 2.5°</button><button data-c="high">偏出大 3.5°</button></div><br><small>碳纤维杆身或专门标“低偏移”的杆选低偏移；不知道就选普通。</small></div>
   <div class="setrow">平时出杆抬多高：<input type="range" id="elR" min="0" max="15" step="0.5" aria-label="抬杆角度"> <b id="elV"></b><br><small>估法：杆尾比杆头高多少。杆长 1.45 米、杆尾比杆头高约 12 厘米是 5°。这个设置只用在摆球看；练习用题目写的抬杆角度。</small></div>
-  <div class="setrow"><label><input type="checkbox" id="ghR"> 显示中杆瞄准点（不加塞时该碰的假想球）</label><br><small>关掉更像真台：台面下面改写球杆从目标球正中转了几度。</small></div>
+  <div class="setrow"><label><input type="checkbox" id="ghR"> 显示中杆瞄准点（不加塞时该碰的假想球）</label><br><small>关掉更像真台：近看小窗里不画中杆瞄准点和刻度，台面下面改写球杆从目标球正中转了几度；打完以后照样画出来对照。</small></div>
   <p><small>这三项记在这台手机上。</small></p>
 </dialog>
 
@@ -361,18 +361,20 @@ function bdText(bd){ if(!bd)return '';
   return t+'<br><small>弧线和投掷的大小是推算，未与真台核对；偏出按公开数据</small>'; }
 
 // 画小窗：(x0,y0) 左上角，Z 边长（像素）；g2 是要画的画布
-function drawZoom(g2,x0,y0,Z){ const G=zGeo(); g2.save(); g2.fillStyle='rgba(6,11,10,.86)'; roundRect(g2,x0,y0,Z,Z,10); g2.fill();
-  g2.strokeStyle='rgba(255,255,255,.12)'; g2.lineWidth=1; roundRect(g2,x0+0.5,y0+0.5,Z-1,Z-1,10); g2.stroke();
+// 小窗比宽高一点（ZH），下面留出刻度数字和读数的地方，不和虚拟球挤在一起
+const zH=Z=>Math.round(Z*1.18);
+function drawZoom(g2,x0,y0,Z){ const G=zGeo(), ZH=zH(Z); g2.save(); g2.fillStyle='rgba(6,11,10,.88)'; roundRect(g2,x0,y0,Z,ZH,10); g2.fill();
+  g2.strokeStyle='rgba(255,255,255,.12)'; g2.lineWidth=1; roundRect(g2,x0+0.5,y0+0.5,Z-1,ZH-1,10); g2.stroke();
   const fs=Math.max(10,Math.round(Z/15)); g2.font='600 '+fs+'px system-ui,sans-serif'; g2.textBaseline='top';
   if(!G){ g2.restore(); return; }
-  const Rp=Z/7.6, k=Rp/P.R, cx=x0+Z/2, oy=y0+Z*0.36, axY=y0+Z*0.79;
+  const Rp=Z/8, k=Rp/P.R, cx=x0+Z/2, oy=y0+Z*0.34, axY=y0+Z*0.84;
   const sp=q=>[cx-((q.x-G.o.x)*G.L.x+(q.y-G.o.y)*G.L.y)*k, oy-((q.x-G.o.x)*G.d.x+(q.y-G.o.y)*G.d.y)*k];
   const after=!!(S.anim&&S.results&&S.results.sel&&!S.dirty), bd=after?bdNow():null, showA=G.A&&(SET.ghost||after);
-  g2.save(); g2.beginPath(); g2.rect(x0+1,y0+1,Z-2,Z-2); g2.clip();
+  g2.save(); g2.beginPath(); g2.rect(x0+1,y0+1,Z-2,axY-y0-12); g2.clip();
   // 一条射线：从 p 经过目标球球心一直到小窗边上
   const ray=(p,col,w,dash)=>{ const [px,py]=sp(p), dx=cx-px, dy=oy-py, m=Math.hypot(dx,dy)||1; g2.strokeStyle=col; g2.lineWidth=w; g2.setLineDash(dash); g2.beginPath(); g2.moveTo(px,py); g2.lineTo(px+dx/m*Z*2,py+dy/m*Z*2); g2.stroke(); g2.setLineDash([]); return [cx+dx/m,oy+dy/m]; };
   // 瞄线：在小窗里是竖直的，从下边一直到 B
-  { const [bx,by]=sp(G.B); if(G.hit){ g2.strokeStyle='rgba(255,255,255,.28)'; g2.lineWidth=1; g2.setLineDash([2,3]); g2.beginPath(); g2.moveTo(bx,y0+Z); g2.lineTo(bx,by); g2.stroke(); g2.setLineDash([]); } }
+  { const [bx,by]=sp(G.B); if(G.hit){ g2.strokeStyle='rgba(255,255,255,.28)'; g2.lineWidth=1; g2.setLineDash([2,3]); g2.beginPath(); g2.moveTo(bx,axY-12); g2.lineTo(bx,by); g2.stroke(); g2.setLineDash([]); } }
   if(showA) ray(G.A,'rgba(255,255,255,.75)',1.4,[5,4]);
   if(G.hit) ray(G.B,ZC_.B,1.8,[6,4]);
   // 目标球
@@ -387,32 +389,32 @@ function drawZoom(g2,x0,y0,Z){ const G=zGeo(); g2.save(); g2.fillStyle='rgba(6,1
   g2.restore();
   // 左上角写补偿点在哪（补偿线碰到颗星线的读数，主台上同样的位置有橙色圈）
   g2.font='600 '+fs+'px system-ui,sans-serif'; g2.textBaseline='top';
-  if(G.hit&&G.cmp){ g2.fillStyle=ZC_.B; g2.fillText('补偿 '+cmpWord(G.cmp),x0+7,y0+6); }
-  if(!G.hit){ g2.fillStyle=ZC_.B; g2.textAlign='center'; g2.textBaseline='alphabetic'; g2.fillText('瞄线碰不到目标球',cx,y0+Z-6); g2.textAlign='start'; g2.restore(); return; }
+  if(G.hit&&G.cmp){ const t='补偿 '+cmpWord(G.cmp), tw=g2.measureText(t).width; g2.fillStyle='rgba(6,11,10,.92)'; roundRect(g2,x0+3,y0+3,tw+8,fs+6,5); g2.fill(); g2.fillStyle=ZC_.B; g2.fillText(t,x0+7,y0+6); }
+  if(!G.hit){ g2.fillStyle=ZC_.B; g2.textAlign='center'; g2.textBaseline='alphabetic'; g2.fillText('瞄线碰不到目标球',cx,y0+ZH-8); g2.textAlign='start'; g2.restore(); return; }
   // 横轴：零点在 A 的正下方，一格 1/8 个球，够宽时加 1/16 的细刻度，每半个球写数字
   if(showA){ const [ax]=sp(G.A), tp=GRID*k, sub=tp/2>=4, n=Math.ceil(Z/tp)+2;
     g2.strokeStyle='rgba(255,255,255,.45)'; g2.lineWidth=1; g2.beginPath(); g2.moveTo(x0+6,axY); g2.lineTo(x0+Z-6,axY); g2.stroke();
     for(let i=-n;i<=n;i++){ const x=ax+i*tp; if(x<x0+6||x>x0+Z-6)continue; const big=i%4===0, h=i===0?9:big?6:4;
       g2.strokeStyle=i===0?'#ffffff':'rgba(255,255,255,'+(big?.7:.45)+')'; g2.lineWidth=i===0?2:1; g2.beginPath(); g2.moveTo(x,axY-h); g2.lineTo(x,axY+h); g2.stroke();
       if(sub&&i<n){ const xs=x+tp/2; if(xs<x0+Z-6){ g2.strokeStyle='rgba(255,255,255,.22)'; g2.beginPath(); g2.moveTo(xs,axY-2); g2.lineTo(xs,axY+2); g2.stroke(); } }
-      if(big&&i!==0&&Math.abs(i)<=8){ g2.fillStyle='rgba(255,255,255,.55)'; g2.font=Math.max(8,fs-3)+'px system-ui,sans-serif'; g2.textAlign='center'; g2.fillText(Math.abs(i)===4?'½':'1',x,axY+h+fs*0.55); g2.textAlign='start'; } }
-    g2.font='600 '+Math.max(9,fs-2)+'px system-ui,sans-serif'; g2.fillStyle='rgba(255,255,255,.5)'; g2.fillText('左',x0+6,axY-10); g2.textAlign='right'; g2.fillText('右',x0+Z-6,axY-10); g2.textAlign='start';
+      if(big&&i!==0&&Math.abs(i)<=8){ g2.fillStyle='rgba(255,255,255,.55)'; g2.font=Math.max(8,fs-3)+'px system-ui,sans-serif'; g2.textAlign='center'; g2.textBaseline='top'; g2.fillText(Math.abs(i)===4?'½':'1',x,axY+8); g2.textAlign='start'; } }
+    g2.font='600 '+Math.max(9,fs-2)+'px system-ui,sans-serif'; g2.fillStyle='rgba(255,255,255,.5)'; g2.textBaseline='top'; g2.fillText('左',x0+6,axY+8); g2.textAlign='right'; g2.fillText('右',x0+Z-6,axY+8); g2.textAlign='start';
     const mark=(x,col,up)=>{ if(x<x0+4||x>x0+Z-4)return; g2.fillStyle=col; g2.beginPath(); if(up){ g2.moveTo(x,axY+1); g2.lineTo(x-5,axY+9); g2.lineTo(x+5,axY+9); } else { g2.moveTo(x,axY-1); g2.lineTo(x-5,axY-9); g2.lineTo(x+5,axY-9); } g2.closePath(); g2.fill(); };
     if(bd&&bd.fix) mark(sp(bd.fix)[0],ZC_.fix,true); if(bd) mark(sp(bd.act)[0],ZC_.act,true);
     mark(sp(G.B)[0],ZC_.B,false);
     // 读数：B 在 A 的哪边、几格
     const mm=G.off*1000; g2.font='600 '+fs+'px system-ui,sans-serif'; g2.fillStyle=ZC_.B; g2.textAlign='center'; g2.textBaseline='alphabetic';
-    g2.fillText(Math.abs(mm)<0.05?'正对':'偏'+lrWord(mm)+' '+f1(Math.abs(mm)/(GRID*1000))+' 格',cx,y0+Z-5); g2.textAlign='start'; }
+    g2.fillText(Math.abs(mm)<0.05?'正对':'偏'+lrWord(mm)+' '+f1(Math.abs(mm)/(GRID*1000))+' 格',cx,y0+ZH-7); g2.textAlign='start'; }
   g2.restore(); }
 // 主画面里小窗放哪：竖屏和没有右边栏时画在台面画面里，默认右上角（让开右上的回放按钮），目标球、目标袋、补偿点或球的路线落进去就换到右下角；有右边栏时画在右边栏里
 function zoomRect(C){ if(document.querySelector('.wrap').classList.contains('side'))return null;
-  const Z=Math.round(Math.min(170,view.cw*0.38,view.ch*0.34)), pad=8, W=view.cw, H=view.ch;
+  const Z=Math.round(Math.min(170,view.cw*0.42,view.ch*0.30)), ZH=zH(Z), pad=8, W=view.cw, H=view.ch;
   if(S.anim&&S.zAt&&S.zAt.Z===Z)return S.zAt; // 打的时候不挪
   const keep=[], add=(q,z)=>{ const c=toCam(C,v3(q.x,q.y,z||0)); if(c.z>NEAR){ const [x,y]=scr(C,c); keep.push([x,y]); } };
   if(S.layout.obj)add(S.layout.obj,P.R); { const k=PK[curPocket()]; if(k)add(k,0); } { const G=zGeo(); if(G&&G.cmp)add(G.cmp,ZR); }
   const r=S.results&&S.results.sel; if(r) for(const q of [r.cuePath||[],r.objPath||[]]) for(let i=0;i<q.length;i+=6) add(q[i],P.R);
-  const cands=[[W-Z-pad,pad+40],[W-Z-pad,H-Z-pad]]; let best=cands[0], bn=Infinity;
-  for(const [x,y] of cands){ let n=0; for(const [px,py] of keep) if(px>x-10&&px<x+Z+10&&py>y-10&&py<y+Z+10)n++; if(n<bn){ bn=n; best=[x,y]; } }
+  const cands=[[W-Z-pad,pad+40],[W-Z-pad,H-ZH-pad]]; let best=cands[0], bn=Infinity;
+  for(const [x,y] of cands){ let n=0; for(const [px,py] of keep) if(px>x-10&&px<x+Z+10&&py>y-10&&py<y+ZH+10)n++; if(n<bn){ bn=n; best=[x,y]; } }
   return S.zAt={x:best[0],y:best[1],Z}; }
 // 主台上的补偿点：补偿线碰到颗星线的地方，橙色圈加读数，从目标球拉一条淡淡的虚线过去
 function cmp3(C){ const G=zGeo(); if(!G||!G.hit||!G.cmp)return; const a=G.cmp, o=G.o, out=a.x<0||a.x>P.W||a.y<0||a.y>P.H;
@@ -422,8 +424,8 @@ function cmp3(C){ const G=zGeo(); if(!G||!G.hit||!G.cmp)return; const a=G.cmp, o
 // 右边栏里的小窗（横屏有右边栏时）
 function drawSideZoom(){ const zc=$('zc'); if(!zc)return; const side=document.querySelector('.wrap').classList.contains('side'); zc.classList.toggle('hide',!side); if(!side)return;
   const Z=Math.round(Math.max(150,Math.min(240,($('info').clientWidth||240)-4))), dpr=window.devicePixelRatio||1;
-  if(zc.width!==Math.round(Z*dpr)){ zc.width=Math.round(Z*dpr); zc.height=Math.round(Z*dpr); zc.style.width=Z+'px'; zc.style.height=Z+'px'; }
-  const g2=zc.getContext('2d'); g2.setTransform(dpr,0,0,dpr,0,0); g2.clearRect(0,0,Z,Z); drawZoom(g2,0,0,Z); }
+  const ZH=zH(Z); if(zc.width!==Math.round(Z*dpr)){ zc.width=Math.round(Z*dpr); zc.height=Math.round(ZH*dpr); zc.style.width=Z+'px'; zc.style.height=ZH+'px'; }
+  const g2=zc.getContext('2d'); g2.setTransform(dpr,0,0,dpr,0,0); g2.clearRect(0,0,Z,ZH); drawZoom(g2,0,0,Z); }
 function draw3D(C){
   const {cw,ch}=view, W=P.W, H=P.H; ctx.clearRect(0,0,cw,ch);
   const bg=ctx.createLinearGradient(0,0,0,ch); bg.addColorStop(0,'#070b0a'); bg.addColorStop(1,'#141e1c'); ctx.fillStyle=bg; roundRect(ctx,0,0,cw,ch,10); ctx.fill();
@@ -503,7 +505,7 @@ function insetCorner(C,box){ const pad=8, keep=[], {objPos,others}=animPos();
   const R=S.results, addZ=(q,z)=>{ const c=toCam(C,v3(q.x,q.y,z)); if(c.z>NEAR){ const [x,y]=scr(C,c); keep.push([x,y]); } };
   { const k=PK[curPocket()]; if(k)addZ(k,0); }
   { const g=ghostPt(); if(g&&SET.ghost)addZ(g,0); }
-  const W=view.cw, H=view.ch, fixed=[[pad,H-68,68,68],[W-90,0,90,48]].concat(S.zAt&&!document.querySelector('.wrap').classList.contains('side')?[[S.zAt.x,S.zAt.y,S.zAt.Z,S.zAt.Z],[S.zAt.x,S.zAt.y,S.zAt.Z,S.zAt.Z],[S.zAt.x,S.zAt.y,S.zAt.Z,S.zAt.Z]]:[]), cands=[[pad,pad],[W-box-pad,H-box-pad],[pad,H-box-pad-68],[W-box-pad,pad+44]];
+  const W=view.cw, H=view.ch, fixed=[[pad,H-68,68,68],[W-90,0,90,48]].concat(S.zAt&&!document.querySelector('.wrap').classList.contains('side')?[[S.zAt.x,S.zAt.y,S.zAt.Z,zH(S.zAt.Z)],[S.zAt.x,S.zAt.y,S.zAt.Z,zH(S.zAt.Z)],[S.zAt.x,S.zAt.y,S.zAt.Z,zH(S.zAt.Z)]]:[]), cands=[[pad,pad],[W-box-pad,H-box-pad],[pad,H-box-pad-68],[W-box-pad,pad+44]];
   let best=cands[0], bn=Infinity;
   for(const [x,y] of cands){ let n=0; for(const [px,py] of keep) if(px>x-14&&px<x+box+14&&py>y-14&&py<y+box+14)n+=10;
     for(const [fx,fy,fw,fh] of fixed) if(fx<x+box&&fx+fw>x&&fy<y+box&&fy+fh>y)n+=1; if(n<bn){bn=n;best=[x,y];} }
