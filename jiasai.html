@@ -442,15 +442,17 @@ function sideBelow(){ if(!document.querySelector('.wrap').classList.contains('si
   const rc=cv.getBoundingClientRect(), room=(window.innerHeight||800)-rc.bottom-6-6-10, Z=Math.floor(Math.min(220,rc.width,room/1.18));
   return Z>=130?{Z,left:rc.left+(window.scrollX||0),top:rc.bottom+(window.scrollY||0)+6}:null; }
 // 主画面里小窗放哪：竖屏、或横屏台面下面放不下时，画在台面画面里，宽度不小于 130 像素；画面矮（手机横放，台面画面不到 300 像素高）时缩到 100–130 像素。
-// 平时在右下角（不挡右上的回放按钮和远处的颗星）；右下角会盖住袋口或两颗球时，按右上（让开回放按钮）、左上、左下（让开小地图）的顺序挑盖得最少的角，目标袋和两颗球最要紧；
+// 平时在右下角（不挡右上的回放按钮和远处的颗星）；右下角会盖住袋口或两颗球时，按右上（让开回放按钮）、左上、左下（让开小地图）的顺序挑盖得最少的角，目标袋和两颗球最要紧，左上角有小地图时不放在那里；
 // 只看摆好的球和镜头，出杆前后镜头不动，所以一杆里小窗不会跳
 function zoomRect(C){ if(sideBelow())return null;
   const pad=8, W=view.cw, H=view.ch;
   const Z=H>=300?Math.round(Math.max(130,Math.min(170,W*0.42,H*0.42,(H-2*pad)/1.18))):Math.round(Math.max(100,Math.min(130,H*0.45))), ZH=zH(Z), spots=[], at=(p,z,r,w)=>{ const c=toCam(C,v3(p.x,p.y,z)); if(c.z<NEAR)return; const [x,y]=scr(C,c); spots.push({x,y,r:Math.max(6,C.f*r/c.z),w}); };
   for(const k of PK) at(k,ZR,(k.kind==='corner'?P.cornerMouth:P.sideMouth)/2,k.id===curPocket()?100:1);
   for(const b of [S.layout.cue,S.layout.obj]) if(b) at(b,P.R,P.R*1.5,100);
+  // 左上角的小地图（镜头低时画，没放大时固定在左上角）不能盖住
+  const mm=S.camS<0.6&&!insetBig(C)?Math.round(Math.min(124,W*0.32)):0;
   const cand=[[W-Z-pad,H-ZH-pad],[W-Z-pad,pad+36],[pad,pad],[pad,H-ZH-pad-64]]; let best=null;
-  for(const [x,y] of cand){ let n=0; for(const q of spots){ const dx=Math.max(x-q.x,0,q.x-x-Z), dy=Math.max(y-q.y,0,q.y-y-ZH); if(dx*dx+dy*dy<q.r*q.r)n+=q.w; } if(!best||n<best.n)best={x,y,n}; }
+  for(const [x,y] of cand){ let n=0; for(const q of spots){ const dx=Math.max(x-q.x,0,q.x-x-Z), dy=Math.max(y-q.y,0,q.y-y-ZH); if(dx*dx+dy*dy<q.r*q.r)n+=q.w; } if(mm&&x<pad+mm&&y<pad+mm)n+=1000; if(!best||n<best.n)best={x,y,n}; }
   return S.zAt={x:best.x,y:best.y,Z}; }
 // 主台上的进球线：直接对袋口的线，白色长虚线，从中杆瞄准点 A 经目标球球心到袋口（关了中杆瞄准点时从目标球球心画起，不露出 A）
 function potGeo(){ const A=ghostPt(), o=S.layout.obj, k=PK[curPocket()]; return A&&o&&k?{A,o,k:k.aim}:null; }
