@@ -322,6 +322,7 @@ function simulate(layout, shot, p, opts) {
       clothStep(b, p, dt);
       b.x += b.vx * dt; b.y += b.vy * dt;
       walls(b, p, pks, t);
+      if (rec && b === cb && cb.log.length && cb.log[cb.log.length - 1].k == null) cb.log[cb.log.length - 1].k = cuePath.length; // 白球碰库时路线上已经记了几个点（这些点都在碰库以前）
     }
     for (let ia = 0; ia < live.length; ia++) for (let ib = ia + 1; ib < live.length; ib++) {
       const A = balls[live[ia]], B = balls[live[ib]];
