@@ -546,7 +546,7 @@ function judgePot(task, layout, r, p) {
   const hits = r.objRailHits || [], into = r.objIn ? r.objPocket : -1;
   const pr = potRails(r, p);
   if (into === task.pocket && pr.rails >= need) return r.cueIn ? { ok: false, msg: '目标球进了，但白球也落袋了' } : { ok: true, msg: need ? potWord(r, p) : '目标球进了' };
-  if (into === task.pocket) return { ok: false, msg: '目标球没吃库就直接进了' + POCKET_NAME[into] + '，这题要翻进去' };
+  if (into === task.pocket) return { ok: false, msg: pr.rails ? '目标球只吃了 ' + pr.rails + ' 库就进了' + POCKET_NAME[into] + '，要的是 ' + need + ' 库' : '目标球没吃库就直接进了' + POCKET_NAME[into] + '，这题要翻进去' };
   if (into >= 0) return { ok: false, msg: '目标球进了' + POCKET_NAME[into] + '，不是' + POCKET_NAME[task.pocket] };
   // 没进：从吃够库以后的路线里找离袋口最近的一点
   const pts = r.objPath || [];
