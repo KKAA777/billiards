@@ -122,7 +122,7 @@ dialog small{color:var(--mute)}
   <p><b>进球线：</b>主台上的粉色实线是目标球被碰以后真正要走的路线：按现在的瞄准、击点、加塞、力度、抬杆和“我的球杆”，把白球偏出、白球弧线和投掷都算进去。转球杆、换击点、拉力度条，它都跟着变；它通到袋口，这一杆就进，出杆后目标球就照这条线走。它和橙色的补偿线不是一回事：补偿线只是从瞄准算出来的方向，不算偏出、弧线和投掷。白球碰不到目标球时不画，下面会写一句。底部的“进球线”按钮可以开关，记在这台手机上，摆球看和练习里都能用。</p>
   <p><b>目标球近看：</b>竖屏时台面画面右下角有一个小窗；横屏时台面下面有空就画在台面下面，没空就画在台面画面里，一般在右下角，右下角会盖住袋口或两颗球时换一个角；画面很矮（手机横放）时小窗缩小到 100–130 像素。小窗只画目标球附近，远台近台都一样大，方向和大画面一样，瞄准方向朝上。</p>
   <ul>
-    <li><b>白色虚线圈 A</b>：中杆瞄准点，要进、不算投掷时白球碰到目标球那一刻的位置。白色虚线是进球线，从 A 经过目标球球心通到袋口。</li>
+    <li><b>白色虚线圈 A</b>：中杆瞄准点，要进、不算投掷时白球碰到目标球那一刻的位置。白色虚线是不加塞、不算投掷时的理想进球方向，从 A 经过目标球球心通到袋口。</li>
     <li><b>橙色圈 B</b>：现在这根瞄线碰到目标球时白球的位置（白球不偏、不弯时）。B 永远贴着目标球，转球杆时它绕着目标球挪。橙色虚线是补偿线，从 B 经过目标球球心一直到库边，主台上橙色圈标出它碰到库边的地方和颗星读数，小窗左上角也写着。加了塞，瞄的是补偿点，进的是袋口。</li>
     <li><b>横轴</b>：零点在 A 的正下方，一格 1/8 个球，小窗够大时再加 1/16 个球的细刻度，“½”“1”是半个球、一个球。橙色三角是 B，下面写偏左或偏右几格。</li>
     <li><b>打完以后</b>再多两个圈：浅蓝实线圈是这一杆白球真正碰到目标球的位置；绿色虚线圈是按这一杆的投掷换算，白球碰在那里目标球就朝袋口走。横轴上也各有一个同色的记号。</li>
@@ -156,7 +156,7 @@ dialog small{color:var(--mute)}
     <tr><td>台泥</td><td>滑动摩擦 0.20，滚动阻力 0.010（<a href="https://drdavepoolinfo.com/?p=2349">Dr. Dave 的范围表</a>）</td></tr>
     <tr><td>击球速度</td><td>球速 0.3–6.0 m/s，正中 2.0；小力 &lt; 0.9、中力 0.9–3.2、大力 &gt; 3.2（<a href="https://drdavepoolinfo.com/?p=2486">Dr. Dave：常见球速</a>）</td></tr>
   </table>
-  <p><b>没有算进去的：</b>台泥绒毛方向和湿度、皮头形状和软硬、杆的具体重量分布（只用三档偏出概括）、出杆时杆头摆动和出杆不直（这些是手上功夫，在真台上练）、抬杆超过 15° 的扎杆、后面隔 10～20 厘米有球时手架要架高（只算杆身越不越得过那个球）。抬杆 8° 以上又用大力时，真球会跳一下，弧线会晚一点出来，程序不算跳球。库边模型只适用于垂直撞库速度 2.5 m/s 以内，超过时画面上会写“这么大力撞库，路线只作参考”。</p>
+  <p><b>没有算进去的：</b>台泥绒毛方向和湿度、皮头形状和软硬、杆的具体重量分布（只用三档偏出概括）、出杆时杆头摆动和出杆不直（这些是手上功夫，在真台上练）、抬杆超过 15° 的扎杆、后面隔 10～20 厘米有球时手架要架高（只算杆身越不越得过那个球）。抬杆 8° 以上又用大力时，真球会跳一下，弧线会晚一点出来，程序不算跳球。库边模型只适用于垂直撞库速度 2.5 m/s 以内，超过时画面上会写“这么大力撞库，路线只作参考”。袋口按简化算：程序只看球心有没有越过袋口线，没算袋角反弹，所以擦着袋角进的球，真台上可能不进，尤其是中袋。</p>
 </dialog>
 <dialog id="setDlg">
   <button class="chip close" id="setClose">关闭</button>
@@ -521,7 +521,7 @@ function paths3(C){
     if(!r.cueIn){ const e=r.cueEnd; poly3(C,circ(e.x,e.y,0.002,0.012,10),COLORS[t.h]); } ctx.globalAlpha=1; }
   // 进球线：出杆前按现在的瞄准、击点、加塞、力度、抬杆和“我的球杆”，用整套物理算出目标球被碰后真正走的路线（和出杆时用的是同一次计算，出杆后球就照这条线走）；这条线通到袋口，这杆就进
   if(S.route&&R.sel){ const r=R.sel;
-    if(r.objPath&&r.objPath.length>1){ ctx.globalAlpha=S.anim?0.45:0.95; line3(C,L(r.objPath),'#ff5fd2',2.2,null); if(!r.objIn&&r.objEnd) poly3(C,circ(r.objEnd.x,r.objEnd.y,0.002,P.R,18),null,'#ff5fd2',1.4); ctx.globalAlpha=1; } }
+    if(r.objPath&&r.objPath.length>1){ ctx.globalAlpha=S.anim?0.45:0.95; line3(C,L(r.objPath),'#ff5fd2',2.2,null); if(r.impact&&!r.objIn&&r.objEnd) poly3(C,circ(r.objEnd.x,r.objEnd.y,0.002,P.R,18),null,'#ff5fd2',1.4); ctx.globalAlpha=1; } }
   if(S.anim){ const n=Math.min(S.anim.i,S.anim.frames.length-1), cu=[], ob=[], ot=(S.layout.others||[]).map(()=>[]);
     { const tr=trail(n), z=q=>v3(q.x,q.y,0.001); tr.cue.forEach(q=>cu.push(z(q))); tr.obj.forEach(q=>ob.push(z(q))); tr.others.forEach((q,k)=>{ if(ot[k]) q.forEach(w=>ot[k].push(z(w))); }); }
     if(ob.length>1) line3(C,ob,'rgba(255,150,140,.95)',2.6);
@@ -948,6 +948,8 @@ if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const 
       chk(cnt>=30,'进球线核对的杆太少 '+cnt);
       { const o=S.layout.obj, c=S.layout.cue; S.ang=Math.atan2(o.y-c.y,o.x-c.x)+Math.PI/2; S.tip={h:0,s:0}; S.u=0; S.dirty=true; compute(); showInfo(); chk(!S.results.sel||S.results.sel.impact||/没有进球线/.test($('info').innerHTML),'碰不到目标球时没写没有进球线'); }
       S.route=keepR; S.tip={h:0,s:0}; S.u=0; S.dirty=true; compute(); }
+    // 说明里两条线不能同名：粉色实线才叫进球线，近看小窗的白色虚线是理想进球方向（词拆开写，仓库里搜这句话只会搜到说明本身该有的写法）
+    { const ht=($('help')&&($('help').textContent||$('help').innerHTML))||''; if(ht)chk(!ht.includes('白色虚线是'+'进球线'),'说明里把白色虚线叫成'+'进球线'); }
     let keep=null; try{ keep=localStorage.getItem(PKEY); }catch(e){}
     const after=()=>{ try{ if(keep===null)localStorage.removeItem(PKEY); else localStorage.setItem(PKEY,keep); }catch(e){} };
     const done=()=>{ after(); pracLoadProgress(); setMode('free'); S.layout={cue:{x:0.9,y:0.45},obj:{x:1.6,y:0.85},others:[]}; S.pocket=3; S.tip={h:0,s:0.35}; S.ang=centreAng(); S.dirty=true; recalc(false);
