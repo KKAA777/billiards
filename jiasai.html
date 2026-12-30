@@ -118,7 +118,7 @@ dialog small{color:var(--mute)}
   <h3>怎么用</h3>
   <p><b>视角：</b>镜头始终在白球后面，朝球杆指的方向看。在台面上上下拖动调镜头高度，最高是正上方往下看，画面仍然是出杆方向朝上。镜头放低时左上角有一张俯视小图；球滚到画面外时小图会放大。黄圈是目标袋。</p>
   <p><b>中杆瞄准点：</b>台上的白色虚线圈是不加塞时白球要碰到目标球的位置（假想球）。真台上人人先看中杆怎么瞄，再想加了塞要让多少，所以它不是答案。台面下面写着现在的瞄准比中杆瞄准点偏左或偏右几格（一格是 1/8 个球，约 7.1 毫米），括号里是毫米数（在假想球那里量，站在白球后面看）。在“我的球杆”里可以关掉它，关掉后更像真台，下面改写球杆从目标球正中往哪边转了几度。</p>
-  <p><b>目标球近看：</b>竖屏时台面画面右上角（那里有球或路线时换到右下角）、横屏时右边一栏里有一个小窗，只画目标球附近，远台近台都一样大，方向和大画面一样，瞄准方向朝上。</p>
+  <p><b>目标球近看：</b>竖屏时台面画面右下角有一个小窗；横屏时台面下面有空就画在台面下面，没空就也画在台面画面右下角。小窗，只画目标球附近，远台近台都一样大，方向和大画面一样，瞄准方向朝上。</p>
   <ul>
     <li><b>白色虚线圈 A</b>：中杆瞄准点，要进、不算投掷时白球碰到目标球那一刻的位置。白色虚线是进球线，从 A 经过目标球球心通到袋口。</li>
     <li><b>橙色圈 B</b>：现在这根瞄线碰到目标球时白球的位置（白球不偏、不弯时）。B 永远贴着目标球，转球杆时它绕着目标球挪。橙色虚线是补偿线，从 B 经过目标球球心一直到库边，主台上橙色圈标出它碰到库边的地方和颗星读数，小窗左上角也写着。加了塞，瞄的是补偿点，进的是袋口。</li>
@@ -136,7 +136,7 @@ dialog small{color:var(--mute)}
   <p>每一杆用的抬杆角度写在台面下面。练习用题目写的角度，摆球看用“我的球杆”里的设置。白球贴库或后面挡着球时，杆得抬高才打得到：程序按杆身要越过库边或后面的球算出最少要抬多高，取两者里较大的一个。杆身不管手架放在哪里，都要从后面的库边上面过，所以离库 1 米左右也要抬一两度。要抬超过 15° 才碰得到白球时不出杆：把击点往上提就打得到的（比如白球贴着后面的库边，中杆要抬三十多度，高杆只要七八度），写“这里要打高一点”和要提多少；提到最高也不行的，写“这个击点打不到”。</p>
   <h3>打完以后说什么</h3>
   <p><b>没进时：</b>说目标球在袋口偏到了哪边、离袋口中心差几厘米（中袋说偏向哪一头的角袋，角袋说偏到长库那边还是短库那边），也会说碰到袋角没进、先撞到别的库、进了别的袋、白球又碰到目标球把它撞偏了。</p>
-  <p><b>每一杆都拆开：</b>不管进没进，摆球看和练习里每打一杆，下面都把“从瞄准位置 B 到目标球实际走向”这段左右的距离拆成三份：白球偏出、白球弧线、投掷，各写往左还是往右、几格、几毫米，最大的一份加粗。三份是程序把同一杆重算出来的：把偏出角和抬杆都设成 0 再算一遍、只把抬杆设成 0 再算一遍，和真实这一杆比；三份加起来就是总的偏差。再写一句：同样的击点、力度和抬杆，瞄准在中杆瞄准点偏哪边几格，目标球就朝袋口正中走。这个数是程序一杆一杆试出来的，不是把三份加起来直接减，因为瞄准一改，三份也会跟着变；朝袋口正中走也不一定进，袋角和白球落袋照样判。弧线和投掷的大小是推算，没有和真台核对过；偏出按公开的数据分三档。</p>
+  <p><b>每一杆都拆开：</b>不管进没进，摆球看和练习里每打一杆，下面都把“从瞄准位置 B 到目标球实际走向”这段左右的距离拆成三份：白球偏出、白球弧线、投掷，各写往左还是往右、几格、几毫米，最大的一份加粗。橙圈是瞄准位置 B，蓝圈是白球实际碰到目标球时的位置，绿圈是按这一杆的投掷换算、要让目标球朝袋口走该碰的位置。三份是程序把同一杆重算出来的：把偏出角和抬杆都设成 0 再算一遍、只把抬杆设成 0 再算一遍，和真实这一杆比；三份加起来就是总的偏差。白球没碰到目标球时，只拆偏出和弧线（量的是白球走到目标球那么远时在哪边），没有投掷；白球先碰库边再碰目标球时，这一杆不拆。再写一句：同样的击点、力度和抬杆，瞄准在中杆瞄准点偏哪边几格，目标球就朝袋口正中走。这个数是程序一杆一杆试出来的，不是把三份加起来直接减，因为瞄准一改，三份也会跟着变；朝袋口正中走也不一定进，袋角和白球落袋照样判。这一句摆球看每杆都写；练习里只在打进以后写，开着参考打法时不写（参考打法已经写了瞄哪里）。白球先碰库或者目标球走不到袋口那一边时，不写这一句。弧线和投掷的大小是推算，没有和真台核对过；偏出按公开的数据分三档。</p>
   <p><b>参考打法：</b>按你在“我的球杆”里选的那一档和题目的抬杆角度，现算能进的瞄准范围，用范围中间打一遍，旁边写瞄准比中杆瞄准点偏多少（能进的范围）。打完照样拆开写三份。</p>
   <h3>练习</h3>
   <p>一题一个摆位。开题时击点、力度放在题目给的值上，抬杆按题目写的角度，球杆对着中杆瞄准点，你只管转球杆。也可以自己改击点和力度，改了照样判；“回到题目击点”（改了力度时写“回到题目的击点和力度”）把击点和力度放回题目给的值。题目标“对抬杆很敏感”的，抬杆差 1° 参考瞄准就打不进；写着“击点按题目给的放”的，击点偏 1.4 毫米就可能不进。没做到可以“重打”（击点、力度、瞄准都保留），也可以看“参考打法”，或者跳过。每道题都经过审查：参考打法在力度差 5%、瞄准差 0.1° 时也能进，三档球杆都算过。做过的题和第一杆就做到的题记在这台手机上。</p>
@@ -333,32 +333,56 @@ const lrWord=mm=>mm>0?'左':'右';
 // 这一杆拆开（毫米，正数往左，从白球后面看）：同一杆再算两次，一次把偏出角和抬杆都设 0，一次只把抬杆设 0。
 // 白球偏出 = 两次重算的碰点之差；白球弧线 = 只设抬杆 0 的碰点到真实碰点；投掷 = 真实碰点到“让目标球按实际方向走的碰点”。
 // 偏出角和抬杆都设 0 时碰点就是 B，所以三份加起来等于 B 到实际走向对应位置的距离（c0B 是这个碰点离 B 多远，自检要它小于 0.1 毫米）
-function breakdown(r,th,tip,v,el){ const g=zGeo(th); if(!r||!r.impact||!g||!g.hit)return null;
+// 白球走到目标球那个距离时在哪：碰到目标球（之前没碰库）就用碰点；没碰到就沿白球路线找到和 B 一样远的那一点。
+// 只看白球第一次碰库或往回走之前的路线；走不到那么远（停了、先碰了库）返回空
+function cueAt(r,g){ if(r.impact&&!r.impact.rails) return {x:r.impact.x,y:r.impact.y,hit:true};
+  const c=S.layout.cue, d=g.d, sB=(g.B.x-c.x)*d.x+(g.B.y-c.y)*d.y, q=r.cuePath||[], lo=P.R+5e-4;
+  for(let i=1;i<q.length;i++){ const p0=q[i-1], p1=q[i], s0=(p0.x-c.x)*d.x+(p0.y-c.y)*d.y, s1=(p1.x-c.x)*d.x+(p1.y-c.y)*d.y;
+    if(s1<s0-1e-9)return null;
+    if(s1>=sB){ const t=(sB-s0)/((s1-s0)||1); return {x:p0.x+(p1.x-p0.x)*t,y:p0.y+(p1.y-p0.y)*t,hit:false}; }
+    if(p1.x<lo||p1.x>P.W-lo||p1.y<lo||p1.y>P.H-lo)return null; }
+  return null; }
+// 白球偏出 = 两次重算的白球位置之差；白球弧线 = 只设抬杆 0 的位置到真实位置；投掷 = 真实碰点到“让目标球按实际方向走的碰点”。
+// 偏出角和抬杆都设 0 时白球就在 B（c0B 是离 B 多远，自检要它小于 0.1 毫米），三份加起来等于总偏差。
+// 白球先碰库再碰目标球时不拆（railFirst）；白球没走到目标球那么远时不拆（noReach）；白球没碰到目标球时只有偏出和弧线（hit 为 false，没有投掷）
+function breakdown(r,th,tip,v,el){ const g=zGeo(th); if(!r||!g)return null;
+  if(r.impact&&r.impact.rails) return {railFirst:true,th};
   const base=PE(el), r0=F.shootAim(S.layout,g.d,tip,v,Object.assign({},base,{squirtDeg:0,elevDeg:0})), r1=F.shootAim(S.layout,g.d,tip,v,Object.assign({},base,{elevDeg:0}));
-  if(!r0.impact||!r1.impact)return null;
-  const o=g.o, L=g.L, lat=(p,q)=>((p.x-q.x)*L.x+(p.y-q.y)*L.y)*1000, od=r.impact.objDir;
-  const act={x:r.impact.x,y:r.impact.y}, eff={x:o.x-2*P.R*Math.cos(od),y:o.y-2*P.R*Math.sin(od)}, c0={x:r0.impact.x,y:r0.impact.y}, c1={x:r1.impact.x,y:r1.impact.y};
-  const out={sq:lat(c1,c0),sw:lat(act,c1),thr:lat(eff,act),tot:lat(eff,g.B),c0B:Math.hypot(c0.x-g.B.x,c0.y-g.B.y)*1000,act,eff,th};
+  // 偏出角和抬杆设 0、只把抬杆设 0 的两次，白球在碰到东西以前走直线：路线上找不到那一点（比如先碰了库）就顺着起步方向延长
+  const straight=q=>{ const a=q.cuePath&&q.cuePath[0], b=q.cuePath&&q.cuePath.find(p=>Math.hypot(p.x-a.x,p.y-a.y)>1e-4); if(!a||!b)return null; const ux=b.x-a.x, uy=b.y-a.y, d=g.d, sB=(g.B.x-a.x)*d.x+(g.B.y-a.y)*d.y, k=sB/(ux*d.x+uy*d.y); return k>0?{x:a.x+ux*k,y:a.y+uy*k,hit:false}:null; };
+  const c0=cueAt(r0,g)||straight(r0), c1=cueAt(r1,g)||straight(r1), ca=cueAt(r,g); if(!c0||!c1) return {noReach:true,th};
+  if(!ca) return {sq:((c1.x-c0.x)*g.L.x+(c1.y-c0.y)*g.L.y)*1000,sw:null,thr:null,tot:null,short:true,hit:false,onB:g.hit,c0B:Math.hypot(c0.x-g.B.x,c0.y-g.B.y)*1000,th};
+  const o=g.o, L=g.L, lat=(p,q)=>((p.x-q.x)*L.x+(p.y-q.y)*L.y)*1000;
+  const out={sq:lat(c1,c0),sw:lat(ca,c1),c0B:Math.hypot(c0.x-g.B.x,c0.y-g.B.y)*1000,act:{x:ca.x,y:ca.y},hit:!!r.impact,onB:g.hit,th};
+  if(!r.impact){ out.thr=null; out.tot=lat(ca,c0); return out; }
+  const od=r.impact.objDir, eff={x:o.x-2*P.R*Math.cos(od),y:o.y-2*P.R*Math.sin(od)};
+  out.thr=lat(eff,ca); out.tot=lat(eff,c0); out.eff=eff;
   const k=PK[curPocket()];
   if(g.A&&k){ out.miss=lat(eff,g.A); const sv=solveAimPot(th,tip,v,base); if(sv){ out.need=aimOffMm(sv.a); out.needA=sv.a; }
     // 按这一杆的投掷换算：碰在 fix，目标球就朝袋口走
-    const tw=od-Math.atan2(o.y-act.y,o.x-act.x), pd=Math.atan2(k.aim.y-o.y,k.aim.x-o.x); out.fix={x:o.x-2*P.R*Math.cos(pd-tw),y:o.y-2*P.R*Math.sin(pd-tw)}; }
+    const tw=od-Math.atan2(o.y-ca.y,o.x-ca.x), pd=Math.atan2(k.aim.y-o.y,k.aim.x-o.x); out.fix={x:o.x-2*P.R*Math.cos(pd-tw),y:o.y-2*P.R*Math.sin(pd-tw)}; }
   return out; }
-// 同样的击点、力度、抬杆，瞄准转到哪里目标球正好朝袋口正中走：用整套物理一杆一杆试（割线法，最多 10 杆），差不到 0.05 毫米就停；试不出来（比如转过去白球碰不到目标球）返回空
+// 同样的击点、力度、抬杆，瞄准转到哪里目标球正好朝袋口正中走：用整套物理一杆一杆试（割线法，最多 10 杆），差不到 0.05 毫米就停。
+// 只算白球不先碰库、目标球朝着袋口那一边走的杆（背对袋口时差值也是 0，不能算）；试不出来返回空
 function solveAimPot(a0,tip,v,p){ const o=S.layout.obj, c=S.layout.cue, k=PK[curPocket()]; if(!o||!k)return null; const pd=Math.atan2(k.aim.y-o.y,k.aim.x-o.x), dist=Math.hypot(o.x-c.x,o.y-c.y);
-  const f=a=>{ const r=F.shootAim(S.layout,{x:Math.cos(a),y:Math.sin(a)},tip,v,p); if(!r.impact)return null; let e=r.impact.objDir-pd; while(e>Math.PI)e-=2*Math.PI; while(e<-Math.PI)e+=2*Math.PI; return {mm:2*P.R*Math.sin(e)*1000,r}; };
+  const f=a=>{ const r=F.shootAim(S.layout,{x:Math.cos(a),y:Math.sin(a)},tip,v,p); if(!r.impact||r.impact.rails)return null; let e=r.impact.objDir-pd; while(e>Math.PI)e-=2*Math.PI; while(e<-Math.PI)e+=2*Math.PI; if(Math.cos(e)<=0)return null; return {mm:2*P.R*Math.sin(e)*1000,r}; };
   let a=a0, y=f(a), pa=null, py=null;
   for(let it=0;it<10;it++){ if(!y)return null; if(Math.abs(y.mm)<0.05)return {a,r:y.r};
     let na=pa!=null&&Math.abs(y.mm-py.mm)>1e-6?a-y.mm*(a-pa)/(y.mm-py.mm):a+y.mm/1000/dist; na=Math.max(a-0.02,Math.min(a+0.02,na)); pa=a; py=y; a=na; y=f(a); }
   return null; }
 // 打完这一杆的拆开，算一次存在结果里
 function bdNow(){ const R=S.results; if(!R||!R.sel||!S.anim||S.dirty)return null; if(R.bdz===undefined) R.bdz=breakdown(R.sel,S.ang,S.tip,R.v,R.elev.eff); return R.bdz; }
+// 朝袋口正中走那一句：摆球看每杆都写；练习里只在进了以后写，开着参考打法时不写（参考打法已经写了瞄哪里）
+function needShown(){ if(S.mode!=='quiz')return true; const pr=S.prac, c=S.results&&S.results.sel; return !!(pr&&!pr.ref&&c&&c.objIn&&c.objPocket===S.pocket); }
 function bdText(bd){ if(!bd)return '';
-  const parts=[['白球偏出',bd.sq],['白球弧线',bd.sw],['投掷',bd.thr]], big=parts.reduce((a,b)=>Math.abs(b[1])>Math.abs(a[1])?b:a);
+  if(bd.railFirst) return '白球先碰了库边，这一杆不拆';
+  if(bd.noReach) return '白球没走到目标球那么远，这一杆不拆';
+  const parts=[['白球偏出',bd.sq]].concat(bd.sw==null?[]:[['白球弧线',bd.sw]]).concat(bd.thr==null?[]:[['投掷',bd.thr]]), big=parts.reduce((a,b)=>Math.abs(b[1])>Math.abs(a[1])?b:a);
   const one=([n,v])=>{ if(Math.abs(v)<0.05)return n+'几乎没有'; const s=n+'往'+lrWord(v)+' '+gridWord(v); return n===big[0]?'<b>'+s+'，最大</b>':s; };
-  let t='拆开看（从瞄准位置 B 算起）：'+parts.map(one).join('；');
-  if(bd.need!=null) t+='<br>同样的击点、力度和抬杆，瞄准'+(Math.abs(bd.need)<0.05?'正对中杆瞄准点':'在中杆瞄准点偏'+lrWord(bd.need)+' '+gridWord(bd.need))+'，目标球就朝袋口正中走';
-  return t+'<br><small>弧线和投掷的大小是推算，未与真台核对；偏出按公开数据</small>'; }
+  const how=bd.short?'':bd.hit?(bd.fix?'；蓝圈是实际碰点，绿圈是要进袋该碰的位置':'；蓝圈是实际碰点'):'；蓝圈是白球走到目标球旁边时的位置';
+  let t='拆开看（'+(bd.onB?'从橙圈 B 算起':'从瞄准线上算起，瞄准线擦不到目标球，橙圈 B 只是贴着边')+how+'）：'+parts.map(one).join('；')+(bd.short?'；白球没走到目标球旁边就停了或碰了库，弧线量不到，也没有投掷':bd.hit?'':'；白球没碰到目标球，没有投掷');
+  if(bd.need!=null&&needShown()) t+='<br>同样的击点、力度和抬杆，瞄准'+(Math.abs(bd.need)<0.05?'正对中杆瞄准点':'在中杆瞄准点偏'+lrWord(bd.need)+' '+gridWord(bd.need))+'，目标球就朝袋口正中走';
+  return t; }
 
 // 画小窗：(x0,y0) 左上角，Z 边长（像素）；g2 是要画的画布
 // 小窗比宽高一点（ZH），下面留出刻度数字和读数的地方，不和虚拟球挤在一起
@@ -384,7 +408,7 @@ function drawZoom(g2,x0,y0,Z){ const G=zGeo(), ZH=zH(Z); g2.save(); g2.fillStyle
     g2.fillStyle=col; g2.beginPath(); g2.arc(x,y,1.8,0,7); g2.fill(); return [x,y]; };
   if(showA) vball(G.A,ZC_.A,[4,3],'rgba(255,255,255,.07)',1.4);
   if(bd&&bd.fix) vball(bd.fix,ZC_.fix,[3,3],'rgba(61,220,132,.06)',1.4);
-  if(bd) vball(bd.act,ZC_.act,[],'rgba(124,200,255,.10)',1.6);
+  if(bd&&bd.act) vball(bd.act,ZC_.act,[],'rgba(124,200,255,.10)',1.6);
   vball(G.B,ZC_.B,[],'rgba(255,179,71,.16)',2);
   g2.restore();
   // 左上角写补偿点在哪（补偿线碰到颗星线的读数，主台上同样的位置有橙色圈）
@@ -400,33 +424,30 @@ function drawZoom(g2,x0,y0,Z){ const G=zGeo(), ZH=zH(Z); g2.save(); g2.fillStyle
       if(big&&i!==0&&Math.abs(i)<=8){ g2.fillStyle='rgba(255,255,255,.55)'; g2.font=Math.max(8,fs-3)+'px system-ui,sans-serif'; g2.textAlign='center'; g2.textBaseline='top'; g2.fillText(Math.abs(i)===4?'½':'1',x,axY+8); g2.textAlign='start'; } }
     g2.font='600 '+Math.max(9,fs-2)+'px system-ui,sans-serif'; g2.fillStyle='rgba(255,255,255,.5)'; g2.textBaseline='top'; g2.fillText('左',x0+6,axY+8); g2.textAlign='right'; g2.fillText('右',x0+Z-6,axY+8); g2.textAlign='start';
     const mark=(x,col,up)=>{ if(x<x0+4||x>x0+Z-4)return; g2.fillStyle=col; g2.beginPath(); if(up){ g2.moveTo(x,axY+1); g2.lineTo(x-5,axY+9); g2.lineTo(x+5,axY+9); } else { g2.moveTo(x,axY-1); g2.lineTo(x-5,axY-9); g2.lineTo(x+5,axY-9); } g2.closePath(); g2.fill(); };
-    if(bd&&bd.fix) mark(sp(bd.fix)[0],ZC_.fix,true); if(bd) mark(sp(bd.act)[0],ZC_.act,true);
+    if(bd&&bd.fix) mark(sp(bd.fix)[0],ZC_.fix,true); if(bd&&bd.act) mark(sp(bd.act)[0],ZC_.act,true);
     mark(sp(G.B)[0],ZC_.B,false);
     // 读数：B 在 A 的哪边、几格
     const mm=G.off*1000; g2.font='600 '+fs+'px system-ui,sans-serif'; g2.fillStyle=ZC_.B; g2.textAlign='center'; g2.textBaseline='alphabetic';
     g2.fillText(Math.abs(mm)<0.05?'正对':'偏'+lrWord(mm)+' '+f1(Math.abs(mm)/(GRID*1000))+' 格',cx,y0+ZH-7); g2.textAlign='start'; }
   g2.restore(); }
-// 主画面里小窗放哪：竖屏和没有右边栏时画在台面画面里，默认右上角（让开右上的回放按钮），目标球、目标袋、补偿点或球的路线落进去就换到右下角；有右边栏时画在右边栏里
-function zoomRect(C){ if(document.querySelector('.wrap').classList.contains('side'))return null;
-  const Z=Math.round(Math.min(170,view.cw*0.42,view.ch*0.30)), ZH=zH(Z), pad=8, W=view.cw, H=view.ch;
-  if(S.anim&&S.zAt&&S.zAt.Z===Z)return S.zAt; // 打的时候不挪
-  const keep=[], add=(q,z)=>{ const c=toCam(C,v3(q.x,q.y,z||0)); if(c.z>NEAR){ const [x,y]=scr(C,c); keep.push([x,y]); } };
-  if(S.layout.obj)add(S.layout.obj,P.R); { const k=PK[curPocket()]; if(k)add(k,0); } { const G=zGeo(); if(G&&G.cmp)add(G.cmp,ZR); }
-  const r=S.results&&S.results.sel; if(r) for(const q of [r.cuePath||[],r.objPath||[]]) for(let i=0;i<q.length;i+=6) add(q[i],P.R);
-  const cands=[[W-Z-pad,pad+40],[W-Z-pad,H-ZH-pad]]; let best=cands[0], bn=Infinity;
-  for(const [x,y] of cands){ let n=0; for(const [px,py] of keep) if(px>x-10&&px<x+Z+10&&py>y-10&&py<y+ZH+10)n++; if(n<bn){ bn=n; best=[x,y]; } }
-  return S.zAt={x:best[0],y:best[1],Z}; }
+// 横屏有右边栏时，台面下面空着的高度够放一个不小于 130 像素宽的小窗，就画在台面下面（返回大小），不够就返回空，小窗画在台面画面里
+function sideBelow(){ if(!document.querySelector('.wrap').classList.contains('side'))return null; const cv=$('cv'); if(!cv)return null;
+  const rc=cv.getBoundingClientRect(), room=(window.innerHeight||800)-rc.bottom-6-6-10, Z=Math.floor(Math.min(220,rc.width,room/1.18));
+  return Z>=130?{Z,left:rc.left+(window.scrollX||0),top:rc.bottom+(window.scrollY||0)+6}:null; }
+// 主画面里小窗放哪：竖屏、或横屏台面下面放不下时，画在台面画面右下角，一直在那里不挪（不挡右上的回放按钮和远处的颗星），宽度不小于 130 像素
+function zoomRect(C){ if(sideBelow())return null;
+  const pad=8, W=view.cw, H=view.ch, Z=Math.round(Math.max(130,Math.min(170,W*0.42,H*0.42,(H-2*pad)/1.18))), ZH=zH(Z);
+  return S.zAt={x:W-Z-pad,y:H-ZH-pad,Z}; }
 // 主台上的补偿点：补偿线碰到颗星线的地方，橙色圈加读数，从目标球拉一条淡淡的虚线过去
 function cmp3(C){ const G=zGeo(); if(!G||!G.hit||!G.cmp)return; const a=G.cmp, o=G.o, out=a.x<0||a.x>P.W||a.y<0||a.y>P.H;
   line3(C,[v3(o.x,o.y,0.001),v3(a.x,a.y,out?ZR+0.001:0.001)],'rgba(255,179,71,.5)',1.2,[5,4]);
   poly3(C,circ(a.x,a.y,ZR+0.0015,0.016,16),null,'#ffb347',2);
   text3(C,v3(a.x+(a.rail===1?0.06:a.rail===3?-0.06:0),a.y+(a.rail===0?-0.06:a.rail===2?0.06:0),ZR+0.001),f1(a.at),'#ffb347',13); }
-// 右边栏里的小窗（横屏有右边栏时）
-function drawSideZoom(){ const zc=$('zc'); if(!zc)return; const side=document.querySelector('.wrap').classList.contains('side'); zc.classList.toggle('hide',!side); if(!side)return;
-  // 右边栏剩多高就画多大，不让整页多出滚动条
-  const room=(window.innerHeight||800)-zc.getBoundingClientRect().top-10;
-  const Z=Math.round(Math.max(110,Math.min(240,($('info').clientWidth||240)-4,room/1.18))), dpr=window.devicePixelRatio||1;
-  const ZH=zH(Z); if(zc.width!==Math.round(Z*dpr)||zc.height!==Math.round(zH(Z)*dpr)){ zc.width=Math.round(Z*dpr); zc.height=Math.round(ZH*dpr); zc.style.width=Z+'px'; zc.style.height=ZH+'px'; }
+// 台面下面的小窗（横屏有右边栏、台面下面放得下时）：贴着台面左下画，不占页面的排版，不会多出滚动条
+function drawSideZoom(){ const zc=$('zc'); if(!zc)return; const sb=sideBelow(); zc.classList.toggle('hide',!sb); if(!sb)return;
+  const Z=sb.Z, ZH=zH(Z), dpr=window.devicePixelRatio||1;
+  zc.style.position='absolute'; zc.style.left=Math.round(sb.left)+'px'; zc.style.top=Math.round(sb.top)+'px';
+  if(zc.width!==Math.round(Z*dpr)||zc.height!==Math.round(ZH*dpr)){ zc.width=Math.round(Z*dpr); zc.height=Math.round(ZH*dpr); zc.style.width=Z+'px'; zc.style.height=ZH+'px'; }
   const g2=zc.getContext('2d'); g2.setTransform(dpr,0,0,dpr,0,0); g2.clearRect(0,0,Z,ZH); drawZoom(g2,0,0,Z); }
 function draw3D(C){
   const {cw,ch}=view, W=P.W, H=P.H; ctx.clearRect(0,0,cw,ch);
@@ -507,10 +528,11 @@ function insetCorner(C,box){ const pad=8, keep=[], {objPos,others}=animPos();
   const R=S.results, addZ=(q,z)=>{ const c=toCam(C,v3(q.x,q.y,z)); if(c.z>NEAR){ const [x,y]=scr(C,c); keep.push([x,y]); } };
   { const k=PK[curPocket()]; if(k)addZ(k,0); }
   { const g=ghostPt(); if(g&&SET.ghost)addZ(g,0); }
-  const W=view.cw, H=view.ch, fixed=[[pad,H-68,68,68],[W-90,0,90,48]].concat(S.zAt&&!document.querySelector('.wrap').classList.contains('side')?[[S.zAt.x,S.zAt.y,S.zAt.Z,zH(S.zAt.Z)],[S.zAt.x,S.zAt.y,S.zAt.Z,zH(S.zAt.Z)],[S.zAt.x,S.zAt.y,S.zAt.Z,zH(S.zAt.Z)]]:[]), cands=[[pad,pad],[W-box-pad,H-box-pad],[pad,H-box-pad-68],[W-box-pad,pad+44]];
+  const W=view.cw, H=view.ch, fixed=[[pad,H-68,68,68],[W-90,0,90,48]], cands=[[pad,pad],[W-box-pad,H-box-pad],[pad,H-box-pad-68],[W-box-pad,pad+44]];
   let best=cands[0], bn=Infinity;
   for(const [x,y] of cands){ let n=0; for(const [px,py] of keep) if(px>x-14&&px<x+box+14&&py>y-14&&py<y+box+14)n+=10;
-    for(const [fx,fy,fw,fh] of fixed) if(fx<x+box&&fx+fw>x&&fy<y+box&&fy+fh>y)n+=1; if(n<bn){bn=n;best=[x,y];} }
+    for(const [fx,fy,fw,fh] of fixed) if(fx<x+box&&fx+fw>x&&fy<y+box&&fy+fh>y)n+=1;
+    { const z=zoomRect(C); if(z&&z.x<x+box&&z.x+z.Z>x&&z.y<y+box&&z.y+zH(z.Z)>y)n+=60; } if(n<bn){bn=n;best=[x,y];} }
   return {x:best[0],y:best[1]}; }
 // 出杆后留下的实线：用路线上的点（每 0.004 秒一个，碰球处另有一点）画到动画走到的这一帧，和出杆前的虚线路线重合，碰库、碰球的拐角不会被削掉
 function trail(n){ const a=S.anim, f=a.frames[n], r=a.r;
@@ -534,7 +556,7 @@ function inset(C){
   else { const c=S.layout.cue, o=S.layout.obj, L0=o?Math.hypot(o.x-c.x,o.y-c.y)+3*P.R:0.6; ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=lw; ctx.beginPath(); ctx.moveTo(c.x,c.y); ctx.lineTo(c.x+d.x*L0,c.y+d.y*L0); ctx.stroke(); }
   // 开着“显示路线”、还没出杆：小图里也画同样的路线和停球圈（主画面里路线常常绕到白球身后看不见）
   // 出杆后路线照样留着、变淡，和大图一样，看球是不是顺着它走
-  if(S.route&&!S.stroke&&S.results&&!S.dirty&&S.results.sel){ ctx.globalAlpha=S.anim?0.45:1; const r=S.results.sel, pl=(q,col,w)=>{ if(!q||q.length<2)return; ctx.strokeStyle=col; ctx.lineWidth=w*lw; ctx.setLineDash([5*lw,3*lw]); ctx.beginPath(); q.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke(); ctx.setLineDash([]); },
+  if(S.route&&S.results&&!S.dirty&&S.results.sel){ ctx.globalAlpha=(S.anim||S.stroke)?0.45:1; const r=S.results.sel, pl=(q,col,w)=>{ if(!q||q.length<2)return; ctx.strokeStyle=col; ctx.lineWidth=w*lw; ctx.setLineDash([5*lw,3*lw]); ctx.beginPath(); q.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke(); ctx.setLineDash([]); },
       ring=(e,col)=>{ ctx.strokeStyle=col; ctx.lineWidth=1.2*lw; ctx.beginPath(); ctx.arc(e.x,e.y,br,0,7); ctx.stroke(); };
     for(const q of r.otherPaths||[]) if(q.length>1&&Math.hypot(q[q.length-1].x-q[0].x,q[q.length-1].y-q[0].y)>0.002) pl(q,'#ffd84d',1);
     pl(r.objPath,'#ff8a7a',1.3); pl(r.cuePath,COLORS[hKey(S.tip)],1.4);
@@ -776,7 +798,7 @@ function refText(t,w){
   if(!w) return '正在按你的球杆算能进的瞄准…';
   if(!w.found) return w.scratch?'按你现在选的球杆，目标球能进，但这样打白球会落袋':'按你现在选的球杆，这个击点和力度找不到能进的瞄准';
   const a=aimOffMm(w.lo), b=aimOffMm(w.hi), m=aimOffMm(w.mid); let lo=Math.min(a,b), hi=Math.max(a,b); if(lo*hi>0&&Math.abs(lo)>Math.abs(hi)){ const z=lo; lo=hi; hi=z; } // 同在一边时小的数在前
-  const s='瞄准'+mmWord(m)+'（能进的范围 '+sideMm(lo)+' 到 '+sideMm(hi)+' 毫米）';
+  const s=(Math.abs(aimOffMm()-m)<0.05?'瞄准就是上面写的这个':'瞄准'+mmWord(m))+'（能进的范围 '+sideMm(lo)+' 到 '+sideMm(hi)+' 毫米）';
   return s+(t.note?'<br>提示：'+t.note:''); }
 // 球停下后判断：参考打法打出来的不算做到
 function pracJudge(){ const pr=S.prac, t=pr.t; if(!t||!S.results||!S.results.sel)return;
@@ -883,6 +905,15 @@ if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const 
     { const e0=SET.elev; SET.elev=0; S.layout={cue:{x:1.0,y:0.6},obj:{x:1.6,y:0.6},others:[]}; S.pocket=2; S.ang=centreAng(); S.tip={h:0,s:0}; S.dirty=true; compute(); const m=S.results.elev.eff; chk(m>=1.5&&m<=2,'离后面库边 1 米最少抬杆 '+m); SET.elev=e0; }
     // 台中间、没有挡的：抬杆就是设置的角度
     S.layout={cue:{x:1.0,y:0.6},obj:{x:1.6,y:0.8},others:[]}; S.pocket=3; S.ang=centreAng(); S.tip={h:0,s:0.35}; S.dirty=true; compute(); chk(S.results.elev.eff===SET.elev,'台中间抬杆不是设置的角度');
+    // 拆开的三种特别情况：目标袋在目标球后面时“朝袋口正中走”不能说反；白球没碰到目标球时只有偏出和弧线；白球先碰库再碰目标球时不拆
+    { S.layout={cue:{x:1.0,y:0.6},obj:{x:1.6,y:0.6},others:[]}; const tip={h:0,s:0.35}, p=PE(5), o=S.layout.obj;
+      for(let i=0;i<6;i++){ S.pocket=i; const a0=Math.atan2(o.y-0.6,o.x-1.0), sv=solveAimPot(a0,tip,2,p); if(!sv)continue; const k=PK[i];
+        chk(Math.cos(sv.r.impact.objDir-Math.atan2(k.aim.y-o.y,k.aim.x-o.x))>0&&!sv.r.impact.rails,'朝袋口正中走说反了（袋 '+i+'）'); }
+      S.pocket=3; chk(needShown(),'摆球看应写朝袋口正中走');
+      const am=-0.25, rm=F.shootAim(S.layout,{x:Math.cos(am),y:Math.sin(am)},tip,2,p);
+      if(!rm.impact){ const bm=breakdown(rm,am,tip,2,5); chk(bm&&!bm.hit&&bm.thr==null&&isFinite(bm.sq)&&isFinite(bm.sw)&&bm.act&&/没有投掷/.test(bdText(bm)),'没碰到目标球时的拆开'); }
+      let rf=null; for(let x=1.2;x<=1.45&&!rf;x+=0.005){ const ab=Math.atan2((2*P.R-o.y)-0.6,x-1.0), r=F.shootAim(S.layout,{x:Math.cos(ab),y:Math.sin(ab)},tip,2,p); if(r.impact&&r.impact.rails)rf=[r,ab]; }
+      chk(!!rf,'没找到先吃库再碰目标球的杆'); if(rf){ const b=breakdown(rf[0],rf[1],tip,2,5); chk(b&&b.railFirst&&/不拆/.test(bdText(b)),'白球先碰库时应写不拆'); } }
     S.camS=0.157; S.u=0;
     let keep=null; try{ keep=localStorage.getItem(PKEY); }catch(e){}
     const after=()=>{ try{ if(keep===null)localStorage.removeItem(PKEY); else localStorage.setItem(PKEY,keep); }catch(e){} };
@@ -912,6 +943,7 @@ if(/[?&]selftest/.test(location.search)){ setTimeout(()=>{ let n=0,bad=0; const 
             chk(Math.abs(((o.x-2*P.R*Math.cos(od)-g.x)*L.x+(o.y-2*P.R*Math.sin(od)-g.y)*L.y)*1000)<0.1,'“朝袋口正中走”的瞄准，目标球走向离进球线超过 0.1 毫米'); }
           S.anim={frames:R0.sel.frames,i:R0.sel.frames.length,t0:0,done:true}; showInfo(); chk(/拆开看/.test($('info').innerHTML)&&!/undefined|NaN/.test($('info').innerHTML),'打完以后的拆开文字'); S.anim=null;
           S.prac.ref=true; pracText();
+          chk(!needShown(),'练习开着参考打法时不该再写朝袋口正中走');
           chk(/能进的范围/.test($('qres').innerHTML)&&!/undefined|NaN/.test($('qres').innerHTML),'参考打法文字');
           // 换一档球杆，要重算范围
           const c0=SET.cue; SET.cue=c0==='high'?'low':'high'; scanStart(t); chk(S.prac.win.key!==w.key,'换球杆没重算'); SET.cue=c0; scanStart(t); }

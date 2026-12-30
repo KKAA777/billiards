@@ -27,7 +27,7 @@ console.log('jiasai PASS: '+js.length+' 题');
     assert.ok(s.includes('id="routeBtn"')&&s.includes('const live=S.route&&!S.anim&&!S.stroke;')&&s.includes('if(live&&S.dirty)')&&s.includes('function trail(n)')&&s.includes('S.anim={r:c,frames:c.frames,')&&s.includes('if(S.route&&R.sel)'), f+' 少了显示路线');
     assert.ok(/function play\(replay\)\{ if\(!S\.results\|\|S\.dirty\)compute\(\); const c=S\.results\.sel;/.test(s), f+' 出杆不是用画路线的那次计算'); }
   assert.ok(!fs.readFileSync(__dirname+'/../jiasai.html','utf8').includes('id="routeBtn"'),'加塞瞄准不加显示路线');
-  for(const f of ['chiku','fandai']) assert.ok(fs.readFileSync(__dirname+'/../'+f+'.html','utf8').includes('if(S.route&&!S.stroke&&S.results&&!S.dirty&&S.results.sel){ ctx.globalAlpha=S.anim?0.45:1;'), f+' 出杆后小图的路线没留着变淡');
+  for(const f of ['chiku','fandai']) assert.ok(fs.readFileSync(__dirname+'/../'+f+'.html','utf8').includes('if(S.route&&S.results&&!S.dirty&&S.results.sel){ ctx.globalAlpha=(S.anim||S.stroke)?0.45:1;'), f+' 出杆时和出杆后小图的路线没留着变淡（出杆那一下不能闪）');
   for(const f of ['fenli','jiasai']) assert.ok(!fs.readFileSync(__dirname+'/../'+f+'.html','utf8').includes('i+=2){ const f=S.anim.frames'), f+' 出杆后的实线还在隔帧取点');
   require('../fenli-physics.js'); const F=globalThis.FenliPhysics, p=F.makeParams(false);
   const L={cue:{x:0.6,y:0.4},obj:{x:1.6,y:0.9},others:[]}, same=(a,b)=>a.length===b.length&&a.every((q,i)=>q.x===b[i].x&&q.y===b[i].y);
@@ -41,4 +41,8 @@ console.log('jiasai PASS: '+js.length+' 题');
   const j=fs.readFileSync(__dirname+'/../jiasai.html','utf8'), fd=fs.readFileSync(__dirname+'/../fandai.html','utf8');
   for(const k of ['function zGeo(','function drawZoom(','function breakdown(r,th,tip,v,el)','function solveAimPot(','function cmp3(','id="zc"','drawZoom(ctx,zr.x,zr.y,zr.Z)','cmp3(C);']) assert.ok(j.includes(k),'加塞瞄准少了 '+k);
   for(const k of ['function zGeo(','function drawZoom(','id="zc"']) assert.ok(!fd.includes(k),'翻袋页不该有 '+k);
-  console.log('close-up window PASS'); }
+  { const j=fs.readFileSync(__dirname+'/../jiasai.html','utf8');
+  assert.ok(j.includes('白球先碰了库边，这一杆不拆')&&j.includes('if(Math.cos(e)<=0)return null'),'拆开：先碰库不拆、朝袋口那句只算朝袋口那边走的杆');
+  assert.ok(j.includes('白球没碰到目标球，没有投掷')&&j.includes('function cueAt(r,g)'),'拆开：没碰到目标球时照样拆偏出和弧线');
+  assert.ok(j.includes('function sideBelow()')&&j.includes('n+=60'),'小窗：横屏放台面下面、放大的小地图让开小窗'); }
+console.log('close-up window PASS'); }
